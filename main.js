@@ -14,7 +14,6 @@
  */
 
 import * as THREE from 'three';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import gsap from 'gsap';
 
 // ==============================================================================
@@ -126,6 +125,8 @@ renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.25;
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFShadowMap;
+renderer.shadowMap.autoUpdate = false; // Static shadow map caching
+renderer.shadowMap.needsUpdate = true;
 container.appendChild(renderer.domElement);
 
 // ==============================================================================
@@ -148,12 +149,16 @@ plazaFloor.position.set(0, 0, 36);
 plazaFloor.receiveShadow = true;
 scene.add(plazaFloor);
 
-// Plaza Guideline Brass Inlays
+// Plaza Guideline Brass Inlays (Shared geometry & material)
+const plazaRunnerGeo = new THREE.BoxGeometry(0.06, 0.02, 28);
+const goldMetalMat = new THREE.MeshStandardMaterial({
+  color: 0xd4af37,
+  roughness: 0.2,
+  metalness: 0.95,
+});
+
 [-6, 0, 6].forEach((x) => {
-  const runner = new THREE.Mesh(
-    new THREE.BoxGeometry(0.06, 0.02, 28),
-    new THREE.MeshStandardMaterial({ color: 0xd4af37, roughness: 0.2, metalness: 0.9 })
-  );
+  const runner = new THREE.Mesh(plazaRunnerGeo, goldMetalMat);
   runner.position.set(x, 0.01, 36);
   scene.add(runner);
 });
@@ -163,13 +168,15 @@ const stepCount = 8;
 const stepDepth = (22 - 13) / stepCount;
 const stepHeight = 1.2 / stepCount;
 
+const stepMat = new THREE.MeshStandardMaterial({
+  color: 0x0c0f18,
+  roughness: 0.4,
+  metalness: 0.5,
+});
+const nosingGeo = new THREE.BoxGeometry(26.1, 0.02, 0.04);
+
 for (let i = 0; i < stepCount; i++) {
   const stepGeo = new THREE.BoxGeometry(26, stepHeight * (i + 1), stepDepth);
-  const stepMat = new THREE.MeshStandardMaterial({
-    color: 0x0c0f18,
-    roughness: 0.4,
-    metalness: 0.5,
-  });
   const stepMesh = new THREE.Mesh(stepGeo, stepMat);
   stepMesh.position.set(
     0,
@@ -180,11 +187,8 @@ for (let i = 0; i < stepCount; i++) {
   stepMesh.castShadow = true;
   scene.add(stepMesh);
 
-  // Gilded Step Nosing Strip
-  const nosing = new THREE.Mesh(
-    new THREE.BoxGeometry(26.1, 0.02, 0.04),
-    new THREE.MeshStandardMaterial({ color: 0xd4af37, roughness: 0.2, metalness: 0.95 })
-  );
+  // Gilded Step Nosing Strip (reusing nosingGeo and goldMetalMat)
+  const nosing = new THREE.Mesh(nosingGeo, goldMetalMat);
   nosing.position.set(
     0,
     stepHeight * (i + 1) + 0.01,
@@ -199,13 +203,11 @@ const pillarMat = new THREE.MeshStandardMaterial({
   roughness: 0.65,
   metalness: 0.45,
 });
+const pillarGeo = new THREE.BoxGeometry(2.4, 25, 2.6);
 
 const pillarPositionsX = [-12, -5.5, 5.5, 12];
 pillarPositionsX.forEach((px) => {
-  const pillar = new THREE.Mesh(
-    new THREE.BoxGeometry(2.4, 25, 2.6),
-    pillarMat
-  );
+  const pillar = new THREE.Mesh(pillarGeo, pillarMat);
   pillar.position.set(px, 1.2 + 12.5, 13);
   pillar.castShadow = true;
   pillar.receiveShadow = true;
@@ -283,21 +285,10 @@ scene.add(glassWall);
 // Giant Brass Portal Archway
 const portalFrame = new THREE.Mesh(
   new THREE.BoxGeometry(5.8, 8.2, 0.4),
-  new THREE.MeshStandardMaterial({
-    color: 0xd4af37,
-    roughness: 0.2,
-    metalness: 0.95,
-  })
+  goldMetalMat
 );
 portalFrame.position.set(0, 1.2 + 4.1, 13);
 scene.add(portalFrame);
-
-const portalOpening = new THREE.Mesh(
-  new THREE.BoxGeometry(5.0, 7.8, 0.5),
-  new THREE.MeshBasicMaterial({ color: 0x050609 })
-);
-portalOpening.position.set(0, 1.2 + 3.9, 13);
-scene.add(portalOpening);
 
 // Volumetric Beam streaming out of the portal into the plaza
 const portalBeam = new THREE.SpotLight(0xffe8c2, 18, 22, Math.PI / 4, 0.7, 1);
@@ -331,12 +322,10 @@ ceiling.rotation.x = Math.PI / 2;
 ceiling.position.set(0, 8.6, -34);
 scene.add(ceiling);
 
-// Interior Brass Runner Rails
+// Interior Brass Runner Rails (Shared geometry & material)
+const interiorRunnerGeo = new THREE.BoxGeometry(0.05, 0.02, 90);
 [-4.8, 0, 4.8].forEach((posX) => {
-  const guide = new THREE.Mesh(
-    new THREE.BoxGeometry(0.05, 0.02, 90),
-    new THREE.MeshStandardMaterial({ color: 0xd4af37, roughness: 0.2, metalness: 0.95 })
-  );
+  const guide = new THREE.Mesh(interiorRunnerGeo, goldMetalMat);
   guide.position.set(posX, 1.21, -34);
   scene.add(guide);
 });
@@ -492,108 +481,59 @@ avatarLight.position.set(0, 2.0, 1.4);
 avatarRoot.add(avatarLight);
 
 // ==============================================================================
-// 6. EXTENSIBLE 3D GLTF MODEL LOADER (READY FOR MITRA'S 3D FILE)
+// 6. 3D VISITOR AVATAR SYSTEM
 // ==============================================================================
-const gltfLoader = new GLTFLoader();
-let customAvatarModel = null;
-let avatarAnimationMixer = null;
-
-// File path for Mitra's 3D avatar (Place file in: public/assets/character.glb)
-const CUSTOM_MODEL_URL = './assets/character.glb';
-
-gltfLoader.load(
-  CUSTOM_MODEL_URL,
-  (gltf) => {
-    customAvatarModel = gltf.scene;
-
-    // Normalize height to ~1.8 meters
-    const bbox = new THREE.Box3().setFromObject(customAvatarModel);
-    const size = bbox.getSize(new THREE.Vector3());
-    if (size.y > 0) {
-      const scaleFactor = 1.8 / size.y;
-      customAvatarModel.scale.set(scaleFactor, scaleFactor, scaleFactor);
-    }
-
-    // Orient character towards museum interior (-Z)
-    customAvatarModel.rotation.y = Math.PI;
-
-    customAvatarModel.traverse((child) => {
-      if (child.isMesh) {
-        child.castShadow = true;
-        child.receiveShadow = true;
-      }
-    });
-
-    // Setup animation mixer if character has clips
-    if (gltf.animations && gltf.animations.length > 0) {
-      avatarAnimationMixer = new THREE.AnimationMixer(customAvatarModel);
-      const walkClip = gltf.animations.find((c) =>
-        c.name.toLowerCase().includes('walk') || c.name.toLowerCase().includes('run')
-      ) || gltf.animations[0];
-
-      if (walkClip) {
-        const action = avatarAnimationMixer.clipAction(walkClip);
-        action.play();
-      }
-    }
-
-    // Hide procedural mannequin and show custom 3D model
-    proceduralAvatarGroup.visible = false;
-    avatarRoot.add(customAvatarModel);
-  },
-  undefined,
-  () => {
-    // Graceful fallback: Procedural architectural mannequin remains active
-  }
-);
+// Procedural architectural mannequin with kinematic limb articulation serves as the
+// native zero-dependency avatar.
 
 // ==============================================================================
 // 7. EXHIBIT PLINTHS & FRAMED PROCEDURAL ARTWORKS
 // ==============================================================================
-const textureLoader = new THREE.TextureLoader();
 const interactiveArtworks = [];
 
+// Power-of-Two (POT: 1024x512) Canvas Texture Optimization
 function createProceduralArtworkCanvas(exhibit) {
   const canvas = document.createElement('canvas');
   canvas.width = 1024;
-  canvas.height = 768;
+  canvas.height = 512;
   const ctx = canvas.getContext('2d');
 
-  const gradient = ctx.createLinearGradient(0, 0, 1024, 768);
+  const gradient = ctx.createLinearGradient(0, 0, 1024, 512);
   gradient.addColorStop(0, '#0c101c');
   gradient.addColorStop(1, '#05060a');
   ctx.fillStyle = gradient;
-  ctx.fillRect(0, 0, 1024, 768);
+  ctx.fillRect(0, 0, 1024, 512);
 
   ctx.strokeStyle = exhibit.color;
   ctx.lineWidth = 4;
-  ctx.strokeRect(36, 36, 1024 - 72, 768 - 72);
+  ctx.strokeRect(28, 28, 1024 - 56, 512 - 56);
 
   ctx.strokeStyle = 'rgba(212, 175, 55, 0.4)';
   ctx.lineWidth = 1.5;
-  ctx.strokeRect(48, 48, 1024 - 96, 768 - 96);
+  ctx.strokeRect(38, 38, 1024 - 76, 512 - 76);
 
   ctx.fillStyle = exhibit.color;
-  ctx.font = '600 24px "Space Grotesk", monospace';
-  ctx.fillText(`EXHIBIT // NO. ${exhibit.number}`, 80, 120);
+  ctx.font = '600 22px "Space Grotesk", monospace';
+  ctx.fillText(`EXHIBIT // NO. ${exhibit.number}`, 70, 90);
 
   ctx.fillStyle = '#ffffff';
-  ctx.font = 'bold 54px "Cinzel", Georgia, serif';
-  ctx.fillText(exhibit.title, 80, 200);
+  ctx.font = 'bold 44px "Cinzel", Georgia, serif';
+  ctx.fillText(exhibit.title, 70, 155);
 
   ctx.fillStyle = '#94a3b8';
-  ctx.font = '400 28px "Inter", sans-serif';
-  ctx.fillText(exhibit.subtitle, 80, 260);
+  ctx.font = '400 24px "Inter", sans-serif';
+  ctx.fillText(exhibit.subtitle, 70, 205);
 
+  // Hexagon geometry emblem
   ctx.save();
-  ctx.translate(512, 490);
+  ctx.translate(512, 330);
   ctx.strokeStyle = exhibit.color;
-  ctx.lineWidth = 3;
+  ctx.lineWidth = 2.5;
   ctx.beginPath();
   for (let i = 0; i < 6; i++) {
     const angle = (i * Math.PI) / 3;
-    const x = Math.cos(angle) * 110;
-    const y = Math.sin(angle) * 110;
+    const x = Math.cos(angle) * 75;
+    const y = Math.sin(angle) * 75;
     if (i === 0) ctx.moveTo(x, y);
     else ctx.lineTo(x, y);
   }
@@ -602,13 +542,25 @@ function createProceduralArtworkCanvas(exhibit) {
   ctx.restore();
 
   ctx.fillStyle = 'rgba(212, 175, 55, 0.75)';
-  ctx.font = '500 20px "Space Grotesk", monospace';
-  ctx.fillText('CURATOR: MITRA ZAHIRI // DIGITAL ARCHIVE', 80, 700);
+  ctx.font = '500 18px "Space Grotesk", monospace';
+  ctx.fillText('CURATOR: MITRA ZAHIRI // DIGITAL ARCHIVE', 70, 465);
 
   const tex = new THREE.CanvasTexture(canvas);
   tex.needsUpdate = true;
   return tex;
 }
+
+// Shared Geometries & Materials across all 5 Exhibition Plinths (Zero Duplication)
+const plinthBlockGeo = new THREE.BoxGeometry(4.6, 4.8, 0.6);
+const plinthBlockMat = new THREE.MeshStandardMaterial({
+  color: 0x0e1118,
+  roughness: 0.6,
+  metalness: 0.35,
+});
+const plinthBaseTrimGeo = new THREE.BoxGeometry(4.7, 0.08, 0.7);
+const plinthFrameGeo = new THREE.BoxGeometry(3.6, 2.5, 0.14);
+const plinthBevelGeo = new THREE.BoxGeometry(3.64, 2.54, 0.04);
+const artworkCanvasGeo = new THREE.PlaneGeometry(3.3, 2.2);
 
 // Build 5 Exhibition Plinths and Works
 EXHIBITS_DATA.forEach((exhibit) => {
@@ -616,57 +568,38 @@ EXHIBITS_DATA.forEach((exhibit) => {
   group.position.set(exhibit.position.x, 0, exhibit.position.z);
   group.rotation.set(exhibit.rotation.x, exhibit.rotation.y, exhibit.rotation.z);
 
-  // Anthracite Plinth Block
-  const blockGeo = new THREE.BoxGeometry(4.6, 4.8, 0.6);
-  const blockMat = new THREE.MeshStandardMaterial({
-    color: 0x0e1118,
-    roughness: 0.6,
-    metalness: 0.35,
-  });
-  const block = new THREE.Mesh(blockGeo, blockMat);
+  // Anthracite Plinth Block (Shared Geometry & Material)
+  const block = new THREE.Mesh(plinthBlockGeo, plinthBlockMat);
   block.position.y = 3.6;
   block.castShadow = true;
   block.receiveShadow = true;
   group.add(block);
 
-  // Plinth Base Trim
-  const baseTrim = new THREE.Mesh(
-    new THREE.BoxGeometry(4.7, 0.08, 0.7),
-    new THREE.MeshStandardMaterial({ color: 0xd4af37, roughness: 0.25, metalness: 0.95 })
-  );
+  // Plinth Base Trim (Shared Geometry & Material)
+  const baseTrim = new THREE.Mesh(plinthBaseTrimGeo, goldMetalMat);
   baseTrim.position.y = 1.24;
   group.add(baseTrim);
 
-  // Gilded Outer Frame
-  const frameGeo = new THREE.BoxGeometry(3.6, 2.5, 0.14);
+  // Gilded Outer Frame (Individual Material for Emissive Aura on hover)
   const frameMat = new THREE.MeshStandardMaterial({
     color: 0x141824,
     roughness: 0.25,
     metalness: 0.85,
     emissive: 0x000000,
   });
-  const frame = new THREE.Mesh(frameGeo, frameMat);
+  const frame = new THREE.Mesh(plinthFrameGeo, frameMat);
   frame.position.set(0, 3.6, 0.35);
   group.add(frame);
 
-  // Gold Bevel Edge
-  const bevel = new THREE.Mesh(
-    new THREE.BoxGeometry(3.64, 2.54, 0.04),
-    new THREE.MeshStandardMaterial({ color: 0xd4af37, roughness: 0.2, metalness: 0.95 })
-  );
+  // Gold Bevel Edge (Shared Geometry & Material)
+  const bevel = new THREE.Mesh(plinthBevelGeo, goldMetalMat);
   bevel.position.set(0, 3.6, 0.38);
   group.add(bevel);
 
-  // Canvas Artwork
-  let canvasTexture;
-  if (exhibit.imageUrl) {
-    canvasTexture = textureLoader.load(exhibit.imageUrl);
-  } else {
-    canvasTexture = createProceduralArtworkCanvas(exhibit);
-  }
-
+  // Canvas Artwork (Shared Geometry + Unique POT Texture)
+  const canvasTexture = createProceduralArtworkCanvas(exhibit);
   const canvasMesh = new THREE.Mesh(
-    new THREE.PlaneGeometry(3.3, 2.2),
+    artworkCanvasGeo,
     new THREE.MeshStandardMaterial({
       map: canvasTexture,
       roughness: 0.22,
@@ -896,9 +829,11 @@ if (cardCloseBtn) {
   });
 }
 
-window.addEventListener('pointermove', (e) => {
-  pointerVector.x = (e.clientX / window.innerWidth) * 2 - 1;
-  pointerVector.y = -(e.clientY / window.innerHeight) * 2 + 1;
+let hasPendingRaycast = false;
+
+function updateRaycastInteraction() {
+  if (!hasPendingRaycast) return;
+  hasPendingRaycast = false;
 
   raycaster.setFromCamera(pointerVector, camera);
   const intersects = raycaster.intersectObjects(interactiveArtworks, false);
@@ -929,7 +864,18 @@ window.addEventListener('pointermove', (e) => {
       hideExhibitDossier();
     }
   }
-});
+}
+
+// Throttled pointer tracking (raycasting executes synchronized to RAF)
+window.addEventListener(
+  'pointermove',
+  (e) => {
+    pointerVector.x = (e.clientX / window.innerWidth) * 2 - 1;
+    pointerVector.y = -(e.clientY / window.innerHeight) * 2 + 1;
+    hasPendingRaycast = true;
+  },
+  { passive: true }
+);
 
 // Click artwork to glide directly into close focus
 window.addEventListener('click', (e) => {
@@ -1178,9 +1124,16 @@ window.addEventListener('pointerdown', () => {
 let lastTimestamp = performance.now();
 let lastScrollProgress = 0;
 let walkCyclePhase = 0;
+let animFrameId = null;
+
+// Telemetry DOM Cache Guards (Eliminates Layout Thrashing in RAF)
+let lastDisplayedPct = -1;
+let lastDisplayedDepth = '';
+let lastActiveRoomName = '';
+let lastActiveNodeIdx = -1;
 
 function animate() {
-  requestAnimationFrame(animate);
+  animFrameId = requestAnimationFrame(animate);
 
   const currentTimestamp = performance.now();
   const delta = Math.min((currentTimestamp - lastTimestamp) / 1000, 0.1);
@@ -1224,6 +1177,9 @@ function animate() {
   const isStrolling = strollVelocity > 0.00012 || isAutoTour;
 
   if (isStrolling) {
+    // Dynamic Shadow Map Update only when motion occurs (Saves 5 passes when idle)
+    renderer.shadowMap.needsUpdate = true;
+
     walkCyclePhase += delta * (strollVelocity * 240 + (isAutoTour ? 4.2 : 0));
     const legAngle = Math.sin(walkCyclePhase * 7) * 0.58;
     const armAngle = -Math.sin(walkCyclePhase * 7) * 0.44;
@@ -1244,11 +1200,6 @@ function animate() {
     proceduralAvatarGroup.position.y = Math.sin(elapsedTime * 2.2) * 0.012;
   }
 
-  // Update custom 3D model mixer if loaded
-  if (avatarAnimationMixer) {
-    avatarAnimationMixer.update(delta);
-  }
-
   // 4. Camera Follows Avatar Smoothly from Behind
   camera.position.z = avatarTargetZ + 4.2;
   camera.position.y = avatarElevation + 1.85 + mouse.y * 0.35;
@@ -1261,16 +1212,27 @@ function animate() {
     dustParticles.rotation.y = elapsedTime * 0.012;
   }
 
-  // 6. HUD Telemetry Updates
+  // 6. Synchronized Raycasting (Executed at display refresh rate, only when pointer moved)
+  updateRaycastInteraction();
+
+  // 7. HUD Telemetry Updates (Guarded with State Cache: 0 Reflows when values unchanged)
   const pct = Math.round(currentScroll * 100);
-  if (scrollPercentage) {
-    scrollPercentage.textContent = `${pct.toString().padStart(2, '0')}%`;
+  if (pct !== lastDisplayedPct) {
+    lastDisplayedPct = pct;
+    if (scrollPercentage) {
+      scrollPercentage.textContent = `${pct.toString().padStart(2, '0')}%`;
+    }
+    if (progressThumb) {
+      progressThumb.style.height = `${pct}%`;
+    }
   }
-  if (progressThumb) {
-    progressThumb.style.height = `${pct}%`;
-  }
-  if (depthReadout) {
-    depthReadout.textContent = `Z: ${cameraTargetZ.toFixed(1)}m`;
+
+  const depthStr = `Z: ${cameraTargetZ.toFixed(1)}m`;
+  if (depthStr !== lastDisplayedDepth) {
+    lastDisplayedDepth = depthStr;
+    if (depthReadout) {
+      depthReadout.textContent = depthStr;
+    }
   }
 
   // Telemetry Stage & Stepper Activation
@@ -1300,13 +1262,17 @@ function animate() {
     activeNodeIdx = 1;
   }
 
-  if (roomIndicator && roomIndicator.textContent !== currentRoomName) {
+  if (roomIndicator && currentRoomName !== lastActiveRoomName) {
+    lastActiveRoomName = currentRoomName;
     roomIndicator.textContent = currentRoomName;
   }
 
-  navNodes.forEach((node, idx) => {
-    node.classList.toggle('active', idx === activeNodeIdx);
-  });
+  if (activeNodeIdx !== lastActiveNodeIdx) {
+    lastActiveNodeIdx = activeNodeIdx;
+    navNodes.forEach((node, idx) => {
+      node.classList.toggle('active', idx === activeNodeIdx);
+    });
+  }
 
   // Render Scene
   renderer.render(scene, camera);
@@ -1322,4 +1288,42 @@ window.addEventListener('resize', () => {
   camera.updateProjectionMatrix();
   renderer.setSize(window.innerWidth, window.innerHeight);
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  renderer.shadowMap.needsUpdate = true;
 });
+
+// ==============================================================================
+// 14. COMPLETE SCENE & GPU RESOURCE DISPOSAL LIFECYCLE (ECC MANDATE)
+// ==============================================================================
+export function disposeThreeScene() {
+  if (animFrameId) {
+    cancelAnimationFrame(animFrameId);
+  }
+
+  scene.traverse((node) => {
+    if (node.geometry) {
+      node.geometry.dispose();
+    }
+    if (node.material) {
+      const materials = Array.isArray(node.material) ? node.material : [node.material];
+      materials.forEach((mat) => {
+        const textureKeys = [
+          'map', 'alphaMap', 'aoMap', 'bumpMap', 'displacementMap',
+          'emissiveMap', 'envMap', 'lightMap', 'metalnessMap',
+          'normalMap', 'roughnessMap'
+        ];
+        textureKeys.forEach((key) => {
+          if (mat[key] && typeof mat[key].dispose === 'function') {
+            mat[key].dispose();
+          }
+        });
+        mat.dispose();
+      });
+    }
+  });
+
+  if (renderer) {
+    renderer.dispose();
+  }
+}
+
+window.addEventListener('beforeunload', disposeThreeScene);
