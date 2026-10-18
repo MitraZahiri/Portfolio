@@ -741,7 +741,9 @@ window.addEventListener('mousedown', (e) => {
     e.target.closest('#hud-header') ||
     e.target.closest('#hud-footer') ||
     e.target.closest('#exhibit-card') ||
-    e.target.closest('#progress-rail')
+    e.target.closest('#progress-rail') ||
+    e.target.closest('#audio-toggle-btn') ||
+    e.target.closest('.audio-hud-dock')
   ) {
     return;
   }
@@ -931,7 +933,13 @@ window.addEventListener('pointermove', (e) => {
 
 // Click artwork to glide directly into close focus
 window.addEventListener('click', (e) => {
-  if (e.target.closest('#hud-header') || e.target.closest('#hud-footer') || e.target.closest('#exhibit-card')) {
+  if (
+    e.target.closest('#hud-header') ||
+    e.target.closest('#hud-footer') ||
+    e.target.closest('#exhibit-card') ||
+    e.target.closest('#audio-toggle-btn') ||
+    e.target.closest('.audio-hud-dock')
+  ) {
     return;
   }
 
@@ -1009,11 +1017,17 @@ if (progressRail) {
 }
 
 // ==============================================================================
-// 11. GENERATIVE WEB AUDIO AMBIENCE
+// 11. GENERATIVE WEB AUDIO AMBIENCE & ACCESSIBLE HUD CONTROLS
 // ==============================================================================
 let audioCtx = null;
+let masterGainNode = null;
 let isAudioActive = false;
+
+// Cached DOM elements
 const soundBtn = document.getElementById('sound-btn');
+const audioToggleBtn = document.getElementById('audio-toggle-btn');
+const audioStatusText = document.getElementById('audio-status-text');
+const a11yAnnouncer = document.getElementById('a11y-announcer');
 
 function initWebAudio() {
   if (audioCtx) return;
@@ -1026,8 +1040,8 @@ function initWebAudio() {
   filter.type = 'lowpass';
   filter.frequency.setValueAtTime(260, audioCtx.currentTime);
 
-  const masterGain = audioCtx.createGain();
-  masterGain.gain.setValueAtTime(0.05, audioCtx.currentTime);
+  masterGainNode = audioCtx.createGain();
+  masterGainNode.gain.setValueAtTime(0, audioCtx.currentTime);
 
   [55.0, 82.4, 110.0].forEach((freq) => {
     const osc = audioCtx.createOscillator();
@@ -1046,27 +1060,89 @@ function initWebAudio() {
     osc.start();
   });
 
-  filter.connect(masterGain);
-  masterGain.connect(audioCtx.destination);
+  filter.connect(masterGainNode);
+  masterGainNode.connect(audioCtx.destination);
+}
+
+function updateAudioUIState() {
+  // Sync top HUD sound button
+  if (soundBtn) {
+    soundBtn.classList.toggle('active', isAudioActive);
+    soundBtn.setAttribute('aria-pressed', isAudioActive ? 'true' : 'false');
+    soundBtn.setAttribute('title', isAudioActive ? 'Mute Ambient Audio' : 'Enable Ambient Audio');
+  }
+
+  // Sync fixed bottom-right audio toggle button
+  if (audioToggleBtn) {
+    audioToggleBtn.classList.toggle('is-playing', isAudioActive);
+    audioToggleBtn.setAttribute('aria-pressed', isAudioActive ? 'true' : 'false');
+    audioToggleBtn.setAttribute(
+      'aria-label',
+      isAudioActive ? 'Mute Museum Ambience (Currently Playing)' : 'Unmute Museum Ambience (Currently Muted)'
+    );
+  }
+
+  // Update status text pill
+  if (audioStatusText) {
+    audioStatusText.textContent = isAudioActive ? 'AUDIO ON' : 'AUDIO OFF';
+  }
+
+  // Screen reader polite announcement (WCAG 2.2 AA)
+  if (a11yAnnouncer) {
+    a11yAnnouncer.textContent = isAudioActive
+      ? 'Museum audio ambience activated.'
+      : 'Museum audio ambience muted.';
+  }
 }
 
 function toggleAudio() {
   initWebAudio();
   if (!audioCtx) return;
 
-  if (audioCtx.state === 'suspended') {
-    audioCtx.resume();
+  isAudioActive = !isAudioActive;
+
+  if (isAudioActive) {
+    if (audioCtx.state === 'suspended') {
+      audioCtx.resume();
+    }
+    if (masterGainNode) {
+      masterGainNode.gain.cancelScheduledValues(audioCtx.currentTime);
+      masterGainNode.gain.linearRampToValueAtTime(0.05, audioCtx.currentTime + 0.15);
+    }
+  } else {
+    if (masterGainNode) {
+      masterGainNode.gain.cancelScheduledValues(audioCtx.currentTime);
+      masterGainNode.gain.linearRampToValueAtTime(0.0001, audioCtx.currentTime + 0.15);
+    }
+    // Suspend context after smooth fade out to save CPU cycles
+    setTimeout(() => {
+      if (!isAudioActive && audioCtx && audioCtx.state === 'running') {
+        audioCtx.suspend();
+      }
+    }, 180);
   }
 
-  isAudioActive = !isAudioActive;
-  if (soundBtn) {
-    soundBtn.classList.toggle('active', isAudioActive);
-  }
+  updateAudioUIState();
 }
 
+// Attach event listeners defensively
 if (soundBtn) {
   soundBtn.addEventListener('click', toggleAudio);
 }
+
+if (audioToggleBtn) {
+  audioToggleBtn.addEventListener('click', (e) => {
+    e.preventDefault();
+    toggleAudio();
+  });
+}
+
+// Global keyboard shortcut: 'M' toggles audio (when not in an input)
+window.addEventListener('keydown', (e) => {
+  if ((e.key === 'm' || e.key === 'M') && !e.target.matches('input, textarea, select')) {
+    toggleAudio();
+  }
+});
 
 function playAcousticChime(noteIndex = 1) {
   if (!audioCtx || !isAudioActive) return;
