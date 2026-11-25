@@ -137,6 +137,176 @@ function buildGalleryShell(scene, goldMetalMat) {
   return { bayZs };
 }
 
+// ------------------------------------------------------------------------------
+// Salon-hung paintings (procedural "old master" canvases, zero image assets)
+// ------------------------------------------------------------------------------
+const SALON_STYLES = ['landscape', 'portrait', 'seascape', 'stillLife', 'geometric', 'nocturne'];
+
+function varnish(ctx, w, h) {
+  // Warm aged varnish + vignette, the signature of gallery-lit oil paintings
+  ctx.fillStyle = 'rgba(120, 72, 20, 0.18)';
+  ctx.fillRect(0, 0, w, h);
+  const vignette = ctx.createRadialGradient(w / 2, h / 2, h * 0.2, w / 2, h / 2, w * 0.7);
+  vignette.addColorStop(0, 'rgba(0,0,0,0)');
+  vignette.addColorStop(1, 'rgba(0,0,0,0.65)');
+  ctx.fillStyle = vignette;
+  ctx.fillRect(0, 0, w, h);
+}
+
+function paintSalonCanvas(style, seed) {
+  const w = 512;
+  const h = 384;
+  const canvas = document.createElement('canvas');
+  canvas.width = w;
+  canvas.height = h;
+  const ctx = canvas.getContext('2d');
+  let s = seed;
+  const rand = () => {
+    s = (s * 16807) % 2147483647;
+    return (s - 1) / 2147483646;
+  };
+
+  if (style === 'landscape' || style === 'seascape' || style === 'nocturne') {
+    const sky = ctx.createLinearGradient(0, 0, 0, h);
+    if (style === 'nocturne') {
+      sky.addColorStop(0, '#0b1426');
+      sky.addColorStop(1, '#1d2a3d');
+    } else {
+      sky.addColorStop(0, '#5d7896');
+      sky.addColorStop(0.6, '#d9b77e');
+      sky.addColorStop(1, '#7a5a35');
+    }
+    ctx.fillStyle = sky;
+    ctx.fillRect(0, 0, w, h);
+
+    if (style === 'nocturne') {
+      ctx.fillStyle = '#f3e4b8';
+      ctx.beginPath();
+      ctx.arc(w * 0.72, h * 0.25, 22, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    const horizon = h * (style === 'seascape' ? 0.62 : 0.58);
+    if (style === 'seascape') {
+      const sea = ctx.createLinearGradient(0, horizon, 0, h);
+      sea.addColorStop(0, '#36506b');
+      sea.addColorStop(1, '#101a26');
+      ctx.fillStyle = sea;
+      ctx.fillRect(0, horizon, w, h - horizon);
+      ctx.strokeStyle = 'rgba(255,240,210,0.25)';
+      for (let i = 0; i < 26; i++) {
+        const y = horizon + rand() * (h - horizon);
+        const x = rand() * w;
+        ctx.beginPath();
+        ctx.moveTo(x, y);
+        ctx.lineTo(x + 20 + rand() * 40, y);
+        ctx.stroke();
+      }
+    } else {
+      for (let layer = 0; layer < 3; layer++) {
+        ctx.fillStyle = ['#4a4a2c', '#33361f', '#1e2114'][layer];
+        ctx.beginPath();
+        ctx.moveTo(0, h);
+        for (let x = 0; x <= w; x += 32) {
+          ctx.lineTo(x, horizon + layer * 30 - Math.sin(x * 0.012 + seed + layer) * 26 - rand() * 12);
+        }
+        ctx.lineTo(w, h);
+        ctx.closePath();
+        ctx.fill();
+      }
+    }
+  } else if (style === 'portrait') {
+    ctx.fillStyle = '#1b130d';
+    ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = '#2d2016';
+    ctx.beginPath();
+    ctx.ellipse(w / 2, h * 1.05, w * 0.3, h * 0.45, 0, 0, Math.PI * 2);
+    ctx.fill();
+    const face = ctx.createRadialGradient(w / 2 - 10, h * 0.38, 4, w / 2, h * 0.42, 70);
+    face.addColorStop(0, '#d8b48a');
+    face.addColorStop(1, '#6e4a2c');
+    ctx.fillStyle = face;
+    ctx.beginPath();
+    ctx.ellipse(w / 2, h * 0.42, 48, 64, 0, 0, Math.PI * 2);
+    ctx.fill();
+  } else if (style === 'stillLife') {
+    ctx.fillStyle = '#16100b';
+    ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = '#3b2617';
+    ctx.fillRect(0, h * 0.68, w, h * 0.32);
+    ['#8c2d1d', '#b9893a', '#6f7a34', '#a0522d'].forEach((c, idx) => {
+      const g = ctx.createRadialGradient(150 + idx * 70 - 12, h * 0.6 - 12, 4, 150 + idx * 70, h * 0.6, 40);
+      g.addColorStop(0, '#f1d9a8');
+      g.addColorStop(0.3, c);
+      g.addColorStop(1, '#100804');
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.arc(150 + idx * 70, h * 0.6, 34 + rand() * 10, 0, Math.PI * 2);
+      ctx.fill();
+    });
+  } else {
+    ctx.fillStyle = '#0f1118';
+    ctx.fillRect(0, 0, w, h);
+    for (let i = 0; i < 9; i++) {
+      ctx.fillStyle = ['#8b1e2b', '#d4af37', '#1e3a5f', '#e8e1d2'][i % 4];
+      ctx.globalAlpha = 0.55 + rand() * 0.4;
+      ctx.fillRect(rand() * w * 0.8, rand() * h * 0.8, 40 + rand() * 140, 30 + rand() * 120);
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  varnish(ctx, w, h);
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+function buildSalonPaintings(scene, bayZs) {
+  const { halfWidth, floorY } = HALL;
+  const materials = SALON_STYLES.map(
+    (style, idx) =>
+      new THREE.MeshStandardMaterial({
+        map: paintSalonCanvas(style, 97 + idx * 131),
+        roughness: 0.55,
+        metalness: 0.05,
+      })
+  );
+
+  const canvasGeo = new THREE.PlaneGeometry(1, 1);
+  const frameGeo = new THREE.BoxGeometry(1, 1, 0.08);
+  const frameMat = new THREE.MeshStandardMaterial({
+    color: 0xb8902c,
+    roughness: 0.32,
+    metalness: 0.9,
+  });
+
+  // Salon hang: a large canvas per bay, with a smaller one stacked above
+  const placements = [];
+  for (let b = 0; b < bayZs.length - 1; b++) {
+    const zCenter = (bayZs[b] + bayZs[b + 1]) / 2;
+    [-1, 1].forEach((side) => {
+      const large = (b + (side > 0 ? 1 : 0)) % 2 === 0;
+      placements.push({ side, z: zCenter, y: floorY + 3.0, w: large ? 3.4 : 2.6, h: large ? 2.5 : 1.95 });
+      placements.push({ side, z: zCenter - 1.3, y: floorY + 5.4, w: 1.5, h: 1.15 });
+      placements.push({ side, z: zCenter + 1.3, y: floorY + 5.4, w: 1.5, h: 1.15 });
+    });
+  }
+
+  const frames = new THREE.InstancedMesh(frameGeo, frameMat, placements.length);
+  placements.forEach((p, idx) => {
+    const rotY = p.side < 0 ? Math.PI / 2 : -Math.PI / 2;
+    const wallX = p.side * (halfWidth - 0.05);
+    setInstance(frames, idx, wallX, p.y, p.z, rotY, p.w + 0.28, p.h + 0.28, 1);
+
+    const painting = new THREE.Mesh(canvasGeo, materials[(idx * 7) % materials.length]);
+    painting.scale.set(p.w, p.h, 1);
+    painting.rotation.y = rotY;
+    painting.position.set(p.side * (halfWidth - 0.1), p.y, p.z);
+    scene.add(painting);
+  });
+  scene.add(frames);
+}
+
 /**
  * Builds the complete Louvre-inspired hall into the scene.
  * @param {THREE.Scene} scene
@@ -144,5 +314,6 @@ function buildGalleryShell(scene, goldMetalMat) {
  */
 export function buildLouvreHall(scene, { goldMetalMat }) {
   const shell = buildGalleryShell(scene, goldMetalMat);
+  buildSalonPaintings(scene, shell.bayZs);
   return { ...shell };
 }
