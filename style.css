@@ -980,10 +980,21 @@ body.cursor-hover #cursor-ring {
 }
 
 @media (max-width: 900px) {
+  /* Inventory docks bottom-left so it never covers the welcome card */
   .puzzle-hud {
-    top: 72px;
-    right: 16px;
+    top: auto;
+    right: auto;
+    left: max(16px, env(safe-area-inset-left));
+    bottom: calc(76px + env(safe-area-inset-bottom));
     padding: 8px 10px;
+  }
+  .look-prompt {
+    bottom: calc(196px + env(safe-area-inset-bottom));
+    max-width: calc(100vw - 32px);
+  }
+  .museum-toast {
+    top: 84px;
+    width: calc(100vw - 32px);
   }
   .puzzle-hud-slots {
     grid-template-columns: repeat(6, 26px);
@@ -1440,6 +1451,10 @@ body.cursor-hover #cursor-ring {
 @media (max-width: 900px) {
   #hud-footer {
     padding: 0 120px max(16px, env(safe-area-inset-bottom)) 20px;
+  }
+  /* Wing pills give way to drag/scroll on small screens */
+  #hud-footer .exhibits-stepper {
+    display: none;
   }
 }
 
