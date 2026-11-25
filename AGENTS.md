@@ -113,6 +113,12 @@ portfolio/
 │       └── vanilla-js-component-generation/
 ├── index.html                 # Main entry HTML document (Semantic structure & HUD)
 ├── main.js                    # Core Three.js scene, camera rail, and UI controller
+├── game/                      # Louvre hall architecture + "Curator's Puzzle" game modules
+│   ├── louvreHall.js          # Instanced gallery shell, salon art, busts, ropes, pyramids
+│   ├── puzzleState.js         # DOM-free SSOT for fragments (localStorage persisted)
+│   ├── revealArt.js           # Hidden canvas + jigsaw cutter (edit REVEAL_CONFIG)
+│   ├── puzzleUI.js            # HUD fragment inventory
+│   └── puzzleBoard.js         # Accessible modal assembly board (drag + keyboard)
 ├── style.css                  # Master CSS stylesheet & design tokens
 ├── vite.config.js             # Vite bundler configuration
 └── package.json               # Dependencies & build scripts
