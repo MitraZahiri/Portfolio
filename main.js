@@ -16,11 +16,31 @@
 import * as THREE from 'three';
 import gsap from 'gsap';
 import { buildLouvreHall } from './game/louvreHall.js';
+import { createPuzzleState } from './game/puzzleState.js';
+import { tracePiecePath } from './game/revealArt.js';
 
 // ==============================================================================
 // 1. CURATED EXHIBIT & PROJECT DATA (100% ENGLISH)
 // ==============================================================================
+// `fragment` is the trait carried by the puzzle piece hidden behind each work.
 const EXHIBITS_DATA = [
+  {
+    id: 'curator-self',
+    number: '00',
+    title: 'Untitled (Self-Portrait)',
+    subtitle: 'The Curator’s Veiled Canvas',
+    desc: 'A canvas that stays veiled until every fragment hidden throughout the galleries has been found and set back in place. Look behind the paintings.',
+    tech: ['Puzzle', 'Exploration', 'Curiosity'],
+    curatorField: 'Hidden Collection',
+    position: { x: 4.5, y: 3.4, z: -3 },
+    rotation: { x: 0, y: -Math.PI / 4, z: 0 },
+    color: '#a78bfa',
+    glowColor: '#c4b5fd',
+    scrollProgress: 0.385,
+    imageUrl: null,
+    mystery: true,
+    fragment: 'Wonder',
+  },
   {
     id: 'ray-os',
     number: '01',
@@ -35,6 +55,7 @@ const EXHIBITS_DATA = [
     glowColor: '#34d399',
     scrollProgress: 0.48,
     imageUrl: null,
+    fragment: 'Curiosity',
   },
   {
     id: 'pooshoo',
@@ -50,6 +71,7 @@ const EXHIBITS_DATA = [
     glowColor: '#fbbf24',
     scrollProgress: 0.62,
     imageUrl: null,
+    fragment: 'Empathy',
   },
   {
     id: 'ideal-systems',
@@ -65,6 +87,7 @@ const EXHIBITS_DATA = [
     glowColor: '#60a5fa',
     scrollProgress: 0.76,
     imageUrl: null,
+    fragment: 'Precision',
   },
   {
     id: 'windmill-brand',
@@ -80,6 +103,7 @@ const EXHIBITS_DATA = [
     glowColor: '#f472b6',
     scrollProgress: 0.88,
     imageUrl: null,
+    fragment: 'Heritage',
   },
   {
     id: 'karekok-publications',
@@ -95,6 +119,7 @@ const EXHIBITS_DATA = [
     glowColor: '#fef08a',
     scrollProgress: 1.0,
     imageUrl: null,
+    fragment: 'Impact',
   },
 ];
 
@@ -516,6 +541,29 @@ function createProceduralArtworkCanvas(exhibit) {
   ctx.lineWidth = 1.5;
   ctx.strokeRect(38, 38, 1024 - 76, 512 - 76);
 
+  if (exhibit.mystery) {
+    // Veiled canvas: draped cloth folds and a single question mark
+    for (let i = 0; i < 14; i++) {
+      const x = 60 + i * 66;
+      const fold = ctx.createLinearGradient(x, 0, x + 66, 0);
+      fold.addColorStop(0, 'rgba(167, 139, 250, 0.02)');
+      fold.addColorStop(0.5, 'rgba(167, 139, 250, 0.12)');
+      fold.addColorStop(1, 'rgba(167, 139, 250, 0.02)');
+      ctx.fillStyle = fold;
+      ctx.fillRect(x, 48, 66, 512 - 96);
+    }
+    ctx.textAlign = 'center';
+    ctx.fillStyle = 'rgba(248, 250, 252, 0.85)';
+    ctx.font = 'bold 190px "Cinzel", Georgia, serif';
+    ctx.fillText('?', 512, 320);
+    ctx.fillStyle = exhibit.color;
+    ctx.font = '600 22px "Space Grotesk", monospace';
+    ctx.fillText('UNTITLED (SELF-PORTRAIT) // FIND THE SIX FRAGMENTS', 512, 440);
+    const veiled = new THREE.CanvasTexture(canvas);
+    veiled.needsUpdate = true;
+    return veiled;
+  }
+
   ctx.fillStyle = exhibit.color;
   ctx.font = '600 22px "Space Grotesk", monospace';
   ctx.fillText(`EXHIBIT // NO. ${exhibit.number}`, 70, 90);
@@ -565,8 +613,55 @@ const plinthBaseTrimGeo = new THREE.BoxGeometry(4.7, 0.08, 0.7);
 const plinthFrameGeo = new THREE.BoxGeometry(3.6, 2.5, 0.14);
 const plinthBevelGeo = new THREE.BoxGeometry(3.64, 2.54, 0.04);
 const artworkCanvasGeo = new THREE.PlaneGeometry(3.3, 2.2);
+const HINGE_OFFSET = 1.8; // Half the frame width
 
-// Build 5 Exhibition Plinths and Works
+// Puzzle state + hidden fragment resources (shared by every painting)
+const puzzle = createPuzzleState(EXHIBITS_DATA.map((ex) => ex.id));
+const artworkRegistry = new Map();
+
+const puzzlePieceShape = new THREE.Shape();
+tracePiecePath(puzzlePieceShape, -0.4, -0.4, 0.8, 0.8, { top: 1, right: -1, bottom: 1, left: 1 });
+const puzzlePieceGeo = new THREE.ExtrudeGeometry(puzzlePieceShape, {
+  depth: 0.06,
+  bevelEnabled: true,
+  bevelThickness: 0.015,
+  bevelSize: 0.015,
+  bevelSegments: 2,
+  curveSegments: 10,
+});
+puzzlePieceGeo.center();
+const puzzlePieceMat = new THREE.MeshStandardMaterial({
+  color: 0xd4af37,
+  roughness: 0.22,
+  metalness: 0.9,
+  emissive: 0xfbbf24,
+  emissiveIntensity: 0.45,
+});
+
+function createGlintTexture() {
+  const c = document.createElement('canvas');
+  c.width = 64;
+  c.height = 64;
+  const g = c.getContext('2d');
+  const grad = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+  grad.addColorStop(0, 'rgba(255, 244, 214, 1)');
+  grad.addColorStop(0.25, 'rgba(251, 191, 36, 0.6)');
+  grad.addColorStop(1, 'rgba(251, 191, 36, 0)');
+  g.fillStyle = grad;
+  g.fillRect(0, 0, 64, 64);
+  g.fillStyle = 'rgba(255, 250, 235, 0.9)';
+  g.fillRect(31, 4, 2, 56);
+  g.fillRect(4, 31, 56, 2);
+  return new THREE.CanvasTexture(c);
+}
+const glintMat = new THREE.SpriteMaterial({
+  map: createGlintTexture(),
+  transparent: true,
+  depthWrite: false,
+  blending: THREE.AdditiveBlending,
+});
+
+// Build the Exhibition Plinths and Works (5 projects + the veiled self-portrait)
 EXHIBITS_DATA.forEach((exhibit) => {
   const group = new THREE.Group();
   group.position.set(exhibit.position.x, 0, exhibit.position.z);
@@ -584,6 +679,12 @@ EXHIBITS_DATA.forEach((exhibit) => {
   baseTrim.position.y = 1.24;
   group.add(baseTrim);
 
+  // Hinge pivot on the frame's left edge — the painting swings open like a
+  // cabinet door to reveal the puzzle fragment hidden in the plinth niche.
+  const hinge = new THREE.Group();
+  hinge.position.set(-HINGE_OFFSET, 0, 0);
+  group.add(hinge);
+
   // Gilded Outer Frame (Individual Material for Emissive Aura on hover)
   const frameMat = new THREE.MeshStandardMaterial({
     color: 0x141824,
@@ -592,13 +693,13 @@ EXHIBITS_DATA.forEach((exhibit) => {
     emissive: 0x000000,
   });
   const frame = new THREE.Mesh(plinthFrameGeo, frameMat);
-  frame.position.set(0, 3.6, 0.35);
-  group.add(frame);
+  frame.position.set(HINGE_OFFSET, 3.6, 0.35);
+  hinge.add(frame);
 
   // Gold Bevel Edge (Shared Geometry & Material)
   const bevel = new THREE.Mesh(plinthBevelGeo, goldMetalMat);
-  bevel.position.set(0, 3.6, 0.38);
-  group.add(bevel);
+  bevel.position.set(HINGE_OFFSET, 3.6, 0.38);
+  hinge.add(bevel);
 
   // Canvas Artwork (Shared Geometry + Unique POT Texture)
   const canvasTexture = createProceduralArtworkCanvas(exhibit);
@@ -610,14 +711,32 @@ EXHIBITS_DATA.forEach((exhibit) => {
       metalness: 0.15,
     })
   );
-  canvasMesh.position.set(0, 3.6, 0.43);
-  group.add(canvasMesh);
+  canvasMesh.position.set(HINGE_OFFSET, 3.6, 0.43);
+  hinge.add(canvasMesh);
+
+  // Hidden Puzzle Fragment resting in the niche behind the canvas
+  const piece = new THREE.Mesh(puzzlePieceGeo, puzzlePieceMat);
+  piece.position.set(0, 3.6, 0.31);
+  piece.visible = !puzzle.isCollected(exhibit.id);
+  group.add(piece);
+
+  // Glint on the frame corner hinting that a fragment is still hidden here
+  const glint = new THREE.Sprite(glintMat);
+  glint.scale.set(0.55, 0.55, 1);
+  glint.position.set(HINGE_OFFSET * 2 - 0.05, 4.82, 0.48);
+  glint.visible = !puzzle.isCollected(exhibit.id);
+  hinge.add(glint);
+
+  // Static light target so the cone stays put while the painting swings
+  const lightTarget = new THREE.Object3D();
+  lightTarget.position.set(0, 3.6, 0.43);
+  group.add(lightTarget);
 
   // Overhead Dedicated SpotLight Casting Cone on Artwork
   const spotLight = new THREE.SpotLight(0xfff3db, 14, 12, Math.PI / 4.8, 0.55, 1.2);
   spotLight.position.set(0, 6.8, 1.8);
-  spotLight.target = canvasMesh;
-  spotLight.castShadow = true;
+  spotLight.target = lightTarget;
+  spotLight.castShadow = !exhibit.mystery; // Keep shadow-map budget at 5 passes
   group.add(spotLight);
 
   scene.add(group);
@@ -628,6 +747,7 @@ EXHIBITS_DATA.forEach((exhibit) => {
     groupRef: group,
   };
   interactiveArtworks.push(canvasMesh);
+  artworkRegistry.set(exhibit.id, { exhibit, hinge, piece, glint, canvasMesh, busy: false });
 });
 
 // ==============================================================================
@@ -1215,6 +1335,10 @@ function animate() {
   if (dustParticles) {
     dustParticles.rotation.y = elapsedTime * 0.012;
   }
+
+  // 5b. Fragment glints breathe so visitors notice paintings still hiding a piece
+  glintMat.opacity = 0.45 + Math.sin(elapsedTime * 2.6) * 0.35;
+  glintMat.rotation = elapsedTime * 0.4;
 
   // 6. Synchronized Raycasting (Executed at display refresh rate, only when pointer moved)
   updateRaycastInteraction();
