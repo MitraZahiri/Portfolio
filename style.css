@@ -9,6 +9,10 @@
   --text-muted: #94a3b8;
   --text-dim: #64748b;
   --border-subtle: rgba(255, 255, 255, 0.08);
+  --velvet-red: #6e0f1c;
+  --gold-soft: rgba(212, 175, 55, 0.12);
+  --hud-gap: 36px;
+  --tap-min: 44px;
 
   --font-serif: 'Cinzel', Georgia, serif;
   --font-mono: 'Space Grotesk', monospace;
@@ -742,3 +746,134 @@ body.cursor-hover #cursor-ring {
   }
 }
 
+
+/* =========================================================
+   PUZZLE HUNT — REVEAL BUTTON, PROXIMITY PROMPT & TOAST
+========================================================= */
+.card-reveal-btn {
+  min-height: var(--tap-min);
+  padding: 10px 18px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--bg-void);
+  background: linear-gradient(135deg, var(--gold-primary), var(--gold-bright));
+  border: 1px solid var(--gold-bright);
+  border-radius: 4px;
+  cursor: pointer;
+  transition: transform 0.2s ease, box-shadow 0.2s ease, opacity 0.2s ease;
+}
+
+.card-reveal-btn:hover:not(:disabled) {
+  transform: translate3d(0, -1px, 0);
+  box-shadow: 0 0 24px var(--gold-glow);
+}
+
+.card-reveal-btn:focus-visible,
+.look-prompt:focus-visible {
+  outline: 2px solid var(--gold-bright);
+  outline-offset: 3px;
+}
+
+.card-reveal-btn.is-found {
+  color: var(--gold-bright);
+  background: var(--gold-soft);
+  border-color: var(--bg-card-border);
+  cursor: default;
+  text-transform: none;
+  letter-spacing: 0.04em;
+}
+
+.look-prompt {
+  position: fixed;
+  left: 50%;
+  bottom: calc(112px + env(safe-area-inset-bottom));
+  transform: translate3d(-50%, 0, 0);
+  z-index: 58;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: var(--tap-min);
+  padding: 10px 22px 10px 12px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  letter-spacing: 0.12em;
+  color: var(--text-primary);
+  background: var(--bg-card);
+  border: 1px solid var(--gold-primary);
+  border-radius: 999px;
+  backdrop-filter: blur(16px);
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.7), 0 0 30px var(--gold-glow);
+  cursor: pointer;
+  animation: promptIn 0.35s cubic-bezier(0.16, 1, 0.3, 1), pulseButton 2.4s 0.35s infinite ease-in-out;
+}
+
+.look-prompt[hidden] {
+  display: none;
+}
+
+.look-prompt kbd {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  font-family: var(--font-mono);
+  font-weight: 700;
+  color: var(--bg-void);
+  background: var(--gold-bright);
+  border-radius: 50%;
+}
+
+@keyframes promptIn {
+  from { opacity: 0; transform: translate3d(-50%, 12px, 0); }
+  to { opacity: 1; transform: translate3d(-50%, 0, 0); }
+}
+
+.museum-toast {
+  position: fixed;
+  top: 96px;
+  left: 50%;
+  z-index: 70;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  min-width: 260px;
+  padding: 16px 28px;
+  text-align: center;
+  background: var(--bg-card);
+  border: 1px solid var(--gold-primary);
+  border-radius: 8px;
+  backdrop-filter: blur(18px);
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.85), 0 0 40px var(--gold-glow);
+  pointer-events: none;
+  opacity: 0;
+  transform: translate3d(-50%, -16px, 0);
+  transition: opacity 0.45s ease, transform 0.45s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.museum-toast.is-visible {
+  opacity: 1;
+  transform: translate3d(-50%, 0, 0);
+}
+
+.museum-toast .toast-eyebrow {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.3em;
+  color: var(--gold-primary);
+}
+
+.museum-toast strong {
+  font-family: var(--font-serif);
+  font-size: 26px;
+  letter-spacing: 0.08em;
+  color: var(--gold-bright);
+}
+
+.museum-toast .toast-sub {
+  font-size: 12px;
+  color: var(--text-muted);
+}

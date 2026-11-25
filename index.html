@@ -158,6 +158,8 @@
         <p id="card-subtitle" class="card-subtitle">Project Domain & Category</p>
         <p id="card-desc" class="card-desc">Project overview description goes here.</p>
 
+        <button type="button" id="card-reveal-btn" class="card-reveal-btn">Look behind the painting</button>
+
         <div class="card-tech-section">
           <span class="tech-section-label">MEDIUM & STACK</span>
           <div id="card-tech-list" class="tech-badge-container"></div>
@@ -219,6 +221,15 @@
         </span>
       </button>
     </aside>
+
+    <!-- Proximity Prompt: appears when standing before a painting that hides a fragment -->
+    <button type="button" id="look-prompt" class="look-prompt ui-layer" hidden>
+      <kbd aria-hidden="true">E</kbd>
+      <span id="look-prompt-text">Look behind the painting</span>
+    </button>
+
+    <!-- Discovery Toast (visual only; the live announcer speaks for it) -->
+    <div id="museum-toast" class="museum-toast" aria-hidden="true"></div>
 
     <!-- Accessible Screen Reader Live Announcer -->
     <div id="a11y-announcer" class="sr-only" aria-live="polite" aria-atomic="true"></div>

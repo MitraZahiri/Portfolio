@@ -800,7 +800,8 @@ window.addEventListener('mousedown', (e) => {
     e.target.closest('#exhibit-card') ||
     e.target.closest('#progress-rail') ||
     e.target.closest('#audio-toggle-btn') ||
-    e.target.closest('.audio-hud-dock')
+    e.target.closest('.audio-hud-dock') ||
+    e.target.closest('.ui-layer')
   ) {
     return;
   }
@@ -907,8 +908,28 @@ const cardCurator = document.getElementById('card-curator');
 const cardCloseBtn = document.getElementById('card-close-btn');
 
 let currentlyHoveredArtwork = null;
+let pinnedArtwork = null;          // Dossier stays open for a clicked painting
+let currentDossierExhibit = null;
+const cardRevealBtn = document.getElementById('card-reveal-btn');
+
+function syncRevealButton() {
+  if (!cardRevealBtn || !currentDossierExhibit) return;
+  const found = puzzle.isCollected(currentDossierExhibit.id);
+  cardRevealBtn.disabled = found;
+  cardRevealBtn.classList.toggle('is-found', found);
+  cardRevealBtn.textContent = found
+    ? `✓ Fragment found — “${currentDossierExhibit.fragment}”`
+    : 'Look behind the painting  (E)';
+}
+
+function unpinDossier() {
+  pinnedArtwork = null;
+  if (!currentlyHoveredArtwork) hideExhibitDossier();
+}
 
 function showExhibitDossier(exhibit) {
+  currentDossierExhibit = exhibit;
+  syncRevealButton();
   cardBadge.textContent = `EXHIBIT // NO. ${exhibit.number}`;
   cardTitle.textContent = exhibit.title;
   cardSubtitle.textContent = exhibit.subtitle;
@@ -948,8 +969,9 @@ function hideExhibitDossier() {
 
 if (cardCloseBtn) {
   cardCloseBtn.addEventListener('click', () => {
-    hideExhibitDossier();
+    pinnedArtwork = null;
     currentlyHoveredArtwork = null;
+    hideExhibitDossier();
   });
 }
 
@@ -972,7 +994,7 @@ function updateRaycastInteraction() {
       }
 
       currentlyHoveredArtwork = hitArtwork;
-      showExhibitDossier(exhibit);
+      if (!pinnedArtwork) showExhibitDossier(exhibit);
 
       if (hitArtwork.userData.frameRef) {
         hitArtwork.userData.frameRef.material.emissive.set(exhibit.color);
@@ -985,7 +1007,7 @@ function updateRaycastInteraction() {
         currentlyHoveredArtwork.userData.frameRef.material.emissive.set(0x000000);
       }
       currentlyHoveredArtwork = null;
-      hideExhibitDossier();
+      if (!pinnedArtwork) hideExhibitDossier();
     }
   }
 }
@@ -1008,7 +1030,8 @@ window.addEventListener('click', (e) => {
     e.target.closest('#hud-footer') ||
     e.target.closest('#exhibit-card') ||
     e.target.closest('#audio-toggle-btn') ||
-    e.target.closest('.audio-hud-dock')
+    e.target.closest('.audio-hud-dock') ||
+    e.target.closest('.ui-layer')
   ) {
     return;
   }
@@ -1019,7 +1042,10 @@ window.addEventListener('click', (e) => {
   if (intersects.length > 0) {
     const exhibit = intersects[0].object.userData.exhibitData;
     if (exhibit && typeof exhibit.scrollProgress === 'number') {
+      isAutoTour = false;
       scrollProgress = exhibit.scrollProgress;
+      pinnedArtwork = intersects[0].object;
+      showExhibitDossier(exhibit);
       playAcousticChime(Number(exhibit.number));
     }
   }
@@ -1243,6 +1269,134 @@ window.addEventListener('pointerdown', () => {
 }, { once: true });
 
 // ==============================================================================
+// 11b. PUZZLE HUNT — LOOK BEHIND THE PAINTINGS
+// ==============================================================================
+const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+const motion = (seconds) => (prefersReducedMotion.matches ? 0 : seconds);
+
+const lookPrompt = document.getElementById('look-prompt');
+const lookPromptText = document.getElementById('look-prompt-text');
+const museumToast = document.getElementById('museum-toast');
+let promptExhibit = null;
+let promptDirty = true;
+let revealsInFlight = 0;
+let toastTimer = null;
+
+// Overridden once the assembly board is mounted
+let isPuzzleUIBlocking = () => false;
+
+function announce(message) {
+  if (!a11yAnnouncer) return;
+  a11yAnnouncer.textContent = '';
+  requestAnimationFrame(() => {
+    a11yAnnouncer.textContent = message;
+  });
+}
+
+function showToast(html) {
+  if (!museumToast) return;
+  museumToast.innerHTML = html;
+  museumToast.classList.add('is-visible');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => museumToast.classList.remove('is-visible'), 3600);
+}
+
+function findPromptExhibit() {
+  let best = null;
+  let bestDist = 0.03;
+  EXHIBITS_DATA.forEach((ex) => {
+    const d = Math.abs(currentScroll - ex.scrollProgress);
+    if (d < bestDist && !puzzle.isCollected(ex.id) && !artworkRegistry.get(ex.id).busy) {
+      best = ex;
+      bestDist = d;
+    }
+  });
+  return best;
+}
+
+function updateLookPrompt() {
+  if (!lookPrompt) return;
+  const next = isPuzzleUIBlocking() ? null : findPromptExhibit();
+  if (next === promptExhibit && !promptDirty) return;
+  promptDirty = false;
+  promptExhibit = next;
+  if (next) {
+    lookPromptText.textContent = `Look behind “${next.title}”`;
+    lookPrompt.hidden = false;
+  } else {
+    lookPrompt.hidden = true;
+  }
+}
+
+function playDiscoveryChord() {
+  [0, 2, 4].forEach((note, i) => setTimeout(() => playAcousticChime(note), i * 140));
+}
+
+function revealFragmentBehind(exhibit) {
+  const entry = exhibit && artworkRegistry.get(exhibit.id);
+  if (!entry || entry.busy || puzzle.isCollected(exhibit.id)) return;
+
+  entry.busy = true;
+  revealsInFlight++;
+  promptDirty = true;
+  isAutoTour = false;
+  if (tourBtn) tourBtn.classList.remove('playing');
+  scrollProgress = exhibit.scrollProgress;
+
+  const { hinge, piece, glint } = entry;
+  gsap.killTweensOf([hinge.rotation, piece.position, piece.rotation, piece.scale]);
+
+  gsap
+    .timeline({
+      onComplete: () => {
+        entry.busy = false;
+        revealsInFlight--;
+        promptDirty = true;
+      },
+    })
+    .to(hinge.rotation, { y: -1.15, duration: motion(0.9), ease: 'power3.inOut' })
+    .to(piece.position, { z: 1.05, y: 3.85, duration: motion(0.7), ease: 'power2.out' }, '-=0.25')
+    .to(piece.rotation, { y: Math.PI * 2, duration: motion(1.1), ease: 'power2.inOut' }, '<')
+    .add(() => {
+      puzzle.collect(exhibit.id);
+      glint.visible = false;
+      syncRevealButton();
+      playDiscoveryChord();
+      const n = puzzle.collectedCount;
+      const done = n === puzzle.total;
+      showToast(
+        `<span class="toast-eyebrow">FRAGMENT ${n} / ${puzzle.total}</span>` +
+          `<strong>${exhibit.fragment}</strong>` +
+          `<span class="toast-sub">${
+            done ? 'All fragments found — open the puzzle to assemble them.' : 'Hidden behind ' + exhibit.title
+          }</span>`
+      );
+      announce(
+        `Fragment ${n} of ${puzzle.total} found behind ${exhibit.title}: ${exhibit.fragment}.` +
+          (done ? ' All fragments found. Open the puzzle to assemble them.' : '')
+      );
+    })
+    .to(piece.scale, { x: 0.001, y: 0.001, z: 0.001, duration: motion(0.45), ease: 'back.in(2)' }, `+=${motion(0.35)}`)
+    .add(() => {
+      piece.visible = false;
+    })
+    .to(hinge.rotation, { y: 0, duration: motion(0.9), ease: 'power3.inOut' }, `+=${motion(0.15)}`);
+}
+
+if (cardRevealBtn) {
+  cardRevealBtn.addEventListener('click', () => revealFragmentBehind(currentDossierExhibit));
+}
+if (lookPrompt) {
+  lookPrompt.addEventListener('click', () => revealFragmentBehind(promptExhibit));
+}
+
+window.addEventListener('keydown', (e) => {
+  if (e.code !== 'KeyE' || e.repeat || isPuzzleUIBlocking()) return;
+  if (e.target.matches && e.target.matches('input, textarea, select')) return;
+  revealFragmentBehind(promptExhibit || (pinnedArtwork && pinnedArtwork.userData.exhibitData));
+});
+
+// ==============================================================================
 // 12. MAIN ANIMATION & AVATAR LOCOMOTION LOOP
 // ==============================================================================
 let lastTimestamp = performance.now();
@@ -1300,10 +1454,12 @@ function animate() {
   lastScrollProgress = currentScroll;
   const isStrolling = strollVelocity > 0.00012 || isAutoTour;
 
-  if (isStrolling) {
+  if (isStrolling || revealsInFlight > 0) {
     // Dynamic Shadow Map Update only when motion occurs (Saves 5 passes when idle)
     renderer.shadowMap.needsUpdate = true;
+  }
 
+  if (isStrolling) {
     walkCyclePhase += delta * (strollVelocity * 240 + (isAutoTour ? 4.2 : 0));
     const legAngle = Math.sin(walkCyclePhase * 7) * 0.58;
     const armAngle = -Math.sin(walkCyclePhase * 7) * 0.44;
@@ -1339,6 +1495,13 @@ function animate() {
   // 5b. Fragment glints breathe so visitors notice paintings still hiding a piece
   glintMat.opacity = 0.45 + Math.sin(elapsedTime * 2.6) * 0.35;
   glintMat.rotation = elapsedTime * 0.4;
+
+  // 5c. Proximity prompt & auto-unpin of the dossier when strolling away
+  updateLookPrompt();
+  if (pinnedArtwork) {
+    const pinnedEx = pinnedArtwork.userData.exhibitData;
+    if (Math.abs(currentScroll - pinnedEx.scrollProgress) > 0.09) unpinDossier();
+  }
 
   // 6. Synchronized Raycasting (Executed at display refresh rate, only when pointer moved)
   updateRaycastInteraction();
