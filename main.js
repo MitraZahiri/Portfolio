@@ -971,6 +971,18 @@ function hideExhibitDossier() {
   });
 }
 
+// Escape dismisses the dossier (the puzzle board handles its own Escape)
+window.addEventListener('keydown', (e) => {
+  if (e.key !== 'Escape' || !currentDossierExhibit || isPuzzleUIBlocking()) return;
+  if (exhibitCard && exhibitCard.style.visibility === 'hidden') return;
+  if (currentlyHoveredArtwork && currentlyHoveredArtwork.userData.frameRef) {
+    currentlyHoveredArtwork.userData.frameRef.material.emissive.set(0x000000);
+  }
+  pinnedArtwork = null;
+  currentlyHoveredArtwork = null;
+  hideExhibitDossier();
+});
+
 if (cardCloseBtn) {
   cardCloseBtn.addEventListener('click', () => {
     pinnedArtwork = null;
