@@ -1340,3 +1340,105 @@ body.cursor-hover #cursor-ring {
     display: none;
   }
 }
+
+/* =========================================================
+   BOTTOM EXHIBITION STEPPER DECK
+========================================================= */
+#hud-footer {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 50;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 24px;
+  padding: 0 calc(var(--hud-gap) + 180px) max(24px, env(safe-area-inset-bottom)) var(--hud-gap);
+  pointer-events: none;
+}
+
+.exhibits-stepper {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  pointer-events: auto;
+}
+
+.nav-node {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  padding: 6px 12px;
+  font-family: var(--font-mono);
+  color: var(--text-dim);
+  background: rgba(12, 15, 24, 0.6);
+  border: 1px solid var(--border-subtle);
+  border-radius: 999px;
+  backdrop-filter: blur(12px);
+  cursor: pointer;
+  transition: color 0.2s ease, border-color 0.2s ease, background-color 0.2s ease;
+}
+
+.nav-node:hover,
+.nav-node:focus-visible {
+  color: var(--text-primary);
+  border-color: var(--bg-card-border);
+}
+
+.nav-node:focus-visible {
+  outline: 2px solid var(--gold-bright);
+  outline-offset: 2px;
+}
+
+.nav-node.active {
+  color: var(--gold-bright);
+  border-color: var(--gold-primary);
+  background: var(--gold-soft);
+}
+
+.node-num {
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  color: var(--gold-primary);
+}
+
+.node-title {
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+}
+
+.scroll-status-box {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+  font-family: var(--font-mono);
+}
+
+#scroll-percentage {
+  font-size: 22px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.scroll-hint-label {
+  font-size: 9px;
+  letter-spacing: 0.24em;
+  color: var(--text-dim);
+}
+
+@media (max-width: 1280px) {
+  .node-title {
+    display: none;
+  }
+}
+
+@media (max-width: 900px) {
+  #hud-footer {
+    padding: 0 120px max(16px, env(safe-area-inset-bottom)) 20px;
+  }
+}
