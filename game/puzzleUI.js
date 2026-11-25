@@ -1,6 +1,6 @@
 /**
  * ==============================================================================
- * MITRA ZAHIRI — DIGITAL MUSEUM · PUZZLE INTERFACE (HUD inventory)
+ * MITRA ZAHIRI — DIGITAL MUSEUM · PUZZLE INTERFACE (HUD inventory & board)
  * ==============================================================================
  * DOM layer for the fragment hunt. Reads/writes only through the puzzle state
  * store; never touches Three.js.

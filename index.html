@@ -229,7 +229,61 @@
         <span id="puzzle-hud-count" class="puzzle-hud-count">0 / 6</span>
       </div>
       <ol id="puzzle-hud-slots" class="puzzle-hud-slots"></ol>
+      <button
+        type="button"
+        id="puzzle-open-btn"
+        class="puzzle-open-btn"
+        aria-haspopup="dialog"
+        aria-controls="puzzle-board"
+        title="Open the puzzle board (P)"
+      >
+        ASSEMBLE
+      </button>
     </aside>
+
+    <!-- Puzzle Assembly Board (Modal Dialog) -->
+    <div
+      id="puzzle-board"
+      class="puzzle-board ui-layer"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="puzzle-board-title"
+      aria-describedby="puzzle-board-hint"
+      hidden
+    >
+      <div class="puzzle-board-backdrop"></div>
+      <section class="puzzle-board-panel">
+        <div class="card-top-row">
+          <span class="card-badge">THE CURATOR'S PUZZLE</span>
+          <button type="button" id="puzzle-close-btn" class="card-close-btn" aria-label="Close puzzle board">✕</button>
+        </div>
+        <h2 id="puzzle-board-title" class="puzzle-board-title">Assemble the hidden canvas</h2>
+        <p id="puzzle-board-hint" class="puzzle-board-hint"></p>
+
+        <div class="puzzle-board-body">
+          <div id="puzzle-grid" class="puzzle-grid" role="group" aria-label="Puzzle board, 3 by 2"></div>
+          <div class="puzzle-tray-wrap">
+            <span class="tech-section-label">YOUR FRAGMENTS</span>
+            <div id="puzzle-tray" class="puzzle-tray" role="group" aria-label="Fragments"></div>
+          </div>
+        </div>
+
+        <div id="puzzle-complete" class="puzzle-complete" hidden>
+          <p class="puzzle-complete-title">You found me.</p>
+          <p class="puzzle-complete-text">
+            Every fragment was a piece of who I am: wonder, curiosity, empathy, precision, heritage and impact.
+            Thank you for walking the galleries.
+          </p>
+          <div class="puzzle-complete-actions">
+            <a class="card-reveal-btn" href="https://github.com/MitraZahiri" target="_blank" rel="noopener noreferrer">Meet Mitra on GitHub</a>
+          </div>
+        </div>
+
+        <div class="puzzle-board-footer">
+          <button type="button" id="puzzle-reset-btn" class="puzzle-reset-btn">Start the hunt again</button>
+        </div>
+      </section>
+    </div>
 
     <!-- Proximity Prompt: appears when standing before a painting that hides a fragment -->
     <button type="button" id="look-prompt" class="look-prompt ui-layer" hidden>

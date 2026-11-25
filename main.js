@@ -19,6 +19,7 @@ import { buildLouvreHall } from './game/louvreHall.js';
 import { createPuzzleState } from './game/puzzleState.js';
 import { tracePiecePath, renderRevealArtwork } from './game/revealArt.js';
 import { mountPuzzleHud } from './game/puzzleUI.js';
+import { mountPuzzleBoard } from './game/puzzleBoard.js';
 
 // ==============================================================================
 // 1. CURATED EXHIBIT & PROJECT DATA (100% ENGLISH)
@@ -776,6 +777,7 @@ const cursorRing = document.getElementById('cursor-ring');
 window.addEventListener(
   'wheel',
   (e) => {
+    if (isPuzzleUIBlocking()) return;
     if (isAutoTour) isAutoTour = false;
 
     let delta = e.deltaY;
@@ -858,7 +860,7 @@ window.addEventListener(
 window.addEventListener(
   'touchmove',
   (e) => {
-    if (e.touches && e.touches[0]) {
+    if (e.touches && e.touches[0] && !isPuzzleUIBlocking()) {
       if (isAutoTour) isAutoTour = false;
       const currentY = e.touches[0].clientY;
       const diffY = touchStartY - currentY;
@@ -979,7 +981,7 @@ if (cardCloseBtn) {
 let hasPendingRaycast = false;
 
 function updateRaycastInteraction() {
-  if (!hasPendingRaycast) return;
+  if (!hasPendingRaycast || isPuzzleUIBlocking()) return;
   hasPendingRaycast = false;
 
   raycaster.setFromCamera(pointerVector, camera);
@@ -1402,6 +1404,49 @@ const puzzlePieces = EXHIBITS_DATA.map((ex) => ({ id: ex.id, fragment: ex.fragme
 const puzzleHud = mountPuzzleHud({ puzzle, pieces: puzzlePieces });
 const revealArtworkReady = renderRevealArtwork();
 revealArtworkReady.then((artwork) => puzzleHud.setArtwork(artwork));
+
+// Returns every painting & hidden fragment to its untouched state (after a reset)
+function resetHiddenFragments() {
+  artworkRegistry.forEach((entry) => {
+    gsap.killTweensOf([entry.hinge.rotation, entry.piece.position, entry.piece.rotation, entry.piece.scale]);
+    entry.busy = false;
+    entry.hinge.rotation.y = 0;
+    entry.piece.position.set(0, 3.6, 0.31);
+    entry.piece.rotation.set(0, 0, 0);
+    entry.piece.scale.set(1, 1, 1);
+    entry.piece.visible = true;
+    entry.glint.visible = true;
+  });
+  revealsInFlight = 0;
+  promptDirty = true;
+  renderer.shadowMap.needsUpdate = true;
+  syncRevealButton();
+}
+
+const puzzleBoard = mountPuzzleBoard({
+  puzzle,
+  pieces: puzzlePieces,
+  artworkReady: revealArtworkReady,
+  announce,
+  onPlace: (slotIndex) => playAcousticChime(slotIndex),
+  onReset: resetHiddenFragments,
+});
+isPuzzleUIBlocking = () => puzzleBoard.isOpen();
+
+const puzzleOpenBtn = document.getElementById('puzzle-open-btn');
+if (puzzleOpenBtn) {
+  puzzleOpenBtn.addEventListener('click', () => {
+    isAutoTour = false;
+    if (tourBtn) tourBtn.classList.remove('playing');
+    puzzleBoard.open();
+  });
+}
+
+window.addEventListener('keydown', (e) => {
+  if (e.code !== 'KeyP' || e.repeat || isPuzzleUIBlocking()) return;
+  if (e.target.matches && e.target.matches('input, textarea, select')) return;
+  puzzleBoard.open();
+});
 
 // ==============================================================================
 // 12. MAIN ANIMATION & AVATAR LOCOMOTION LOOP
