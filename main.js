@@ -15,6 +15,7 @@
 
 import * as THREE from 'three';
 import gsap from 'gsap';
+import { buildLouvreHall } from './game/louvreHall.js';
 
 // ==============================================================================
 // 1. CURATED EXHIBIT & PROJECT DATA (100% ENGLISH)
@@ -349,6 +350,9 @@ rotundaSpot.position.set(0, 8.2, 0);
 rotundaSpot.target.position.set(0, 1.2, 0);
 scene.add(rotundaSpot.target);
 scene.add(rotundaSpot);
+
+// Louvre-inspired gallery shell, salon paintings, sculpture & plaza pyramids
+buildLouvreHall(scene, { goldMetalMat });
 
 // Floating Atmospheric Dust Particles throughout World
 const particleCount = 550;
