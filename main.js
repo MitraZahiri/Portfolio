@@ -115,7 +115,7 @@ const EXHIBITS_DATA = [
     desc: 'A flagship textbook cover collection reaching millions of students nationwide, featuring stark high-contrast typography, mathematical tessellation art, and vibrant modular color coding.',
     tech: ['Cover Design', 'Editorial Grid', 'Color Theory', 'Print Production'],
     curatorField: 'Educational Publishing & Large-Scale Print',
-    position: { x: 0, y: 3.4, z: -64 },
+    position: { x: 0, y: 3.4, z: -77 }, // Closes the vista on the end wall
     rotation: { x: 0, y: 0, z: 0 },
     color: '#d4af37',
     glowColor: '#fef08a',
@@ -142,6 +142,7 @@ const camera = new THREE.PerspectiveCamera(
 );
 // Initial camera position outside in the grand plaza
 camera.position.set(0, 2.2, 44);
+camera.rotation.order = 'YXZ'; // Yaw then pitch, like a visitor turning their head
 
 const renderer = new THREE.WebGLRenderer({
   antialias: true,
@@ -1275,7 +1276,6 @@ window.addEventListener('pointerdown', () => {
 // 11b. PUZZLE HUNT — LOOK BEHIND THE PAINTINGS
 // ==============================================================================
 const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
-const motion = (seconds) => (prefersReducedMotion.matches ? 0 : seconds);
 
 const lookPrompt = document.getElementById('look-prompt');
 const lookPromptText = document.getElementById('look-prompt-text');
@@ -1335,6 +1335,32 @@ function playDiscoveryChord() {
   [0, 2, 4].forEach((note, i) => setTimeout(() => playAcousticChime(note), i * 140));
 }
 
+function onFragmentCollected(exhibit, entry) {
+  puzzle.collect(exhibit.id);
+  entry.glint.visible = false;
+  syncRevealButton();
+  playDiscoveryChord();
+  const n = puzzle.collectedCount;
+  const done = n === puzzle.total;
+  showToast(
+    `<span class="toast-eyebrow">FRAGMENT ${n} / ${puzzle.total}</span>` +
+      `<strong>${exhibit.fragment}</strong>` +
+      `<span class="toast-sub">${
+        done ? 'All fragments found — open the puzzle to assemble them.' : 'Hidden behind ' + exhibit.title
+      }</span>`
+  );
+  announce(
+    `Fragment ${n} of ${puzzle.total} found behind ${exhibit.title}: ${exhibit.fragment}.` +
+      (done ? ' All fragments found. Open the puzzle (P) to assemble them.' : '')
+  );
+}
+
+function finishReveal(entry) {
+  entry.busy = false;
+  revealsInFlight = Math.max(0, revealsInFlight - 1);
+  promptDirty = true;
+}
+
 function revealFragmentBehind(exhibit) {
   const entry = exhibit && artworkRegistry.get(exhibit.id);
   if (!entry || entry.busy || puzzle.isCollected(exhibit.id)) return;
@@ -1346,44 +1372,29 @@ function revealFragmentBehind(exhibit) {
   if (tourBtn) tourBtn.classList.remove('playing');
   scrollProgress = exhibit.scrollProgress;
 
-  const { hinge, piece, glint } = entry;
+  const { hinge, piece } = entry;
   gsap.killTweensOf([hinge.rotation, piece.position, piece.rotation, piece.scale]);
 
+  // Reduced motion: no swinging door or spinning piece — the find is instant
+  if (prefersReducedMotion.matches) {
+    piece.visible = false;
+    onFragmentCollected(exhibit, entry);
+    finishReveal(entry);
+    renderer.shadowMap.needsUpdate = true;
+    return;
+  }
+
   gsap
-    .timeline({
-      onComplete: () => {
-        entry.busy = false;
-        revealsInFlight--;
-        promptDirty = true;
-      },
-    })
-    .to(hinge.rotation, { y: -1.15, duration: motion(0.9), ease: 'power3.inOut' })
-    .to(piece.position, { z: 1.05, y: 3.85, duration: motion(0.7), ease: 'power2.out' }, '-=0.25')
-    .to(piece.rotation, { y: Math.PI * 2, duration: motion(1.1), ease: 'power2.inOut' }, '<')
-    .add(() => {
-      puzzle.collect(exhibit.id);
-      glint.visible = false;
-      syncRevealButton();
-      playDiscoveryChord();
-      const n = puzzle.collectedCount;
-      const done = n === puzzle.total;
-      showToast(
-        `<span class="toast-eyebrow">FRAGMENT ${n} / ${puzzle.total}</span>` +
-          `<strong>${exhibit.fragment}</strong>` +
-          `<span class="toast-sub">${
-            done ? 'All fragments found — open the puzzle to assemble them.' : 'Hidden behind ' + exhibit.title
-          }</span>`
-      );
-      announce(
-        `Fragment ${n} of ${puzzle.total} found behind ${exhibit.title}: ${exhibit.fragment}.` +
-          (done ? ' All fragments found. Open the puzzle to assemble them.' : '')
-      );
-    })
-    .to(piece.scale, { x: 0.001, y: 0.001, z: 0.001, duration: motion(0.45), ease: 'back.in(2)' }, `+=${motion(0.35)}`)
+    .timeline({ onComplete: () => finishReveal(entry) })
+    .to(hinge.rotation, { y: -1.15, duration: 0.9, ease: 'power3.inOut' })
+    .to(piece.position, { z: 1.05, y: 3.85, duration: 0.7, ease: 'power2.out' }, '-=0.25')
+    .to(piece.rotation, { y: Math.PI * 2, duration: 1.1, ease: 'power2.inOut' }, '<')
+    .add(() => onFragmentCollected(exhibit, entry))
+    .to(piece.scale, { x: 0.001, y: 0.001, z: 0.001, duration: 0.45, ease: 'back.in(2)' }, '+=0.35')
     .add(() => {
       piece.visible = false;
     })
-    .to(hinge.rotation, { y: 0, duration: motion(0.9), ease: 'power3.inOut' }, `+=${motion(0.15)}`);
+    .to(hinge.rotation, { y: 0, duration: 0.9, ease: 'power3.inOut' }, '+=0.15');
 }
 
 if (cardRevealBtn) {
@@ -1454,6 +1465,8 @@ window.addEventListener('keydown', (e) => {
 let lastTimestamp = performance.now();
 let lastScrollProgress = 0;
 let walkCyclePhase = 0;
+let gazeYaw = 0;
+const GAZE_RANGE = 0.07; // Scroll distance within which the visitor turns toward a work
 let animFrameId = null;
 
 // Telemetry DOM Cache Guards (Eliminates Layout Thrashing in RAF)
@@ -1536,7 +1549,26 @@ function animate() {
   camera.position.z = avatarTargetZ + 4.2;
   camera.position.y = avatarElevation + 1.85 + mouse.y * 0.35;
   camera.position.x = mouse.x * 0.9;
-  camera.rotation.y = -mouse.x * 0.06;
+  // 4b. Visitor gaze: turn toward the nearest work so it is framed, not beside you
+  let gazeTarget = 0;
+  let gazeDist = GAZE_RANGE;
+  let gazeExhibit = null;
+  EXHIBITS_DATA.forEach((ex) => {
+    const d = Math.abs(currentScroll - ex.scrollProgress);
+    if (d < gazeDist) {
+      gazeDist = d;
+      gazeExhibit = ex;
+    }
+  });
+  if (gazeExhibit) {
+    const w = 1 - gazeDist / GAZE_RANGE;
+    const weight = w * w * (3 - 2 * w); // smoothstep
+    const dx = gazeExhibit.position.x - camera.position.x;
+    const dz = gazeExhibit.position.z - camera.position.z;
+    if (dz < 0) gazeTarget = Math.atan2(-dx, -dz) * 0.82 * weight;
+  }
+  gazeYaw = THREE.MathUtils.damp(gazeYaw, gazeTarget, 3.2, delta);
+  camera.rotation.y = -mouse.x * 0.06 + gazeYaw;
   camera.rotation.x = mouse.y * 0.035;
 
   // 5. Floating Dust Animation
