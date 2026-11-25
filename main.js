@@ -17,7 +17,8 @@ import * as THREE from 'three';
 import gsap from 'gsap';
 import { buildLouvreHall } from './game/louvreHall.js';
 import { createPuzzleState } from './game/puzzleState.js';
-import { tracePiecePath } from './game/revealArt.js';
+import { tracePiecePath, renderRevealArtwork } from './game/revealArt.js';
+import { mountPuzzleHud } from './game/puzzleUI.js';
 
 // ==============================================================================
 // 1. CURATED EXHIBIT & PROJECT DATA (100% ENGLISH)
@@ -1395,6 +1396,12 @@ window.addEventListener('keydown', (e) => {
   if (e.target.matches && e.target.matches('input, textarea, select')) return;
   revealFragmentBehind(promptExhibit || (pinnedArtwork && pinnedArtwork.userData.exhibitData));
 });
+
+// Fragment inventory HUD + the hidden artwork the fragments are cut from
+const puzzlePieces = EXHIBITS_DATA.map((ex) => ({ id: ex.id, fragment: ex.fragment, title: ex.title }));
+const puzzleHud = mountPuzzleHud({ puzzle, pieces: puzzlePieces });
+const revealArtworkReady = renderRevealArtwork();
+revealArtworkReady.then((artwork) => puzzleHud.setArtwork(artwork));
 
 // ==============================================================================
 // 12. MAIN ANIMATION & AVATAR LOCOMOTION LOOP
