@@ -1442,3 +1442,21 @@ body.cursor-hover #cursor-ring {
     padding: 0 120px max(16px, env(safe-area-inset-bottom)) 20px;
   }
 }
+
+/* =========================================================
+   PUZZLE HUNT — COMPLETION STATE
+========================================================= */
+.puzzle-open-btn.is-ready {
+  color: var(--bg-void);
+  background: var(--gold-bright);
+  animation: pulseButton 1.8s infinite ease-in-out;
+}
+
+.puzzle-board-panel.is-complete .puzzle-board-body {
+  grid-template-columns: 1fr;
+  justify-items: center;
+}
+
+.puzzle-board-panel.is-complete .puzzle-grid {
+  width: min(640px, 100%);
+}

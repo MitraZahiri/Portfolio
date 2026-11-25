@@ -22,6 +22,7 @@ export function mountPuzzleHud({ puzzle, pieces }) {
 
   const list = root.querySelector('#puzzle-hud-slots');
   const count = root.querySelector('#puzzle-hud-count');
+  const openBtn = root.querySelector('#puzzle-open-btn');
   let artwork = null;
 
   const items = pieces.map(() => {
@@ -60,7 +61,12 @@ export function mountPuzzleHud({ puzzle, pieces }) {
     });
 
     if (count) count.textContent = `${puzzle.collectedCount} / ${puzzle.total}`;
-    root.classList.toggle('is-complete', puzzle.isComplete());
+    const complete = puzzle.isComplete();
+    root.classList.toggle('is-complete', complete);
+    if (openBtn) {
+      openBtn.textContent = complete ? 'VIEW CANVAS' : 'ASSEMBLE';
+      openBtn.classList.toggle('is-ready', puzzle.collectedCount === puzzle.total && !complete);
+    }
   }
 
   puzzle.subscribe(render);

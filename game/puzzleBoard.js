@@ -257,6 +257,7 @@ export function mountPuzzleBoard({ puzzle, pieces, artworkReady, announce, onPla
     }
 
     grid.classList.toggle('is-complete', complete);
+    panel.classList.toggle('is-complete', complete);
     trayWrap.hidden = complete;
     completePanel.hidden = !complete;
   }

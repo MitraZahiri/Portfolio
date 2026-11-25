@@ -1444,6 +1444,68 @@ const puzzleBoard = mountPuzzleBoard({
 });
 isPuzzleUIBlocking = () => puzzleBoard.isOpen();
 
+// --- The payoff: the veiled self-portrait becomes the signed canvas ---------------
+const selfPortrait = EXHIBITS_DATA.find((ex) => ex.mystery);
+const selfPortraitOriginal = selfPortrait
+  ? { title: selfPortrait.title, subtitle: selfPortrait.subtitle, desc: selfPortrait.desc }
+  : null;
+let revealTexture = null;
+let veiledTexture = null;
+
+function unveilSelfPortrait() {
+  const entry = selfPortrait && artworkRegistry.get(selfPortrait.id);
+  if (!entry) return;
+  revealArtworkReady.then((artwork) => {
+    const material = entry.canvasMesh.material;
+    if (!veiledTexture) veiledTexture = material.map;
+    if (!revealTexture) {
+      revealTexture = new THREE.CanvasTexture(artwork);
+      revealTexture.colorSpace = THREE.SRGBColorSpace;
+    }
+    material.map = revealTexture;
+    material.emissive.set(0xffffff);
+    material.emissiveMap = revealTexture;
+    material.emissiveIntensity = 0.35;
+    material.needsUpdate = true;
+  });
+  Object.assign(selfPortrait, {
+    title: 'Self-Portrait (Signed)',
+    subtitle: 'Mitra Zahiri — assembled from six fragments',
+    desc: 'Wonder, curiosity, empathy, precision, heritage and impact: the six traits hidden behind the works in this museum, set back together into a single signature.',
+  });
+  if (currentDossierExhibit === selfPortrait) showExhibitDossier(selfPortrait);
+}
+
+function veilSelfPortrait() {
+  const entry = selfPortrait && artworkRegistry.get(selfPortrait.id);
+  if (!entry || !veiledTexture) return;
+  const material = entry.canvasMesh.material;
+  material.map = veiledTexture;
+  material.emissive.set(0x000000);
+  material.emissiveMap = null;
+  material.emissiveIntensity = 1;
+  material.needsUpdate = true;
+  Object.assign(selfPortrait, selfPortraitOriginal);
+}
+
+function celebrateCompletion() {
+  [0, 1, 2, 3, 4, 3, 4].forEach((note, i) => setTimeout(() => playAcousticChime(note), i * 160));
+  showToast(
+    '<span class="toast-eyebrow">THE HIDDEN CANVAS</span><strong>You found me.</strong>' +
+      '<span class="toast-sub">The self-portrait in the rotunda is now signed.</span>'
+  );
+}
+
+puzzle.subscribe((event) => {
+  if (event.type === 'complete') {
+    unveilSelfPortrait();
+    celebrateCompletion();
+  } else if (event.type === 'reset') {
+    veilSelfPortrait();
+  }
+});
+if (puzzle.isComplete()) unveilSelfPortrait();
+
 const puzzleOpenBtn = document.getElementById('puzzle-open-btn');
 if (puzzleOpenBtn) {
   puzzleOpenBtn.addEventListener('click', () => {
@@ -1695,6 +1757,9 @@ export function disposeThreeScene() {
       });
     }
   });
+
+  // Textures swapped off the self-portrait are not reachable via the traversal
+  [revealTexture, veiledTexture].forEach((tex) => tex && tex.dispose());
 
   if (renderer) {
     renderer.dispose();
