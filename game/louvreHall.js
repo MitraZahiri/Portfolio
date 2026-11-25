@@ -307,6 +307,128 @@ function buildSalonPaintings(scene, bayZs) {
   scene.add(frames);
 }
 
+// ------------------------------------------------------------------------------
+// Marble busts on pedestals & velvet rope barriers
+// ------------------------------------------------------------------------------
+function buildSculptureAndRopes(scene, goldMetalMat) {
+  const { halfWidth, floorY, zStart, zEnd } = HALL;
+
+  const marbleMat = new THREE.MeshStandardMaterial({
+    color: 0xd8d2c4,
+    roughness: 0.38,
+    metalness: 0.02,
+  });
+  const pedestalMat = new THREE.MeshStandardMaterial({
+    color: 0x14151b,
+    roughness: 0.45,
+    metalness: 0.4,
+  });
+
+  const pedestalGeo = new THREE.BoxGeometry(0.7, 1.3, 0.7);
+  const shouldersGeo = new THREE.LatheGeometry(
+    [
+      new THREE.Vector2(0.0, 0.0),
+      new THREE.Vector2(0.16, 0.0),
+      new THREE.Vector2(0.14, 0.05),
+      new THREE.Vector2(0.3, 0.22),
+      new THREE.Vector2(0.27, 0.36),
+      new THREE.Vector2(0.09, 0.42),
+      new THREE.Vector2(0.0, 0.42),
+    ],
+    24
+  );
+  const headGeo = new THREE.SphereGeometry(0.15, 24, 18);
+
+  // Busts sit on the side opposite each exhibit so the runway stays clear
+  const bustSpots = [
+    { x: -6.4, z: -4 },
+    { x: 6.4, z: -14 },
+    { x: -6.4, z: -26 },
+    { x: 6.4, z: -38 },
+    { x: -6.4, z: -50 },
+    { x: 6.4, z: -60 },
+    { x: -6.4, z: -60 },
+  ];
+
+  bustSpots.forEach(({ x, z }) => {
+    const group = new THREE.Group();
+    group.position.set(x, floorY, z);
+    group.rotation.y = x < 0 ? Math.PI / 2.4 : -Math.PI / 2.4;
+
+    const pedestal = new THREE.Mesh(pedestalGeo, pedestalMat);
+    pedestal.position.y = 0.65;
+    pedestal.castShadow = true;
+    group.add(pedestal);
+
+    const shoulders = new THREE.Mesh(shouldersGeo, marbleMat);
+    shoulders.position.y = 1.3;
+    shoulders.scale.set(1, 1, 0.62);
+    shoulders.castShadow = true;
+    group.add(shoulders);
+
+    const head = new THREE.Mesh(headGeo, marbleMat);
+    head.position.y = 1.86;
+    head.scale.set(0.9, 1.15, 1);
+    head.castShadow = true;
+    group.add(head);
+
+    scene.add(group);
+  });
+
+  // Velvet ropes run in front of the salon walls
+  const postSpacing = 3.5;
+  const postZs = [];
+  for (let z = zStart - 2; z > zEnd + 2; z -= postSpacing) postZs.push(z);
+
+  const postGeo = new THREE.CylinderGeometry(0.035, 0.05, 0.95, 12);
+  const finialGeo = new THREE.SphereGeometry(0.06, 12, 10);
+  const baseGeo = new THREE.CylinderGeometry(0.16, 0.18, 0.04, 16);
+  const posts = new THREE.InstancedMesh(postGeo, goldMetalMat, postZs.length * 2);
+  const finials = new THREE.InstancedMesh(finialGeo, goldMetalMat, postZs.length * 2);
+  const bases = new THREE.InstancedMesh(baseGeo, goldMetalMat, postZs.length * 2);
+
+  const ropeMat = new THREE.MeshStandardMaterial({
+    color: 0x6e0f1c,
+    roughness: 0.85,
+    metalness: 0.05,
+  });
+  const ropeX = halfWidth - 1.3;
+  const postTop = floorY + 0.92;
+
+  let i = 0;
+  [-1, 1].forEach((side) => {
+    const ropePoints = [];
+    postZs.forEach((z, idx) => {
+      setInstance(posts, i, side * ropeX, floorY + 0.5, z);
+      setInstance(finials, i, side * ropeX, floorY + 1.0, z);
+      setInstance(bases, i, side * ropeX, floorY + 0.02, z);
+      i++;
+
+      // Catenary-like sag between consecutive posts
+      if (idx < postZs.length - 1) {
+        const next = postZs[idx + 1];
+        for (let k = 0; k < 8; k++) {
+          const t = k / 8;
+          ropePoints.push(
+            new THREE.Vector3(side * ropeX, postTop - Math.sin(t * Math.PI) * 0.22, z + (next - z) * t)
+          );
+        }
+      } else {
+        ropePoints.push(new THREE.Vector3(side * ropeX, postTop, z));
+      }
+    });
+
+    const ropeCurve = new THREE.CatmullRomCurve3(ropePoints);
+    const rope = new THREE.Mesh(
+      new THREE.TubeGeometry(ropeCurve, ropePoints.length * 2, 0.028, 6, false),
+      ropeMat
+    );
+    scene.add(rope);
+  });
+
+  scene.add(posts, finials, bases);
+}
+
 /**
  * Builds the complete Louvre-inspired hall into the scene.
  * @param {THREE.Scene} scene
@@ -315,5 +437,6 @@ function buildSalonPaintings(scene, bayZs) {
 export function buildLouvreHall(scene, { goldMetalMat }) {
   const shell = buildGalleryShell(scene, goldMetalMat);
   buildSalonPaintings(scene, shell.bayZs);
+  buildSculptureAndRopes(scene, goldMetalMat);
   return { ...shell };
 }
