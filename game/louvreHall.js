@@ -25,7 +25,7 @@ export const HALL = Object.freeze({
   floorY: 1.2,
   ceilingY: 8.6,
   zStart: 12.6,
-  zEnd: -74,
+  zEnd: -80,
 });
 
 const _matrix = new THREE.Matrix4();
@@ -52,7 +52,7 @@ function buildGalleryShell(scene, goldMetalMat) {
   const zMid = (zStart + zEnd) / 2;
 
   const wallMat = new THREE.MeshStandardMaterial({
-    color: 0x2a0b10, // Deep damask red, as in the classical salons
+    color: 0x3d1016, // Deep damask red, as in the classical salons
     roughness: 0.92,
     metalness: 0.05,
   });
@@ -91,6 +91,16 @@ function buildGalleryShell(scene, goldMetalMat) {
     cornice.position.set(side * (halfWidth - 0.15), ceilingY - 0.3, zMid);
     scene.add(cornice);
   });
+
+  // End wall closing the gallery vista, behind the final exhibit
+  const endWall = new THREE.Mesh(new THREE.PlaneGeometry(halfWidth * 2, wallHeight), wallMat);
+  endWall.position.set(0, floorY + wallHeight / 2, zEnd);
+  endWall.receiveShadow = true;
+  scene.add(endWall);
+
+  const endCornice = new THREE.Mesh(new THREE.BoxGeometry(halfWidth * 2, 0.12, 0.3), goldMetalMat);
+  endCornice.position.set(0, ceilingY - 0.3, zEnd + 0.15);
+  scene.add(endCornice);
 
   // Pilasters with gilded capitals, one bay every 7 m on both walls
   const bayZs = [];
@@ -267,10 +277,17 @@ function buildSalonPaintings(scene, bayZs) {
     (style, idx) =>
       new THREE.MeshStandardMaterial({
         map: paintSalonCanvas(style, 97 + idx * 131),
+        // Picture-light glow: canvases read as gallery-lit even between spotlights
+        emissive: 0xffffff,
+        emissiveIntensity: 0.42,
         roughness: 0.55,
         metalness: 0.05,
       })
   );
+
+  materials.forEach((mat) => {
+    mat.emissiveMap = mat.map;
+  });
 
   const canvasGeo = new THREE.PlaneGeometry(1, 1);
   const frameGeo = new THREE.BoxGeometry(1, 1, 0.08);
@@ -513,6 +530,9 @@ function buildPlazaPyramids(scene, goldMetalMat) {
  * @param {{ goldMetalMat: THREE.Material }} shared
  */
 export function buildLouvreHall(scene, { goldMetalMat }) {
+  // Warm skylight bounce from the vault, cool shadow from the floor
+  scene.add(new THREE.HemisphereLight(0xffe2b8, 0x140806, 0.5));
+
   const shell = buildGalleryShell(scene, goldMetalMat);
   buildSalonPaintings(scene, shell.bayZs);
   buildSculptureAndRopes(scene, goldMetalMat);
