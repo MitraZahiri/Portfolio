@@ -429,6 +429,84 @@ function buildSculptureAndRopes(scene, goldMetalMat) {
   scene.add(posts, finials, bases);
 }
 
+// ------------------------------------------------------------------------------
+// Glass pyramids & reflecting pools on the exterior plaza
+// ------------------------------------------------------------------------------
+function buildPlazaPyramids(scene, goldMetalMat) {
+  const glassMat = new THREE.MeshStandardMaterial({
+    color: 0x9fb7d6,
+    roughness: 0.05,
+    metalness: 0.9,
+    transparent: true,
+    opacity: 0.16,
+    side: THREE.DoubleSide,
+    depthWrite: false,
+  });
+  const latticeMat = new THREE.MeshBasicMaterial({
+    color: 0xd4af37,
+    wireframe: true,
+    transparent: true,
+    opacity: 0.35,
+  });
+  const innerGlowMat = new THREE.MeshBasicMaterial({
+    color: 0xffd9a0,
+    transparent: true,
+    opacity: 0.08,
+    depthWrite: false,
+  });
+  const poolMat = new THREE.MeshStandardMaterial({
+    color: 0x04070d,
+    roughness: 0.04,
+    metalness: 1.0,
+  });
+
+  const pyramidGeo = new THREE.ConeGeometry(4.2, 5.2, 4, 1, true);
+  const latticeGeo = new THREE.ConeGeometry(4.22, 5.22, 4, 7, true);
+  const glowGeo = new THREE.ConeGeometry(3.6, 4.4, 4, 1, false);
+  const poolGeo = new THREE.PlaneGeometry(11, 11);
+  const edgeGeo = new THREE.EdgesGeometry(new THREE.ConeGeometry(4.24, 5.24, 4, 1, false));
+  const edgeMat = new THREE.LineBasicMaterial({ color: 0xd4af37 });
+  const poolRimGeo = new THREE.BoxGeometry(11.3, 0.06, 0.15);
+
+  [-15, 15].forEach((x) => {
+    const group = new THREE.Group();
+    group.position.set(x, 0, 32);
+    group.rotation.y = Math.PI / 4; // Square base aligned with the plaza axes
+
+    const glass = new THREE.Mesh(pyramidGeo, glassMat);
+    glass.position.y = 2.6;
+    group.add(glass);
+
+    const lattice = new THREE.Mesh(latticeGeo, latticeMat);
+    lattice.position.y = 2.6;
+    group.add(lattice);
+
+    const edges = new THREE.LineSegments(edgeGeo, edgeMat);
+    edges.position.y = 2.6;
+    group.add(edges);
+
+    const glow = new THREE.Mesh(glowGeo, innerGlowMat);
+    glow.position.y = 2.2;
+    group.add(glow);
+    scene.add(group);
+
+    const pool = new THREE.Mesh(poolGeo, poolMat);
+    pool.rotation.x = -Math.PI / 2;
+    pool.position.set(x, 0.015, 32);
+    scene.add(pool);
+
+    [-1, 1].forEach((s) => {
+      const rimA = new THREE.Mesh(poolRimGeo, goldMetalMat);
+      rimA.position.set(x, 0.03, 32 + s * 5.6);
+      scene.add(rimA);
+      const rimB = new THREE.Mesh(poolRimGeo, goldMetalMat);
+      rimB.rotation.y = Math.PI / 2;
+      rimB.position.set(x + s * 5.6, 0.03, 32);
+      scene.add(rimB);
+    });
+  });
+}
+
 /**
  * Builds the complete Louvre-inspired hall into the scene.
  * @param {THREE.Scene} scene
@@ -438,5 +516,6 @@ export function buildLouvreHall(scene, { goldMetalMat }) {
   const shell = buildGalleryShell(scene, goldMetalMat);
   buildSalonPaintings(scene, shell.bayZs);
   buildSculptureAndRopes(scene, goldMetalMat);
+  buildPlazaPyramids(scene, goldMetalMat);
   return { ...shell };
 }
