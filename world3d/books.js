@@ -1,0 +1,266 @@
+/**
+ * ==============================================================================
+ * MITRA ZAHIRI — A CITY INSIDE MY HEAD · BOOK-BUILDINGS
+ * ==============================================================================
+ * Each building is a giant standing book: a cloth cover facing the street
+ * (with real windows, shutters, a door, an awning and a painted sign), a
+ * rounded spine with its title, page blocks on top and on the fore-edge, and
+ * a ribbon bookmark hanging over the cover.
+ *
+ * Copyright © 2026 Mitra Zahiri. All Rights Reserved.
+ * ==============================================================================
+ */
+
+import * as THREE from 'three';
+import { bookCloth, pageEdges, wood, signTexture } from './textures.js';
+import { facingYaw } from './layout.js';
+
+const COVER = 0.35;
+const FLOOR_H = 3.2;
+const GROUND_H = 5.2;
+
+const _m = new THREE.Matrix4();
+const _q = new THREE.Quaternion();
+const _s = new THREE.Vector3(1, 1, 1);
+const _p = new THREE.Vector3();
+
+// Shared resources across every book
+const shared = {
+  glass: new THREE.MeshStandardMaterial({ color: 0x24465f, roughness: 0.06, metalness: 0.65, envMapIntensity: 1.4 }),
+  frame: new THREE.MeshStandardMaterial({ color: 0xfaf5ea, roughness: 0.6 }),
+  doorWood: null,
+  windowFrameGeo: new THREE.BoxGeometry(1.5, 2.0, 0.14),
+  glassGeo: new THREE.BoxGeometry(1.22, 1.72, 0.05),
+  sillGeo: new THREE.BoxGeometry(1.75, 0.12, 0.3),
+  shutterGeo: new THREE.BoxGeometry(0.62, 1.9, 0.06),
+};
+
+function verticalPages() {
+  const tex = pageEdges();
+  tex.center.set(0.5, 0.5);
+  tex.rotation = Math.PI / 2;
+  return tex;
+}
+
+function stripeTexture(a, b) {
+  const c = document.createElement('canvas');
+  c.width = 128;
+  c.height = 8;
+  const ctx = c.getContext('2d');
+  for (let i = 0; i < 8; i++) {
+    ctx.fillStyle = i % 2 ? a : b;
+    ctx.fillRect(i * 16, 0, 16, 8);
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.wrapS = THREE.RepeatWrapping;
+  return t;
+}
+
+function spineTitle(text, color) {
+  const c = document.createElement('canvas');
+  c.width = 128;
+  c.height = 1024;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = color;
+  ctx.fillRect(0, 0, 128, 1024);
+  ctx.save();
+  ctx.translate(64, 512);
+  ctx.rotate(Math.PI / 2);
+  ctx.fillStyle = '#fff8e8';
+  ctx.font = '700 72px Fredoka, "Trebuchet MS", sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(text.toUpperCase(), 0, 0);
+  ctx.restore();
+  ctx.fillStyle = '#ffc93c';
+  ctx.fillRect(0, 60, 128, 14);
+  ctx.fillRect(0, 950, 128, 14);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = 8;
+  return t;
+}
+
+function shade(hex, f) {
+  const c = new THREE.Color(hex);
+  c.multiplyScalar(f);
+  return c;
+}
+
+/**
+ * Builds one book. Local frame: cover faces +Z at z = 0, body runs to z = −D,
+ * x ∈ [−W/2, W/2], spine on −X.
+ */
+function buildBook(b, info) {
+  const { W, D, H, color, spine } = b;
+  const group = new THREE.Group();
+  group.name = `book:${b.id}`;
+  group.position.set(b.anchor.x, 0, b.anchor.z);
+  group.rotation.y = facingYaw(b.front);
+
+  const coverMat = new THREE.MeshStandardMaterial({ map: bookCloth(color), roughness: 0.88 });
+  const spineMat = new THREE.MeshStandardMaterial({ map: bookCloth(spine), roughness: 0.85 });
+  const pagesTop = pageEdges();
+  pagesTop.repeat.set(1, D * 1.5);
+  const pagesSide = verticalPages();
+  pagesSide.repeat.set(1, D * 1.5);
+  const topMat = new THREE.MeshStandardMaterial({ map: pagesTop, roughness: 0.95 });
+  const sideMat = new THREE.MeshStandardMaterial({ map: pagesSide, roughness: 0.95 });
+
+  const add = (mesh, cast = true) => {
+    mesh.castShadow = cast;
+    mesh.receiveShadow = true;
+    group.add(mesh);
+    return mesh;
+  };
+
+  // Covers (slightly taller than the page block, like a real book)
+  const coverH = H + 0.4;
+  const front = add(new THREE.Mesh(new THREE.BoxGeometry(W + 0.3, coverH, COVER), coverMat));
+  front.position.set(0, coverH / 2, -COVER / 2);
+  const back = add(new THREE.Mesh(new THREE.BoxGeometry(W + 0.3, coverH, COVER), coverMat));
+  back.position.set(0, coverH / 2, -D + COVER / 2);
+
+  // Page block between the covers
+  const pages = add(
+    new THREE.Mesh(new THREE.BoxGeometry(W - 0.1, H, D - COVER * 2), [sideMat, sideMat, topMat, topMat, topMat, topMat])
+  );
+  pages.position.set(0.05, H / 2, -D / 2);
+
+  // Rounded spine on −X with the building's title running up it
+  const spineMesh = add(
+    new THREE.Mesh(new THREE.CylinderGeometry(D / 2, D / 2, coverH, 28, 1, false, Math.PI, Math.PI), spineMat)
+  );
+  spineMesh.scale.set(0.16, 1, 1);
+  spineMesh.position.set(-W / 2 - 0.15, coverH / 2, -D / 2);
+  const title = new THREE.Mesh(
+    new THREE.PlaneGeometry(Math.min(D * 0.36, 2.2), Math.min(coverH * 0.8, 16)),
+    new THREE.MeshStandardMaterial({ map: spineTitle(info.name, shade(spine, 1).getStyle()), roughness: 0.8 })
+  );
+  title.position.set(-W / 2 - 0.15 - (D / 2) * 0.16 - 0.03, coverH * 0.5, -D / 2);
+  title.rotation.y = -Math.PI / 2;
+  group.add(title);
+
+  // Ribbon bookmark hanging over the cover
+  const ribbonMat = new THREE.MeshStandardMaterial({ color: 0xf2553c, roughness: 0.6, side: THREE.DoubleSide });
+  const ribbon = add(new THREE.Mesh(new THREE.BoxGeometry(0.5, 3.2, 0.03), ribbonMat), false);
+  ribbon.position.set(W * 0.3, H - 1.2, 0.03);
+  const ribbonTop = add(new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.03, 1.2), ribbonMat), false);
+  ribbonTop.position.set(W * 0.3, H + 0.42, -0.55);
+
+  // Windows on the upper floors, with shutters and sills
+  const cols = Math.max(1, Math.floor((W - 1.6) / 2.7));
+  const rows = Math.max(0, Math.floor((H - GROUND_H - 0.6) / FLOOR_H));
+  const n = cols * rows;
+  if (n > 0) {
+    const frames = new THREE.InstancedMesh(shared.windowFrameGeo, shared.frame, n);
+    const glass = new THREE.InstancedMesh(shared.glassGeo, shared.glass, n);
+    const sills = new THREE.InstancedMesh(shared.sillGeo, shared.frame, n);
+    const shutterMat = new THREE.MeshStandardMaterial({ color: info.shutter, roughness: 0.7 });
+    const shutters = new THREE.InstancedMesh(shared.shutterGeo, shutterMat, n * 2);
+    const span = (cols - 1) * 2.7;
+    let i = 0;
+    for (let r = 0; r < rows; r++) {
+      for (let c = 0; c < cols; c++) {
+        const x = -span / 2 + c * 2.7;
+        const y = GROUND_H + 1.1 + r * FLOOR_H;
+        _m.compose(_p.set(x, y, 0.07), _q.identity(), _s.set(1, 1, 1));
+        frames.setMatrixAt(i, _m);
+        _m.compose(_p.set(x, y, 0.12), _q, _s);
+        glass.setMatrixAt(i, _m);
+        _m.compose(_p.set(x, y - 1.05, 0.18), _q, _s);
+        sills.setMatrixAt(i, _m);
+        // Shutters open flat against the wall either side
+        _m.compose(_p.set(x - 1.08, y, 0.06), _q, _s);
+        shutters.setMatrixAt(i * 2, _m);
+        _m.compose(_p.set(x + 1.08, y, 0.06), _q, _s);
+        shutters.setMatrixAt(i * 2 + 1, _m);
+        i++;
+      }
+    }
+    [frames, glass, sills, shutters].forEach((mesh) => {
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      group.add(mesh);
+    });
+  }
+
+  // Ground floor: door, step, awning, painted sign
+  if (!shared.doorWood) shared.doorWood = new THREE.MeshStandardMaterial({ map: wood('#8a5a34'), roughness: 0.7 });
+  const doorFrame = add(new THREE.Mesh(new THREE.BoxGeometry(2.3, 3.3, 0.22), shared.frame));
+  doorFrame.position.set(0, 1.65, 0.05);
+  const door = add(new THREE.Mesh(new THREE.BoxGeometry(1.7, 2.95, 0.1), shared.doorWood));
+  door.position.set(0, 1.48, 0.17);
+  const knob = add(new THREE.Mesh(new THREE.SphereGeometry(0.07, 12, 8), new THREE.MeshStandardMaterial({ color: 0xd4af37, metalness: 0.9, roughness: 0.3 })), false);
+  knob.position.set(0.6, 1.4, 0.26);
+  const step = add(new THREE.Mesh(new THREE.BoxGeometry(2.8, 0.16, 0.7), shared.frame));
+  step.position.set(0, 0.08, 0.35);
+
+  // Shop windows either side of the door on wide books
+  if (W >= 12) {
+    [-1, 1].forEach((side) => {
+      const sx = side * (W / 4 + 0.6);
+      const f = add(new THREE.Mesh(new THREE.BoxGeometry(3.0, 2.5, 0.16), shared.frame));
+      f.position.set(sx, 1.85, 0.06);
+      const g = add(new THREE.Mesh(new THREE.BoxGeometry(2.7, 2.2, 0.05), shared.glass));
+      g.position.set(sx, 1.85, 0.13);
+    });
+  }
+
+  const awningTex = stripeTexture(color, '#fff8e8');
+  awningTex.repeat.set(2, 1);
+  const awning = add(new THREE.Mesh(new THREE.BoxGeometry(3.4, 0.08, 1.4), new THREE.MeshStandardMaterial({ map: awningTex, roughness: 0.9 })));
+  awning.position.set(0, 3.55, 0.65);
+  awning.rotation.x = 0.32;
+
+  const signW = Math.min(W * 0.8, 9);
+  const sign = add(
+    new THREE.Mesh(
+      new THREE.BoxGeometry(signW, signW / 4, 0.12),
+      new THREE.MeshStandardMaterial({ map: signTexture(info.name, info.part), roughness: 0.7 })
+    ),
+    false
+  );
+  sign.position.set(0, 4.2 + signW / 8 - 0.4, 0.1);
+
+  // "Soon" plaque on doors that are still closed
+  if (info.plaque) {
+    const plaque = add(
+      new THREE.Mesh(
+        new THREE.BoxGeometry(1.2, 0.45, 0.04),
+        new THREE.MeshStandardMaterial({ map: signTexture(info.plaque, '', { bg: '#ffc93c', h: 256, w: 680 }), roughness: 0.7 })
+      ),
+      false
+    );
+    plaque.position.set(0, 2.1, 0.24);
+    plaque.rotation.z = -0.06;
+  }
+
+  return group;
+}
+
+const SHUTTERS = ['#2f8f83', '#2f63b5', '#e8553e', '#5a9a35', '#7262d9'];
+
+/**
+ * @param {THREE.Scene} scene
+ * @param {object[]} books from layout.BOOKS
+ * @param {{id:string,name:string,part:string,open:boolean}[]} mind from data/mind.js
+ */
+export function buildBooks(scene, books, mind) {
+  const byId = Object.fromEntries(mind.map((m) => [m.id, m]));
+  return books.map((b, i) => {
+    const m = byId[b.id];
+    const info = {
+      name: m ? m.name : b.name,
+      part: m ? m.part : b.part,
+      plaque: m && !m.open ? 'soon' : b.mind ? '' : 'closed',
+      shutter: SHUTTERS[i % SHUTTERS.length],
+    };
+    const group = buildBook(b, info);
+    scene.add(group);
+    // World position just outside the door, for interactions
+    const door = new THREE.Vector3(0, 1.5, 0.4).applyEuler(group.rotation).add(group.position);
+    return { id: b.id, group, door, name: info.name, part: info.part, isMind: Boolean(m), open: Boolean(m && m.open) };
+  });
+}

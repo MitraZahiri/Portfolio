@@ -13,6 +13,7 @@
 import { createEngine } from './world3d/engine.js';
 import { createEnvironment } from './world3d/environment.js';
 import { buildGround } from './world3d/town.js';
+import { buildBooks } from './world3d/books.js';
 import { createPlayer } from './world3d/player.js';
 import { START, BOUNDS, BOOKS, footprint, hallColliders } from './world3d/layout.js';
 import { createProgress } from './world/progress.js';
@@ -29,6 +30,12 @@ const container = document.getElementById('world-canvas');
 const engine = createEngine(container);
 const environment = createEnvironment(engine);
 buildGround(engine.scene);
+
+// Signs are painted with the brand fonts, so wait for them first
+await Promise.all(
+  ['700 64px Fredoka', '700 48px Caveat'].map((f) => document.fonts.load(f).catch(() => null))
+);
+buildBooks(engine.scene, BOOKS, BUILDINGS);
 
 const colliders = [...BOOKS.map(footprint), ...hallColliders()];
 const player = createPlayer(engine, { start: START, colliders, bounds: BOUNDS });

@@ -232,8 +232,14 @@ export function signTexture(title, subtitle = '', { bg = '#fff8e8', ink = '#1f1a
   ctx.fillStyle = ink;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.font = `700 ${subtitle ? h * 0.36 : h * 0.46}px Fredoka, "Trebuchet MS", sans-serif`;
-  ctx.fillText(title, w / 2, subtitle ? h * 0.4 : h / 2);
+  // Shrink long titles so they always fit inside the frame
+  let size = subtitle ? h * 0.32 : h * 0.42;
+  ctx.font = `700 ${size}px Fredoka, "Trebuchet MS", sans-serif`;
+  while (ctx.measureText(title).width > w * 0.86 && size > 20) {
+    size -= 4;
+    ctx.font = `700 ${size}px Fredoka, "Trebuchet MS", sans-serif`;
+  }
+  ctx.fillText(title, w / 2, subtitle ? h * 0.42 : h / 2 + size * 0.06);
   if (subtitle) {
     ctx.fillStyle = accent;
     ctx.font = `700 ${h * 0.24}px Caveat, cursive`;

@@ -25,8 +25,8 @@ export function createEnvironment(engine) {
   const sky = new Sky();
   sky.scale.setScalar(4000);
   const u = sky.material.uniforms;
-  u.turbidity.value = 4.5;
-  u.rayleigh.value = 1.6;
+  u.turbidity.value = 3.2;
+  u.rayleigh.value = 2.4;
   u.mieCoefficient.value = 0.004;
   u.mieDirectionalG.value = 0.82;
   u.sunPosition.value.copy(SUN_DIRECTION);
