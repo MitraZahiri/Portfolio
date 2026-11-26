@@ -15,13 +15,14 @@ import { createEnvironment } from './world3d/environment.js';
 import { buildGround } from './world3d/town.js';
 import { buildBooks } from './world3d/books.js';
 import { buildHall } from './world3d/hall.js';
+import { createInteractions } from './world3d/interact.js';
 import { createPlayer } from './world3d/player.js';
 import { START, BOUNDS, BOOKS, footprint, hallColliders } from './world3d/layout.js';
 import { createProgress } from './world/progress.js';
 import { BUILDINGS, HALL_PUZZLES, HALL_THOUGHTS } from './world/data/mind.js';
 import { mountSketchbook } from './world/thoughts.js';
 import { createSound } from './world/audio.js';
-import { announce } from './world/ui.js';
+import { announce, toast } from './world/ui.js';
 
 const progress = createProgress({ 'sunlit-hall': HALL_PUZZLES });
 const sound = createSound();
@@ -36,7 +37,7 @@ buildGround(engine.scene);
 await Promise.all(
   ['700 64px Fredoka', '700 48px Caveat'].map((f) => document.fonts.load(f).catch(() => null))
 );
-buildBooks(engine.scene, BOOKS, BUILDINGS);
+const books = buildBooks(engine.scene, BOOKS, BUILDINGS);
 const hall = buildHall(engine.scene);
 
 const colliders = [...BOOKS.map(footprint), ...hallColliders(), ...hall.colliders, hall.stairsCollider];
@@ -45,9 +46,33 @@ const SPAWNS = { hall: { x: 0, z: -48, yaw: 0 }, inside: { x: 0, z: -60.5, yaw: 
 const spawn = SPAWNS[new URLSearchParams(window.location.search).get('at')] || START;
 const player = createPlayer(engine, { start: spawn, colliders, bounds: BOUNDS });
 
+const interactions = createInteractions(engine, player, {
+  prompt: document.getElementById('prompt'),
+  list: document.getElementById('actions-list'),
+  panel: document.getElementById('actions'),
+});
+
 engine.onUpdate((dt, t) => {
   player.update(dt);
   environment.update(dt, t, player.position);
+  interactions.update(dt);
+});
+
+// Knock on the doors of the rooms that are still being built
+books.forEach((book) => {
+  const doorMeshes = book.group.children.filter((c) => c.isMesh && c.position.y < 3.4 && Math.abs(c.position.x) < 1.3);
+  interactions.register({
+    id: `door:${book.id}`,
+    objects: doorMeshes,
+    at: book.door,
+    reach: 4.2,
+    label: () => `Knock on ${book.name}`,
+    detail: () => book.part,
+    use: () => {
+      if (book.isMind) toast(`${book.name} — ${book.part}. This room in my head is still being built… soon!`);
+      else toast(`${book.name}: ${book.part}.`);
+    },
+  });
 });
 
 // --- Where am I ---------------------------------------------------------------------
