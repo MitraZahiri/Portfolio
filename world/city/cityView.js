@@ -40,6 +40,10 @@ export function mountCity(outlet, { progress, go }) {
     </div>`;
   outlet.appendChild(wrap);
 
+  // On phones the map is wider than the screen: start centred on the city
+  const stage = wrap.querySelector('.city-stage');
+  stage.scrollLeft = (stage.scrollWidth - stage.clientWidth) / 2;
+
   const card = wrap.querySelector('.building-card');
   const cardPart = card.querySelector('.building-card-part');
   const cardName = card.querySelector('.building-card-name');

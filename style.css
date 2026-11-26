@@ -1006,3 +1006,74 @@ body[data-view='building'] .brand-tag {
   from { transform: scale(0) rotate(-90deg); }
   to { transform: scale(1) rotate(0); }
 }
+
+/* Mobile hall helpers */
+.dialogue-face {
+  cursor: pointer;
+}
+
+.hall-dialogue.is-collapsed {
+  padding: 6px;
+  border-radius: 50%;
+}
+
+.hall-dialogue.is-collapsed .dialogue-text,
+.hall-dialogue.is-collapsed .dialogue-hint {
+  display: none;
+}
+
+.swipe-hint {
+  position: absolute;
+  white-space: nowrap;
+  left: 50%;
+  bottom: 120px;
+  z-index: 9;
+  padding: 6px 14px;
+  font-family: var(--font-hand);
+  font-size: 22px;
+  background: var(--paper);
+  border: var(--line) solid var(--ink);
+  border-radius: 999px;
+  box-shadow: var(--sticker-shadow);
+  transform: translate3d(-50%, 0, 0);
+  pointer-events: none;
+  animation: nudge 1.6s ease-in-out infinite;
+}
+
+.swipe-hint[hidden] {
+  display: none;
+}
+
+@keyframes nudge {
+  50% { transform: translate3d(calc(-50% + 8px), 0, 0); }
+}
+
+@media (max-width: 720px) {
+  .hall-dialogue {
+    left: max(12px, env(safe-area-inset-left));
+    right: max(12px, env(safe-area-inset-right));
+    max-width: none;
+  }
+  .hall-dialogue.is-collapsed {
+    left: auto;
+  }
+}
+
+@media (max-width: 720px) {
+  .swipe-hint {
+    bottom: 176px;
+  }
+  .city-stage {
+    overflow-x: auto;
+    overflow-y: hidden;
+    scrollbar-width: none;
+  }
+  .city-svg {
+    width: 820px;
+    max-width: none;
+  }
+  .building-card {
+    position: fixed;
+    bottom: calc(12px + env(safe-area-inset-bottom));
+  }
+}

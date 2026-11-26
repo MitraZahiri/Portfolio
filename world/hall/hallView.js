@@ -53,26 +53,55 @@ export function mountHall(outlet, ctx, buildingId) {
       <ol class="thought-dots" aria-label="Thoughts found in this room"></ol>
     </div>
     <div class="hall-scroller">${renderHall()}</div>
+    <p class="swipe-hint" aria-hidden="true" hidden>← swipe to look around →</p>
     <div class="hall-dialogue">
-      <span class="dialogue-face" aria-hidden="true">M</span>
-      <p class="dialogue-text"></p>
+      <button type="button" class="dialogue-face" aria-expanded="true" aria-controls="dialogue-text" title="Hide or show what Mitra says">
+        <span aria-hidden="true">M</span><span class="sr-only">Mitra’s speech bubble</span>
+      </button>
+      <p class="dialogue-text" id="dialogue-text"></p>
       <button type="button" class="sticker-btn dialogue-hint">Hint</button>
     </div>`;
   outlet.appendChild(wrap);
 
+  const cleanups = [];
   const svg = wrap.querySelector('.hall-svg');
   const scroller = wrap.querySelector('.hall-scroller');
   const dots = wrap.querySelector('.thought-dots');
   const dialogueText = wrap.querySelector('.dialogue-text');
   const hintBtn = wrap.querySelector('.dialogue-hint');
   const mitra = svg.querySelector('#mitra');
-  const cleanups = [];
 
   // Centre the scene when it is wider than the screen (phones, portrait)
   scroller.scrollLeft = (scroller.scrollWidth - scroller.clientWidth) / 2;
+  const swipeHint = wrap.querySelector('.swipe-hint');
+  if (scroller.scrollWidth > scroller.clientWidth + 40) {
+    swipeHint.hidden = false;
+    const hideHint = () => {
+      swipeHint.hidden = true;
+      scroller.removeEventListener('scroll', hideHint);
+    };
+    // Listen only after the programmatic centring scroll has fired
+    const armTimer = setTimeout(() => scroller.addEventListener('scroll', hideHint, { passive: true }), 400);
+    cleanups.push(() => {
+      clearTimeout(armTimer);
+      scroller.removeEventListener('scroll', hideHint);
+    });
+  }
+
+  // The speech bubble folds away so it never hides the room on small screens
+  const dialogue = wrap.querySelector('.hall-dialogue');
+  const faceBtn = wrap.querySelector('.dialogue-face');
+  const toggleDialogue = () => {
+    const open = faceBtn.getAttribute('aria-expanded') !== 'true';
+    faceBtn.setAttribute('aria-expanded', String(open));
+    dialogue.classList.toggle('is-collapsed', !open);
+  };
+  faceBtn.addEventListener('click', toggleDialogue);
+  cleanups.push(() => faceBtn.removeEventListener('click', toggleDialogue));
 
   function say(text, speak = true) {
     dialogueText.textContent = text;
+    if (dialogue.classList.contains('is-collapsed')) toggleDialogue();
     if (speak) announce(`Mitra says: ${text}`);
   }
 
