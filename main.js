@@ -19,6 +19,7 @@ import { createInteractions } from './world3d/interact.js';
 import { createHallGame } from './world3d/hallGame.js';
 import { mountHorizon } from './world3d/puzzles/horizon.js';
 import { mountGlass } from './world3d/puzzles/glass.js';
+import { mountFrame } from './world3d/puzzles/frame.js';
 import { createPlayer } from './world3d/player.js';
 import { START, BOUNDS, BOOKS, footprint, hallColliders } from './world3d/layout.js';
 import { createProgress } from './world/progress.js';
@@ -68,7 +69,7 @@ const hallGame = createHallGame({
   interactions,
   hall,
   progress,
-  puzzles: { horizon: mountHorizon, glass: mountGlass },
+  puzzles: { horizon: mountHorizon, glass: mountGlass, frame: mountFrame },
 });
 if (window.__mz) window.__mz.hands = hallGame.hands;
 
