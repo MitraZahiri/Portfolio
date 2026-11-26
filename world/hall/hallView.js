@@ -9,9 +9,10 @@
  * ==============================================================================
  */
 
-import { BUILDINGS, HALL_PUZZLES, HALL_THOUGHTS, HALL_LINES } from '../data/mind.js';
+import { BUILDINGS, HALL_PUZZLES, HALL_THOUGHTS, HALL_LINES, HALL_MANIFESTO } from '../data/mind.js';
 import { renderHall } from './hallArt.js';
-import { announce, onActivate } from '../ui.js';
+import { announce, onActivate, reducedMotion } from '../ui.js';
+import { showThought } from '../thoughts.js';
 
 const BUILDING_ID = 'sunlit-hall';
 
@@ -99,7 +100,36 @@ export function mountHall(outlet, ctx, buildingId) {
     if (cleanup) cleanups.push(cleanup);
   });
 
-  cleanups.push(progress.subscribe(renderDots));
+  // A solved puzzle reveals its thought once its little animation has played
+  let revealTimer = null;
+  async function revealThought(id) {
+    const index = HALL_PUZZLES.indexOf(id) + 1;
+    const t = HALL_THOUGHTS[id];
+    announce(`You found a thought: ${t.title}.`);
+    await showThought({ eyebrow: `THOUGHT ${index} OF ${HALL_PUZZLES.length}`, title: t.title, text: t.text, note: t.note });
+    if (!wrap.isConnected) return;
+    if (progress.isComplete(BUILDING_ID)) {
+      say(HALL_LINES.done);
+      await showThought({
+        eyebrow: 'THE SUNLIT HALL · COMPLETE',
+        title: HALL_MANIFESTO.title,
+        paragraphs: HALL_MANIFESTO.paragraphs,
+        note: `— ${HALL_MANIFESTO.signoff}. ${HALL_MANIFESTO.next}`,
+      });
+    } else {
+      say(HALL_LINES.progress(progress.solvedCount(BUILDING_ID), progress.total(BUILDING_ID)));
+    }
+  }
+  cleanups.push(
+    progress.subscribe((event) => {
+      renderDots();
+      if (event.type === 'solve' && event.building === BUILDING_ID) {
+        clearTimeout(revealTimer);
+        revealTimer = setTimeout(() => revealThought(event.puzzle), reducedMotion.matches ? 0 : 1100);
+      }
+    })
+  );
+  cleanups.push(() => clearTimeout(revealTimer));
   renderDots();
   say(progress.isComplete(BUILDING_ID) ? HALL_LINES.done : HALL_LINES.welcome, false);
 

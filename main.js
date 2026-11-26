@@ -12,7 +12,8 @@
 
 import { createRouter } from './world/router.js';
 import { createProgress } from './world/progress.js';
-import { HALL_PUZZLES } from './world/data/mind.js';
+import { BUILDINGS, HALL_PUZZLES, HALL_THOUGHTS } from './world/data/mind.js';
+import { mountSketchbook } from './world/thoughts.js';
 import { mountCity } from './world/city/cityView.js';
 import { mountHall } from './world/hall/hallView.js';
 
@@ -38,3 +39,10 @@ const router = createRouter(
 );
 
 if (backBtn) backBtn.addEventListener('click', () => router.go('city'));
+
+mountSketchbook({
+  progress,
+  buildings: BUILDINGS,
+  thoughts: { 'sunlit-hall': HALL_THOUGHTS },
+  order: { 'sunlit-hall': HALL_PUZZLES },
+});

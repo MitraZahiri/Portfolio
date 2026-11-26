@@ -813,3 +813,68 @@ body[data-view='building'] .brand-name {
 body[data-view='building'] .brand-tag {
   color: var(--tomato);
 }
+
+/* =========================================================
+   SKETCHBOOK
+========================================================= */
+.sketchbook-body {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  width: 100%;
+}
+
+.sketchbook-section h3 {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+  font-family: var(--font-display);
+  font-size: 20px;
+}
+
+.sketchbook-part {
+  font-family: var(--font-hand);
+  font-size: 22px;
+  font-weight: 500;
+  color: var(--tomato);
+}
+
+.sketchbook-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 8px;
+  list-style: none;
+}
+
+.sketchbook-list li {
+  padding: 10px 14px;
+  background: var(--white);
+  border: 2px solid var(--ink);
+  border-radius: 12px;
+}
+
+.sketchbook-list strong {
+  font-family: var(--font-hand);
+  font-size: 26px;
+}
+
+.sketchbook-list p {
+  margin-top: 2px;
+  font-size: 15px;
+  line-height: 1.55;
+}
+
+.sketchbook-list li.is-hidden,
+.sketchbook-locked {
+  font-family: var(--font-hand);
+  font-size: 21px;
+  color: var(--ink-soft);
+  background: transparent;
+  border-style: dashed;
+}
+
+.sketchbook-locked {
+  margin-top: 4px;
+}
