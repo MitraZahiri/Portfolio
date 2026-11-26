@@ -1,0 +1,106 @@
+/**
+ * ==============================================================================
+ * MITRA ZAHIRI — A CITY INSIDE MY HEAD · THE CONTENTS OF MY MIND
+ * ==============================================================================
+ * ✎ Everything a visitor reads lives here. These are first drafts written in
+ *   Mitra's voice — edit freely; no other file needs to change.
+ *
+ * Copyright © 2026 Mitra Zahiri. All Rights Reserved.
+ * ==============================================================================
+ */
+
+/** Every building in the city is one part of how I think. */
+export const BUILDINGS = [
+  {
+    id: 'sunlit-hall',
+    name: 'The Sunlit Hall',
+    part: 'my love for design',
+    open: true,
+    blurb: 'The brightest room in my head. Open to the sea, full of light, and a little bit crooked until you fix it.',
+  },
+  {
+    id: 'curiosity-tower',
+    name: 'Curiosity Tower',
+    part: 'the questions I can’t stop asking',
+    open: false,
+    blurb: 'A tall green tower of “but why?” — still under construction.',
+  },
+  {
+    id: 'noise-studio',
+    name: 'The Noise Studio',
+    part: 'where ideas collide',
+    open: false,
+    blurb: 'Loud, messy and full of half-finished thoughts. Coming soon.',
+  },
+  {
+    id: 'memory-archive',
+    name: 'Memory Archive',
+    part: 'the places that made me',
+    open: false,
+    blurb: 'Shelves of colours, cities and people I carry with me. Coming soon.',
+  },
+  {
+    id: 'night-workshop',
+    name: 'Night Workshop',
+    part: 'the engineer who builds it',
+    open: false,
+    blurb: 'Where sketches get wires, code and screws. Coming soon.',
+  },
+  {
+    id: 'quiet-garden',
+    name: 'Quiet Garden',
+    part: 'how I rest and care',
+    open: false,
+    blurb: 'A small green rooftop for slow days. Coming soon.',
+  },
+];
+
+/** The thoughts hidden in The Sunlit Hall, one per puzzle. */
+export const HALL_THOUGHTS = {
+  horizon: {
+    title: 'I see lines everywhere',
+    text: 'A horizon that is a few pixels off keeps me awake at night. For me, design starts as a feeling that something is almost right — and the quiet joy of nudging it until it finally is.',
+    note: '— that’s why the sea had to line up.',
+    hint: 'The sea in the windows doesn’t line up… try dragging the side views up or down.',
+  },
+  glass: {
+    title: 'Colour is a temperature',
+    text: 'I choose colours the way you choose a seat by the window: by how the light feels on you. A palette isn’t decoration to me — it’s a mood you can hold in your hand.',
+    note: '— look at the floor now.',
+    hint: 'The round window above the sea is missing its glass. Some pieces fell on the floor…',
+  },
+  frame: {
+    title: 'Every sketch wants to be real',
+    text: 'I draw to think. Half of my ideas begin as one wobbly line on paper, and only make sense once they step out of the frame and into the world.',
+    note: '— and now the stairs lead somewhere.',
+    hint: 'That pencil sketch on the wall looks like it belongs somewhere in this room. Match its outline.',
+  },
+  grid: {
+    title: 'Structure sets me free',
+    text: 'People think grids are cages. To me they’re the quiet music under every layout. Once the grid is there, I can be as playful as I want — and nothing falls apart.',
+    note: '— designers see the grid even when it’s invisible.',
+    hint: 'Pick up the ruler on the desk. Designers see things others don’t…',
+  },
+};
+
+/** Order in which the hall's puzzles are hinted. */
+export const HALL_PUZZLES = ['horizon', 'glass', 'frame', 'grid'];
+
+/** Spoken by little Mitra inside the hall. */
+export const HALL_LINES = {
+  welcome:
+    'Hi, I’m Mitra! This is the sunniest room in my head — where my love for design lives. But look closely… things here aren’t quite right yet.',
+  progress: (found, total) => `${found} of ${total} thoughts found. Keep looking — the room still feels crooked.`,
+  done: 'You fixed my favourite room. Thank you for looking so carefully — that’s exactly how I look at the world.',
+};
+
+/** Shown when every thought in the hall has been found. */
+export const HALL_MANIFESTO = {
+  title: 'Why I design',
+  paragraphs: [
+    'I design because I can’t walk past something that is almost right. Lines, light, colour and structure are how I make sense of the world — and how I try to make it a little kinder to be in.',
+    'I’m a designer who also builds: sketches, brands, interfaces, devices. But it always starts here, in this bright room by the sea, with the feeling that something could be better.',
+  ],
+  signoff: 'Mitra',
+  next: 'The stairs now lead up to Curiosity Tower — its doors open soon.',
+};
