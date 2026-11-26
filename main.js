@@ -18,6 +18,7 @@ import { buildHall } from './world3d/hall.js';
 import { createInteractions } from './world3d/interact.js';
 import { createHallGame } from './world3d/hallGame.js';
 import { mountHorizon } from './world3d/puzzles/horizon.js';
+import { mountGlass } from './world3d/puzzles/glass.js';
 import { createPlayer } from './world3d/player.js';
 import { START, BOUNDS, BOOKS, footprint, hallColliders } from './world3d/layout.js';
 import { createProgress } from './world/progress.js';
@@ -52,6 +53,8 @@ const SPAWNS = {
 };
 const spawn = SPAWNS[new URLSearchParams(window.location.search).get('at')] || START;
 const player = createPlayer(engine, { start: spawn, colliders, bounds: BOUNDS });
+// Developer hook for automated tests only (?debug)
+if (new URLSearchParams(window.location.search).has('debug')) window.__mz = { player, progress };
 
 const interactions = createInteractions(engine, player, {
   prompt: document.getElementById('prompt'),
@@ -65,8 +68,9 @@ const hallGame = createHallGame({
   interactions,
   hall,
   progress,
-  puzzles: { horizon: mountHorizon },
+  puzzles: { horizon: mountHorizon, glass: mountGlass },
 });
+if (window.__mz) window.__mz.hands = hallGame.hands;
 
 engine.onUpdate((dt, t) => {
   player.update(dt);
