@@ -11,19 +11,24 @@
  */
 
 import { createRouter } from './world/router.js';
+import { createProgress } from './world/progress.js';
+import { HALL_PUZZLES } from './world/data/mind.js';
+import { mountCity } from './world/city/cityView.js';
 
 const outlet = document.getElementById('view');
 const backBtn = document.getElementById('back-btn');
 
-function placeholderView(view) {
-  const p = document.createElement('p');
-  p.className = 'view-placeholder';
-  p.textContent = 'The city is being drawn…';
-  view.appendChild(p);
-}
+const progress = createProgress({ 'sunlit-hall': HALL_PUZZLES });
+const ctx = { progress };
 
-const router = createRouter({ city: placeholderView }, outlet, (name) => {
-  if (backBtn) backBtn.hidden = name === 'city';
-});
+const router = createRouter(
+  {
+    city: (view) => mountCity(view, ctx),
+  },
+  outlet,
+  (name) => {
+    if (backBtn) backBtn.hidden = name === 'city';
+  }
+);
 
 if (backBtn) backBtn.addEventListener('click', () => router.go('city'));
