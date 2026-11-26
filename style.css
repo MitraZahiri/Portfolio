@@ -994,3 +994,15 @@ body[data-view='building'] .brand-tag {
 .hall-svg.is-grid-on #ruler rect {
   fill: var(--sea);
 }
+
+/* Completed building */
+.star-badge {
+  transform-box: fill-box;
+  transform-origin: 50% 50%;
+  animation: starIn 0.6s cubic-bezier(0.34, 1.56, 0.64, 1), spin 14s 0.6s linear infinite;
+}
+
+@keyframes starIn {
+  from { transform: scale(0) rotate(-90deg); }
+  to { transform: scale(1) rotate(0); }
+}

@@ -202,19 +202,34 @@ const LOCK_SPOTS = {
   'quiet-garden': [928, 488],
 };
 
+/** Gold star sticker for a building whose thoughts are all found. */
+function starBadge(x, y) {
+  const pts = [];
+  for (let i = 0; i < 10; i++) {
+    const a = -Math.PI / 2 + (i * Math.PI) / 5;
+    const r = i % 2 === 0 ? 30 : 13;
+    pts.push(`${(x + Math.cos(a) * r).toFixed(1)},${(y + Math.sin(a) * r).toFixed(1)}`);
+  }
+  return `<g class="star-badge"><polygon points="${pts.join(' ')}" fill="#ffc93c" ${ink(3)}/></g>`;
+}
+
+const STAR_SPOTS = { 'sunlit-hall': [700, 470] };
+
 /**
  * @param {{ id: string, name: string, part: string, open: boolean }[]} buildings
  * @param {(id: string) => string} stateLabel extra accessible state, e.g. "2 of 4 thoughts found"
+ * @param {(id: string) => boolean} [isComplete]
  */
-export function renderCity(buildings, stateLabel) {
+export function renderCity(buildings, stateLabel, isComplete = () => false) {
   const byId = Object.fromEntries(buildings.map((b) => [b.id, b]));
   const groups = PAINT_ORDER.map((id) => {
     const b = byId[id];
     const status = b.open ? `Open. ${stateLabel(id)}` : 'Locked — coming soon.';
     const lock = !b.open && LOCK_SPOTS[id] ? lockTag(...LOCK_SPOTS[id]) : '';
+    const star = b.open && isComplete(id) && STAR_SPOTS[id] ? starBadge(...STAR_SPOTS[id]) : '';
     return `<g class="building ${b.open ? 'is-open' : 'is-locked'}" data-id="${id}" role="button" tabindex="0"
         aria-label="${b.name}, ${b.part}. ${status}">
-      <g class="building-body">${BUILDING_ART[id]()}${lock}</g>
+      <g class="building-body">${BUILDING_ART[id]()}${lock}${star}</g>
     </g>`;
   }).join('');
 

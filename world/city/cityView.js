@@ -30,7 +30,7 @@ export function mountCity(outlet, { progress, go }) {
       <p>Every building here is one part of how I think. Start with the bright yellow one — that’s where my love for design lives.</p>
     </div>
     <div class="city-stage">
-      ${renderCity(BUILDINGS, stateLabel)}
+      ${renderCity(BUILDINGS, stateLabel, (id) => progress.isComplete(id))}
       <aside class="building-card" aria-hidden="true" hidden>
         <span class="building-card-part"></span>
         <strong class="building-card-name"></strong>
