@@ -6,9 +6,9 @@
     <title>Mitra Zahiri — A City Inside My Head</title>
     <meta
       name="description"
-      content="A playable, hand-drawn city of book-buildings — each one a part of how designer Mitra Zahiri thinks. Solve the puzzles to read her mind."
+      content="Walk through a sunny seaside town of book-shaped buildings — each one a part of how designer Mitra Zahiri thinks. Step inside and solve the puzzles to read her mind."
     />
-    <meta name="theme-color" content="#2f5ea8" />
+    <meta name="theme-color" content="#8fd3ff" />
     <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
 
     <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -20,22 +20,18 @@
     <link rel="stylesheet" href="./style.css" />
   </head>
   <body>
-    <a class="skip-link" href="#view">Skip to the city</a>
+    <a class="skip-link" href="#actions">Skip to things you can do</a>
 
-    <!-- Sticker-style top bar -->
+    <!-- Top bar -->
     <header class="topbar">
-      <a class="brand" href="#/city" aria-label="Mitra Zahiri — back to the city map">
+      <div class="brand">
         <span class="brand-mark" aria-hidden="true">MZ</span>
         <span class="brand-text">
           <span class="brand-name">Mitra Zahiri</span>
           <span class="brand-tag">a city inside my head</span>
         </span>
-      </a>
-
+      </div>
       <nav class="topbar-actions" aria-label="Game controls">
-        <button type="button" id="back-btn" class="sticker-btn" hidden>
-          <span aria-hidden="true">←</span> City
-        </button>
         <button type="button" id="sketchbook-btn" class="sticker-btn" aria-haspopup="dialog">
           <span aria-hidden="true">✎</span> Sketchbook <span id="sketchbook-count" class="pill">0</span>
         </button>
@@ -47,8 +43,64 @@
       </nav>
     </header>
 
-    <!-- Active view (city map or a building) -->
-    <main id="view" tabindex="-1"></main>
+    <main id="world" aria-labelledby="world-title">
+      <h1 id="world-title" class="sr-only">A city inside Mitra’s head — a walkable 3D town</h1>
+      <div id="world-canvas" class="world-canvas"></div>
+
+      <!-- Where am I -->
+      <div id="place-chip" class="place-chip" aria-hidden="true">
+        <strong id="place-name">The Plaza</strong>
+        <span id="place-part">a city inside my head</span>
+      </div>
+
+      <div class="crosshair" aria-hidden="true"></div>
+      <p id="prompt" class="prompt" aria-hidden="true" hidden></p>
+
+      <!-- Accessible list of everything you can do nearby -->
+      <aside id="actions" class="actions-panel" aria-labelledby="actions-title" tabindex="-1">
+        <h2 id="actions-title">Nearby</h2>
+        <ul id="actions-list"></ul>
+      </aside>
+
+      <!-- Little Mitra speaks here inside the Sunlit Hall -->
+      <div id="dialogue" class="dialogue" hidden>
+        <button type="button" class="dialogue-face" aria-expanded="true" aria-controls="dialogue-text" title="Hide or show what Mitra says">
+          <span aria-hidden="true">M</span><span class="sr-only">Mitra’s speech bubble</span>
+        </button>
+        <p id="dialogue-text" class="dialogue-text"></p>
+        <button type="button" id="hint-btn" class="sticker-btn dialogue-hint">Hint</button>
+      </div>
+
+      <p class="controls-hint" aria-hidden="true">
+        <kbd>Scroll</kbd> / <kbd>W</kbd><kbd>S</kbd> walk · <kbd>Drag</kbd> look · <kbd>A</kbd><kbd>D</kbd> side-step · <kbd>E</kbd> / click interact
+      </p>
+
+      <!-- Touch walk pad -->
+      <div class="walk-pad" aria-hidden="true">
+        <button type="button" class="walk-btn" data-walk="forward" tabindex="-1">▲</button>
+        <button type="button" class="walk-btn" data-walk="back" tabindex="-1">▼</button>
+      </div>
+
+      <!-- Welcome -->
+      <section id="intro" class="intro" aria-labelledby="intro-title">
+        <div class="intro-card">
+          <span class="eyebrow">MITRA ZAHIRI</span>
+          <h2 id="intro-title" class="hand-title">A city inside my head</h2>
+          <p>
+            This isn’t a list of my projects. It’s a walk through how I think: a sunny town by the sea where every
+            building is one part of my mind. The yellow hall by the water is open — that’s where my love for design lives.
+          </p>
+          <ul class="intro-controls">
+            <li><kbd>Scroll</kbd> or <kbd>W</kbd>/<kbd>S</kbd> to walk</li>
+            <li><kbd>Drag</kbd> to look around</li>
+            <li><kbd>E</kbd> or click to interact</li>
+            <li><kbd>Tab</kbd> lists everything nearby</li>
+          </ul>
+          <button type="button" id="start-btn" class="sticker-btn is-primary">Start walking</button>
+          <p id="loading-note" class="loading-note" aria-live="polite">Building the town…</p>
+        </div>
+      </section>
+    </main>
 
     <!-- A thought found inside a building -->
     <dialog id="thought-dialog" class="paper-dialog" aria-labelledby="thought-title">
@@ -75,25 +127,6 @@
 
     <div id="toast" class="toast" aria-hidden="true"></div>
     <div id="announcer" class="sr-only" aria-live="polite" aria-atomic="true"></div>
-
-    <!-- Shared SVG filters: hand-drawn wobble & sticker outline -->
-    <svg class="svg-defs" aria-hidden="true" focusable="false">
-      <defs>
-        <filter id="wobble" x="-5%" y="-5%" width="110%" height="110%">
-          <feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="3" result="noise" />
-          <feDisplacementMap in="SourceGraphic" in2="noise" scale="2.2" />
-        </filter>
-        <filter id="sticker" x="-10%" y="-10%" width="120%" height="120%">
-          <feMorphology in="SourceAlpha" operator="dilate" radius="9" result="spread" />
-          <feFlood flood-color="#ffffff" />
-          <feComposite in2="spread" operator="in" result="outline" />
-          <feMerge>
-            <feMergeNode in="outline" />
-            <feMergeNode in="SourceGraphic" />
-          </feMerge>
-        </filter>
-      </defs>
-    </svg>
 
     <script type="module" src="./main.js"></script>
   </body>

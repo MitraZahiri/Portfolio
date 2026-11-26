@@ -1,6 +1,6 @@
 /* ==============================================================================
    MITRA ZAHIRI — A CITY INSIDE MY HEAD · STYLESHEET
-   Bright, hand-drawn sticker aesthetic on a blueprint grid.
+   A sunny 3D town; the HUD keeps the sticker/ink look of the sketchbook.
    Copyright © 2026 Mitra Zahiri. All Rights Reserved.
 ============================================================================== */
 
@@ -12,20 +12,13 @@
   --cream: #fff1d6;
   --white: #ffffff;
 
-  /* Blueprint table */
-  --blueprint: #2f5ea8;
-  --blueprint-deep: #244a87;
-  --blueprint-line: rgba(255, 255, 255, 0.13);
-
   /* Crayon palette */
   --sun: #ffc93c;
   --mustard: #f4b02a;
   --tomato: #f2553c;
   --pink: #f59ac0;
   --leaf: #8ccf4d;
-  --grass: #4fae5b;
   --sea: #2ec4b6;
-  --sea-deep: #1a8fa0;
   --sky: #bfe9ff;
   --violet: #7b6cf6;
 
@@ -40,6 +33,7 @@
   --sticker-shadow: 0 4px 0 var(--ink);
   --tap-min: 44px;
   --topbar-h: 68px;
+  --edge: max(16px, env(safe-area-inset-left));
 }
 
 *,
@@ -59,11 +53,7 @@ body {
   overflow: hidden;
   font-family: var(--font-body);
   color: var(--ink);
-  background-color: var(--blueprint);
-  background-image:
-    linear-gradient(var(--blueprint-line) 1px, transparent 1px),
-    linear-gradient(90deg, var(--blueprint-line) 1px, transparent 1px);
-  background-size: 48px 48px;
+  background: var(--sky);
   -webkit-font-smoothing: antialiased;
 }
 
@@ -89,10 +79,18 @@ button {
   border: 0;
 }
 
-.svg-defs {
-  position: absolute;
-  width: 0;
-  height: 0;
+kbd {
+  display: inline-block;
+  min-width: 22px;
+  padding: 1px 6px;
+  font-family: var(--font-display);
+  font-size: 0.85em;
+  font-weight: 600;
+  text-align: center;
+  background: var(--paper);
+  border: 2px solid var(--ink);
+  border-radius: 6px;
+  box-shadow: 0 2px 0 var(--ink);
 }
 
 .skip-link {
@@ -142,10 +140,6 @@ button {
   box-shadow: 0 1px 0 var(--ink);
 }
 
-.sticker-btn[hidden] {
-  display: none;
-}
-
 .sticker-btn.is-primary {
   background: var(--sun);
 }
@@ -183,6 +177,27 @@ button {
   border-radius: 999px;
 }
 
+.link-btn {
+  min-height: var(--tap-min);
+  padding: 0 4px;
+  font-family: var(--font-hand);
+  font-size: 21px;
+  color: var(--ink-soft);
+  background: none;
+  border: 0;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  cursor: pointer;
+}
+
+.link-btn[hidden] {
+  display: none;
+}
+
+.link-btn:hover {
+  color: var(--tomato);
+}
+
 /* =========================================================
    TOP BAR
 ========================================================= */
@@ -195,8 +210,7 @@ button {
   justify-content: space-between;
   gap: 12px;
   height: var(--topbar-h);
-  padding: max(10px, env(safe-area-inset-top)) max(20px, env(safe-area-inset-right)) 10px
-    max(20px, env(safe-area-inset-left));
+  padding: max(10px, env(safe-area-inset-top)) max(20px, env(safe-area-inset-right)) 10px var(--edge);
   pointer-events: none;
 }
 
@@ -208,8 +222,6 @@ button {
   display: flex;
   align-items: center;
   gap: 10px;
-  color: var(--paper);
-  text-decoration: none;
 }
 
 .brand-mark {
@@ -219,7 +231,6 @@ button {
   height: 46px;
   font-family: var(--font-display);
   font-weight: 700;
-  color: var(--ink);
   background: var(--sun);
   border: var(--line) solid var(--ink);
   border-radius: 50%;
@@ -230,20 +241,24 @@ button {
 .brand-text {
   display: flex;
   flex-direction: column;
+  padding: 4px 12px;
   line-height: 1.05;
+  background: var(--paper);
+  border: var(--line) solid var(--ink);
+  border-radius: 12px;
+  box-shadow: var(--sticker-shadow);
 }
 
 .brand-name {
   font-family: var(--font-display);
-  font-size: 20px;
+  font-size: 18px;
   font-weight: 700;
-  text-shadow: 0 2px 0 var(--ink);
 }
 
 .brand-tag {
   font-family: var(--font-hand);
-  font-size: 20px;
-  color: var(--sun);
+  font-size: 19px;
+  color: var(--tomato);
 }
 
 .topbar-actions {
@@ -253,21 +268,331 @@ button {
 }
 
 /* =========================================================
-   VIEW OUTLET
+   3D WORLD & HUD
 ========================================================= */
-#view {
+#world {
   position: fixed;
   inset: 0;
+}
+
+.world-canvas {
+  position: absolute;
+  inset: 0;
+}
+
+.world-canvas canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  cursor: grab;
+  touch-action: none;
+}
+
+.world-canvas canvas.is-looking {
+  cursor: grabbing;
+}
+
+.world-canvas canvas.is-pointing {
+  cursor: pointer;
+}
+
+.place-chip {
+  position: absolute;
+  top: calc(var(--topbar-h) + 10px);
+  left: var(--edge);
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  padding: 8px 16px;
+  background: var(--paper);
+  border: var(--line) solid var(--ink);
+  border-radius: var(--radius);
+  box-shadow: var(--sticker-shadow);
+  transform: rotate(-1.5deg);
+  pointer-events: none;
+}
+
+.place-chip strong {
+  font-family: var(--font-display);
+  font-size: 19px;
+}
+
+.place-chip span {
+  font-family: var(--font-hand);
+  font-size: 20px;
+  color: var(--tomato);
+}
+
+.crosshair {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  z-index: 5;
+  width: 8px;
+  height: 8px;
+  background: var(--paper);
+  border: 2px solid var(--ink);
+  border-radius: 50%;
+  transform: translate3d(-50%, -50%, 0);
+  pointer-events: none;
+  opacity: 0.85;
+}
+
+.prompt {
+  position: absolute;
+  left: 50%;
+  top: calc(50% + 28px);
+  z-index: 11;
+  padding: 6px 14px;
+  font-family: var(--font-display);
+  font-size: 16px;
+  font-weight: 600;
+  white-space: nowrap;
+  background: var(--paper);
+  border: var(--line) solid var(--ink);
+  border-radius: 999px;
+  box-shadow: var(--sticker-shadow);
+  transform: translate3d(-50%, 0, 0);
+  pointer-events: none;
+}
+
+.prompt[hidden] {
+  display: none;
+}
+
+.prompt.is-far {
+  opacity: 0.7;
+}
+
+.actions-panel {
+  position: absolute;
+  right: max(16px, env(safe-area-inset-right));
+  top: calc(var(--topbar-h) + 10px);
+  z-index: 10;
+  width: min(300px, calc(100vw - 32px));
+  padding: 10px 12px;
+  background: var(--paper);
+  border: var(--line) solid var(--ink);
+  border-radius: var(--radius);
+  box-shadow: var(--sticker-shadow);
   outline: none;
 }
 
-.view-placeholder {
+.actions-panel h2 {
+  font-family: var(--font-hand);
+  font-size: 22px;
+  line-height: 1;
+}
+
+.actions-panel ul {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 6px;
+  list-style: none;
+}
+
+.actions-panel li.is-empty {
+  font-size: 13px;
+  color: var(--ink-soft);
+}
+
+.action-btn {
+  width: 100%;
+  min-height: 38px;
+  padding: 6px 10px;
+  font-family: var(--font-display);
+  font-size: 14px;
+  font-weight: 600;
+  text-align: left;
+  background: var(--white);
+  border: 2px solid var(--ink);
+  border-radius: 10px;
+  cursor: pointer;
+}
+
+.action-btn:hover,
+.action-btn:focus-visible {
+  background: var(--sun);
+}
+
+.action-btn small {
+  display: block;
+  font-family: var(--font-body);
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--ink-soft);
+}
+
+.held-chip {
+  margin-top: 8px;
+  font-family: var(--font-hand);
+  font-size: 19px;
+}
+
+.controls-hint {
+  position: absolute;
+  left: var(--edge);
+  bottom: max(16px, env(safe-area-inset-bottom));
+  z-index: 9;
+  padding: 6px 12px;
+  font-size: 13px;
+  background: rgba(255, 248, 232, 0.92);
+  border: 2px solid var(--ink);
+  border-radius: 12px;
+  pointer-events: none;
+}
+
+.controls-hint kbd {
+  font-size: 12px;
+}
+
+/* Little Mitra's speech bubble */
+.dialogue {
+  position: absolute;
+  right: max(16px, env(safe-area-inset-right));
+  bottom: max(16px, env(safe-area-inset-bottom));
+  z-index: 12;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  max-width: min(560px, calc(100vw - 32px));
+  padding: 10px 12px 10px 10px;
+  background: var(--paper);
+  border: var(--line) solid var(--ink);
+  border-radius: 18px;
+  box-shadow: var(--sticker-shadow);
+}
+
+.dialogue[hidden] {
+  display: none;
+}
+
+.dialogue-face {
+  flex: none;
   display: grid;
   place-items: center;
-  height: 100%;
+  width: 46px;
+  height: 46px;
+  font-family: var(--font-display);
+  font-weight: 700;
+  background: var(--mustard);
+  border: var(--line) solid var(--ink);
+  border-radius: 50%;
+  cursor: pointer;
+}
+
+.dialogue-text {
   font-family: var(--font-hand);
-  font-size: 40px;
-  color: var(--paper);
+  font-size: 22px;
+  line-height: 1.15;
+}
+
+.dialogue-hint {
+  flex: none;
+}
+
+.dialogue.is-collapsed {
+  padding: 6px;
+  border-radius: 50%;
+}
+
+.dialogue.is-collapsed .dialogue-text,
+.dialogue.is-collapsed .dialogue-hint {
+  display: none;
+}
+
+/* Touch walk pad */
+.walk-pad {
+  position: absolute;
+  left: var(--edge);
+  bottom: calc(64px + env(safe-area-inset-bottom));
+  z-index: 10;
+  display: none;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.walk-btn {
+  width: 58px;
+  height: 58px;
+  font-size: 22px;
+  background: var(--paper);
+  border: var(--line) solid var(--ink);
+  border-radius: 50%;
+  box-shadow: var(--sticker-shadow);
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.walk-btn:active {
+  background: var(--sun);
+}
+
+@media (pointer: coarse) {
+  .walk-pad {
+    display: flex;
+  }
+  .controls-hint {
+    display: none;
+  }
+}
+
+/* =========================================================
+   INTRO
+========================================================= */
+.intro {
+  position: absolute;
+  inset: 0;
+  z-index: 50;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: linear-gradient(180deg, rgba(143, 211, 255, 0.35), rgba(255, 241, 214, 0.55));
+  transition: opacity 0.6s ease, visibility 0.6s;
+}
+
+.intro.is-gone {
+  opacity: 0;
+  visibility: hidden;
+}
+
+.intro-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 14px;
+  max-width: 560px;
+  padding: 30px 32px;
+  background: var(--paper);
+  border: var(--line) solid var(--ink);
+  border-radius: 20px;
+  box-shadow: 0 8px 0 var(--ink);
+  transform: rotate(-0.6deg);
+}
+
+.intro-card p {
+  font-size: 16px;
+  line-height: 1.6;
+}
+
+.intro-controls {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px 18px;
+  font-size: 14px;
+  list-style: none;
+}
+
+.loading-note {
+  font-family: var(--font-hand);
+  font-size: 20px;
+  color: var(--ink-soft);
+}
+
+.loading-note:empty {
+  display: none;
 }
 
 /* =========================================================
@@ -289,7 +614,7 @@ button {
 }
 
 .paper-dialog::backdrop {
-  background: rgba(31, 26, 46, 0.55);
+  background: rgba(31, 26, 46, 0.5);
 }
 
 .paper-dialog[open] {
@@ -366,457 +691,7 @@ button {
   cursor: pointer;
 }
 
-/* =========================================================
-   TOAST
-========================================================= */
-.toast {
-  position: fixed;
-  left: 50%;
-  bottom: calc(28px + env(safe-area-inset-bottom));
-  z-index: 200;
-  max-width: calc(100vw - 32px);
-  padding: 12px 20px;
-  font-family: var(--font-hand);
-  font-size: 24px;
-  background: var(--paper);
-  border: var(--line) solid var(--ink);
-  border-radius: var(--radius);
-  box-shadow: var(--sticker-shadow);
-  opacity: 0;
-  transform: translate3d(-50%, 20px, 0);
-  transition: opacity 0.3s ease, transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
-  pointer-events: none;
-}
-
-.toast.is-visible {
-  opacity: 1;
-  transform: translate3d(-50%, 0, 0);
-}
-
-/* =========================================================
-   RESPONSIVE & MOTION
-========================================================= */
-@media (max-width: 720px) {
-  :root {
-    --topbar-h: 60px;
-  }
-  .brand-text {
-    display: none;
-  }
-  .sticker-btn {
-    padding: 6px 12px;
-    font-size: 14px;
-  }
-  .paper-inner {
-    padding: 24px 20px;
-  }
-  .hand-title {
-    font-size: 34px;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    animation-duration: 0.001ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.001ms !important;
-  }
-}
-
-/* =========================================================
-   CITY MAP
-========================================================= */
-.city-view {
-  position: absolute;
-  inset: 0;
-  display: grid;
-  grid-template-rows: auto 1fr;
-  padding: calc(var(--topbar-h) + 4px) 16px 12px;
-}
-
-.city-intro {
-  justify-self: center;
-  max-width: 620px;
-  padding: 10px 22px 12px;
-  text-align: center;
-  color: var(--paper);
-}
-
-.city-intro .hand-title {
-  font-size: clamp(38px, 5vw, 58px);
-  color: var(--sun);
-  text-shadow: 0 3px 0 var(--ink);
-}
-
-.city-intro p {
-  margin-top: 4px;
-  font-size: 16px;
-  line-height: 1.5;
-}
-
-.city-stage {
-  position: relative;
-  min-height: 0;
-}
-
-.city-svg {
-  display: block;
-  width: 100%;
-  height: 100%;
-  overflow: visible;
-}
-
-/* City interactions */
-.building {
-  cursor: pointer;
-  outline: none;
-}
-
-.building-body {
-  transform-box: fill-box;
-  transform-origin: 50% 100%;
-  transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1), filter 0.2s ease;
-}
-
-.building:hover .building-body,
-.building:focus-visible .building-body {
-  transform: translate3d(0, -10px, 0);
-}
-
-.building:focus-visible .building-body {
-  filter: drop-shadow(0 0 0 #fff) drop-shadow(0 0 8px #ffffff) drop-shadow(0 0 3px var(--ink));
-}
-
-.building.is-locked:hover .building-body {
-  transform: translate3d(0, -4px, 0);
-}
-
-.building.is-wobbling .building-body {
-  animation: wobble 0.5s ease;
-}
-
-@keyframes wobble {
-  0%, 100% { transform: rotate(0); }
-  25% { transform: rotate(-2.5deg); }
-  60% { transform: rotate(2deg); }
-}
-
-.hall-door-leaves path:first-child,
-.hall-door-leaves path:nth-child(2) {
-  transform-box: fill-box;
-  transition: transform 0.6s cubic-bezier(0.65, 0, 0.35, 1);
-}
-
-.hall-door-leaves path:first-child {
-  transform-origin: 0% 50%;
-}
-
-.hall-door-leaves path:nth-child(2) {
-  transform-origin: 100% 50%;
-}
-
-.building.is-entering .hall-door-leaves path:first-child,
-.building.is-entering .hall-door-leaves path:nth-child(2) {
-  transform: scaleX(0.15);
-}
-
-.building.is-entering .hall-door-leaves rect {
-  opacity: 0;
-}
-
-.city-sun {
-  transform-box: fill-box;
-  transform-origin: 50% 50%;
-  animation: spin 40s linear infinite;
-}
-
-.cloud-a { animation: drift 18s ease-in-out infinite alternate; }
-.cloud-b { animation: drift 24s ease-in-out infinite alternate-reverse; }
-
-@keyframes spin { to { transform: rotate(360deg); } }
-@keyframes drift { to { transform: translate3d(40px, 0, 0); } }
-
-.building-card {
-  position: absolute;
-  left: max(8px, 2vw);
-  bottom: 8px;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  max-width: 300px;
-  padding: 14px 18px;
-  background: var(--paper);
-  border: var(--line) solid var(--ink);
-  border-radius: var(--radius);
-  box-shadow: var(--sticker-shadow);
-  transform: rotate(-1.5deg);
-  pointer-events: none;
-}
-
-.building-card[hidden] {
-  display: none;
-}
-
-.building-card-part {
-  font-family: var(--font-hand);
-  font-size: 22px;
-  color: var(--tomato);
-}
-
-.building-card-name {
-  font-family: var(--font-display);
-  font-size: 22px;
-}
-
-.building-card-blurb {
-  font-size: 14px;
-  line-height: 1.5;
-}
-
-.building-card-cta {
-  align-self: flex-start;
-  margin-top: 4px;
-  padding: 3px 10px;
-  font-family: var(--font-display);
-  font-size: 14px;
-  font-weight: 600;
-  background: var(--sun);
-  border: 2px solid var(--ink);
-  border-radius: 999px;
-}
-
-.building-card.is-locked .building-card-cta {
-  background: var(--cream);
-}
-
-@media (max-width: 720px) {
-  .city-intro p {
-    font-size: 14px;
-  }
-  .building-card {
-    left: 8px;
-    right: 8px;
-    max-width: none;
-  }
-}
-
-/* =========================================================
-   THE SUNLIT HALL
-========================================================= */
-.hall-view {
-  position: absolute;
-  inset: 0;
-  background: var(--cream);
-}
-
-.hall-scroller {
-  position: absolute;
-  inset: var(--topbar-h) 0 0 0;
-  overflow-x: auto;
-  overflow-y: hidden;
-  overscroll-behavior: contain;
-  scrollbar-width: thin;
-}
-
-.hall-svg {
-  display: block;
-  height: 100%;
-  width: auto;
-  min-width: 100%;
-  aspect-ratio: 16 / 9;
-  user-select: none;
-  -webkit-user-select: none;
-}
-
-.hall-view .topbar,
-.hall-hud {
-  pointer-events: none;
-}
-
-.hall-hud {
-  position: absolute;
-  top: calc(var(--topbar-h) + 10px);
-  left: 0;
-  right: 0;
-  z-index: 10;
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 0 max(16px, env(safe-area-inset-left));
-}
-
-.hall-chip {
-  display: flex;
-  flex-direction: column;
-  padding: 8px 16px;
-  background: var(--paper);
-  border: var(--line) solid var(--ink);
-  border-radius: var(--radius);
-  box-shadow: var(--sticker-shadow);
-  transform: rotate(-1.5deg);
-}
-
-.hall-chip h1 {
-  font-family: var(--font-display);
-  font-size: 20px;
-}
-
-.hall-chip span {
-  font-family: var(--font-hand);
-  font-size: 20px;
-  color: var(--tomato);
-}
-
-.thought-dots {
-  display: flex;
-  gap: 8px;
-  list-style: none;
-}
-
-.thought-dots li {
-  width: 28px;
-  height: 28px;
-  overflow: hidden;
-  font-size: 0;
-  background: var(--paper);
-  border: var(--line) dashed var(--ink);
-  border-radius: 50%;
-}
-
-.thought-dots li.is-found {
-  background: var(--sun);
-  border-style: solid;
-  box-shadow: 0 3px 0 var(--ink);
-}
-
-.hall-dialogue {
-  position: absolute;
-  right: max(16px, env(safe-area-inset-right));
-  bottom: max(16px, env(safe-area-inset-bottom));
-  z-index: 10;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  max-width: min(560px, calc(100vw - 32px));
-  padding: 10px 12px 10px 10px;
-  background: var(--paper);
-  border: var(--line) solid var(--ink);
-  border-radius: 18px;
-  box-shadow: var(--sticker-shadow);
-}
-
-.dialogue-face {
-  flex: none;
-  display: grid;
-  place-items: center;
-  width: 46px;
-  height: 46px;
-  font-family: var(--font-display);
-  font-weight: 700;
-  background: var(--mustard);
-  border: var(--line) solid var(--ink);
-  border-radius: 50%;
-}
-
-.dialogue-text {
-  font-family: var(--font-hand);
-  font-size: 22px;
-  line-height: 1.15;
-}
-
-.dialogue-hint {
-  flex: none;
-}
-
-/* Scene life */
-.curtain {
-  transform-box: fill-box;
-  transform-origin: 50% 0%;
-  animation: sway 6s ease-in-out infinite alternate;
-}
-
-.curtain-r {
-  animation-delay: -3s;
-}
-
-@keyframes sway {
-  from { transform: skewX(-2deg); }
-  to { transform: skewX(2.5deg); }
-}
-
-.boat {
-  animation: bob 3.2s ease-in-out infinite;
-}
-
-@keyframes bob {
-  50% { transform: translate3d(0, 3px, 0); }
-}
-
-.hall-prop {
-  cursor: pointer;
-  outline: none;
-}
-
-.hall-prop:focus-visible,
-.draggable:focus-visible,
-.drop-target.is-target:focus-visible,
-.glass-slot.is-target:focus-visible,
-.grid-mark:focus-visible {
-  filter: drop-shadow(0 0 0 #fff) drop-shadow(0 0 6px #ffffff) drop-shadow(0 0 2px var(--ink));
-}
-
-.mitra-spark {
-  animation: hop 1.6s ease-in-out infinite;
-}
-
-@keyframes hop {
-  50% { transform: translate3d(0, -8px, 0); }
-}
-
-@media (max-width: 720px) {
-  .dialogue-text {
-    font-size: 19px;
-  }
-  .hall-chip h1 {
-    font-size: 16px;
-  }
-  .hall-chip span {
-    font-size: 17px;
-  }
-  .thought-dots li {
-    width: 22px;
-    height: 22px;
-  }
-}
-
-/* Grid overlay is revealed by the designer's ruler */
-#grid-overlay {
-  display: none;
-}
-
-.hall-svg.is-grid-on #grid-overlay {
-  display: inline;
-}
-
-/* Ink brand on the bright hall walls */
-body[data-view='building'] .brand {
-  color: var(--ink);
-}
-
-body[data-view='building'] .brand-name {
-  text-shadow: none;
-}
-
-body[data-view='building'] .brand-tag {
-  color: var(--tomato);
-}
-
-/* =========================================================
-   SKETCHBOOK
-========================================================= */
+/* Sketchbook */
 .sketchbook-body {
   display: flex;
   flex-direction: column;
@@ -877,230 +752,88 @@ body[data-view='building'] .brand-tag {
 
 .sketchbook-locked {
   margin-top: 4px;
+  padding: 6px 12px;
+  border: 2px dashed var(--ink-soft);
+  border-radius: 12px;
 }
 
 /* =========================================================
-   PICK & PLACE STATES
+   TOAST
 ========================================================= */
-.draggable {
-  cursor: grab;
-  touch-action: none;
-  outline: none;
-}
-
-.draggable.is-dragging {
-  cursor: grabbing;
-  filter: drop-shadow(0 10px 6px rgba(31, 26, 46, 0.35));
-}
-
-.draggable.is-selected {
-  filter: drop-shadow(0 0 0 #fff) drop-shadow(0 0 8px var(--sun)) drop-shadow(0 0 2px var(--ink));
-}
-
-.draggable.is-placed {
-  cursor: default;
-}
-
-.is-target {
-  cursor: pointer;
-  outline: none;
-  animation: targetPulse 1.2s ease-in-out infinite;
-}
-
-.is-hover {
-  filter: drop-shadow(0 0 10px var(--sun));
-}
-
-@keyframes targetPulse {
-  50% { opacity: 0.55; }
-}
-
-/* Horizon puzzle */
-.horizon-view {
-  cursor: ns-resize;
-  touch-action: none;
-  outline: none;
-}
-
-.horizon-view.is-dragging {
-  cursor: grabbing;
-}
-
-.horizon-view.is-aligned {
-  cursor: default;
-}
-
-.horizon-view:focus-visible {
-  filter: drop-shadow(0 0 6px var(--tomato));
-}
-
-.horizon-guide {
-  stroke: var(--tomato);
-  stroke-width: 3;
-  stroke-dasharray: 14 10;
-  animation: guideFlash 1.8s ease-out forwards;
-}
-
-@keyframes guideFlash {
-  0% { opacity: 0; }
-  15% { opacity: 1; }
-  100% { opacity: 0; }
-}
-
-/* Glass puzzle */
-#light-beams {
-  transition: opacity 1.4s ease;
-  pointer-events: none;
-}
-
-#light-beams.is-lit {
-  opacity: 1;
-}
-
-/* Animate inner groups only: CSS transforms would override SVG transform attributes */
-.glass-slot.is-wrong .slot-shape {
-  animation: slotShake 0.4s ease;
-}
-
-@keyframes slotShake {
-  25% { transform: translate3d(-5px, 0, 0); }
-  75% { transform: translate3d(5px, 0, 0); }
-}
-
-/* Grid puzzle */
-.grid-lines {
-  pointer-events: none;
-}
-
-.grid-mark {
-  cursor: pointer;
-  outline: none;
-}
-
-.grid-mark .mark-pop,
-.grid-mark > * {
-  transition: fill 0.3s ease;
-}
-
-.grid-mark.is-found {
-  cursor: default;
-}
-
-.grid-mark.is-found circle {
-  fill: var(--sun);
-  stroke: var(--ink);
-}
-
-.hall-svg.is-grid-on #ruler rect {
-  fill: var(--sea);
-}
-
-/* Completed building */
-.star-badge {
-  transform-box: fill-box;
-  transform-origin: 50% 50%;
-  animation: starIn 0.6s cubic-bezier(0.34, 1.56, 0.64, 1), spin 14s 0.6s linear infinite;
-}
-
-@keyframes starIn {
-  from { transform: scale(0) rotate(-90deg); }
-  to { transform: scale(1) rotate(0); }
-}
-
-/* Mobile hall helpers */
-.dialogue-face {
-  cursor: pointer;
-}
-
-.hall-dialogue.is-collapsed {
-  padding: 6px;
-  border-radius: 50%;
-}
-
-.hall-dialogue.is-collapsed .dialogue-text,
-.hall-dialogue.is-collapsed .dialogue-hint {
-  display: none;
-}
-
-.swipe-hint {
-  position: absolute;
-  white-space: nowrap;
+.toast {
+  position: fixed;
   left: 50%;
-  bottom: 120px;
-  z-index: 9;
-  padding: 6px 14px;
+  top: calc(var(--topbar-h) + 16px);
+  z-index: 200;
+  max-width: calc(100vw - 32px);
+  padding: 10px 18px;
   font-family: var(--font-hand);
-  font-size: 22px;
+  font-size: 24px;
   background: var(--paper);
   border: var(--line) solid var(--ink);
-  border-radius: 999px;
+  border-radius: var(--radius);
   box-shadow: var(--sticker-shadow);
-  transform: translate3d(-50%, 0, 0);
+  opacity: 0;
+  transform: translate3d(-50%, -12px, 0);
+  transition: opacity 0.3s ease, transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
   pointer-events: none;
-  animation: nudge 1.6s ease-in-out infinite;
 }
 
-.swipe-hint[hidden] {
-  display: none;
+.toast.is-visible {
+  opacity: 1;
+  transform: translate3d(-50%, 0, 0);
 }
 
-@keyframes nudge {
-  50% { transform: translate3d(calc(-50% + 8px), 0, 0); }
-}
-
+/* =========================================================
+   RESPONSIVE & MOTION
+========================================================= */
 @media (max-width: 720px) {
-  .hall-dialogue {
+  :root {
+    --topbar-h: 60px;
+  }
+  .brand-text {
+    display: none;
+  }
+  .sticker-btn {
+    padding: 6px 12px;
+    font-size: 14px;
+  }
+  .actions-panel {
+    top: auto;
+    bottom: calc(150px + env(safe-area-inset-bottom));
+    width: min(240px, calc(100vw - 110px));
+    max-height: 34svh;
+    overflow-y: auto;
+  }
+  .dialogue {
     left: max(12px, env(safe-area-inset-left));
     right: max(12px, env(safe-area-inset-right));
     max-width: none;
   }
-  .hall-dialogue.is-collapsed {
+  .dialogue.is-collapsed {
     left: auto;
   }
-}
-
-@media (max-width: 720px) {
-  .swipe-hint {
-    bottom: 176px;
+  .dialogue-text {
+    font-size: 19px;
   }
-  .city-stage {
-    overflow-x: auto;
-    overflow-y: hidden;
-    scrollbar-width: none;
+  .paper-inner,
+  .intro-card {
+    padding: 24px 20px;
   }
-  .city-svg {
-    width: 820px;
-    max-width: none;
+  .hand-title {
+    font-size: 34px;
   }
-  .building-card {
-    position: fixed;
-    bottom: calc(12px + env(safe-area-inset-bottom));
+  .intro-controls {
+    grid-template-columns: 1fr;
   }
 }
 
-.link-btn {
-  min-height: var(--tap-min);
-  padding: 0 4px;
-  font-family: var(--font-hand);
-  font-size: 21px;
-  color: var(--ink-soft);
-  background: none;
-  border: 0;
-  text-decoration: underline;
-  text-underline-offset: 4px;
-  cursor: pointer;
-}
-
-.link-btn[hidden] {
-  display: none;
-}
-
-.link-btn:hover {
-  color: var(--tomato);
-}
-
-.sketchbook-locked {
-  padding: 6px 12px;
-  border: 2px dashed var(--ink-soft);
-  border-radius: 12px;
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
 }
