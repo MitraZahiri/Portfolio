@@ -59,12 +59,12 @@ function seaView(cx, kind) {
       <circle cx="${cx}" cy="370" r="44" fill="#ffc93c" ${ink(3)}/>`;
   }
   if (kind === 'boat') {
-    extra += `<g class="boat" transform="translate(${cx - 40} ${HORIZON_Y})">
+    extra += `<g transform="translate(${cx - 40} ${HORIZON_Y})"><g class="boat">
       <path d="M-34 -4 L34 -4 L22 12 L-22 12 Z" fill="#f2553c" ${ink(2.5)}/>
       <line x1="0" y1="-4" x2="0" y2="-66" stroke="${INK}" stroke-width="3"/>
       <path d="M3 -62 L36 -10 L3 -10 Z" fill="${PAPER}" ${ink(2.5)}/>
       <path d="M-3 -54 L-26 -10 L-3 -10 Z" fill="#ffc93c" ${ink(2.5)}/>
-    </g>`;
+    </g></g>`;
   }
   if (kind === 'island') {
     extra += `<path d="M${cx - 10} ${HORIZON_Y} C${cx + 10} ${HORIZON_Y - 50} ${cx + 70} ${HORIZON_Y - 56} ${cx + 100} ${HORIZON_Y}" fill="#8ccf4d" ${ink(3)}/>
@@ -153,7 +153,7 @@ function roseWindow() {
   const slots = Object.entries(GLASS_SLOTS)
     .map(
       ([kind, p]) =>
-        `<g class="glass-slot" id="slot-${kind}" data-kind="${kind}" transform="translate(${p.x} ${p.y})">${glassShape(kind, '#fff8e8', 'stroke-dasharray="6 5"')}</g>`
+        `<g class="glass-slot" id="slot-${kind}" data-kind="${kind}" transform="translate(${p.x} ${p.y})"><g class="slot-shape">${glassShape(kind, '#fff8e8', 'stroke-dasharray="6 5"')}</g></g>`
     )
     .join('');
   return `<g id="rose-window">
@@ -271,10 +271,10 @@ function littleMitra() {
     <ellipse cx="470" cy="866" rx="46" ry="10" fill="${INK}" opacity="0.15"/>
     ${person(470, 862, { shirt: '#f4b02a', hair: INK, pants: '#2f5ea8', s: 2.6 })}
     <path d="M492 752 q26 10 18 40" fill="none" stroke="${INK}" stroke-width="10" stroke-linecap="round"/>
-    <g class="mitra-spark" transform="translate(470 712)">
+    <g transform="translate(470 712)"><g class="mitra-spark">
       ${rect(-16, -30, 32, 32, PAPER, 16, 2.5)}
       <text y="-6" text-anchor="middle" font-family="Fredoka, sans-serif" font-weight="700" font-size="22" fill="#f2553c">!</text>
-    </g>
+    </g></g>
   </g>`;
 }
 

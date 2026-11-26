@@ -149,6 +149,8 @@ export function createPickPlace({ svg, items, targets, tolerance = 70, placedSca
     const p = toSvgPoint(svg, e.clientX, e.clientY);
     const s = state.get(item.id);
     gsap.killTweensOf(s);
+    // Raise above the scene *before* capturing: re-parenting later drops the capture
+    if (item.el.nextSibling) item.el.parentNode.appendChild(item.el);
     drag = { item, startX: p.x, startY: p.y, offX: p.x - s.x, offY: p.y - s.y, moved: false, pointerId: e.pointerId };
     item.el.setPointerCapture(e.pointerId);
   }
@@ -160,7 +162,6 @@ export function createPickPlace({ svg, items, targets, tolerance = 70, placedSca
     if (!drag.moved) {
       drag.moved = true;
       drag.item.el.classList.add('is-dragging');
-      drag.item.el.parentNode.appendChild(drag.item.el); // raise above the scene
       select(null);
     }
     const s = state.get(drag.item.id);
