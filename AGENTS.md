@@ -2,14 +2,14 @@
 
 > **Project:** Mitra Zahiri — A City Inside My Head (playable, hand-drawn portfolio)  
 > **Architecture Harness:** ECC (Everything Claude Code) adapted for Gemini Antigravity & Agent OS  
-> **Tech Stack:** Vite, Vanilla ES6+ JavaScript, inline SVG illustration, GSAP, Web Audio API, Modern CSS, Oxlint  
+> **Tech Stack:** Vite, Vanilla ES6+ JavaScript, Three.js (WebGL), GSAP, Web Audio API, Modern CSS, Oxlint  
 > **Version:** 2.0.0  
 
 ---
 
 ## 1. Executive Overview & Mission
 
-This repository contains **A City Inside My Head**, the playable portfolio of **Mitra Zahiri**: a bright, sticker-and-ink city of book-shaped buildings drawn in SVG, where each building is one part of how Mitra thinks. Inside, Leila/Gorogoa-style click-and-drag puzzles reveal her thoughts (see `world/data/mind.js` for all visitor-facing words). The v1 Three.js museum lives in git history; the WebGL rules below apply only if 3D returns.
+This repository contains **A City Inside My Head**, the playable portfolio of **Mitra Zahiri**: a sunny, first-person 3D seaside town (three.js) where every building is a giant book and each book is one part of how Mitra thinks. Inside the Sunlit Hall, Leila/Gorogoa-inspired puzzles reveal her thoughts (all visitor-facing words live in `world/data/mind.js`). Every interaction must stay reachable through the Nearby panel for keyboard and screen-reader users.
 
 All AI agents operating within this repository must adhere to the **ECC Autonomous Protocol**:
 1. **Plan Before Execution**: Analyze impact before touching files.
@@ -112,16 +112,22 @@ portfolio/
 │       ├── accessibility-check-loop/
 │       └── vanilla-js-component-generation/
 ├── index.html                 # Main entry HTML document (Semantic structure & HUD)
-├── main.js                    # Router, progress store, sketchbook & sound wiring
-├── world/                     # "A City Inside My Head"
+├── main.js                    # Wires the 3D world, player, interactions and hall game
+├── world/                     # DOM-side shared modules
 │   ├── data/mind.js           # ✎ Every visitor-facing word (edit here only)
 │   ├── progress.js            # DOM-free SSOT of solved puzzles (localStorage)
-│   ├── router.js              # Hash router; views return unmount functions
-│   ├── draw.js                # Hand-drawn SVG primitives
-│   ├── ui.js · thoughts.js    # Toast/announcer/activation · thought cards & sketchbook
-│   ├── audio.js               # Generative sea + chimes (Web Audio)
-│   ├── city/                  # City map art + view
-│   └── hall/                  # Sunlit Hall art + view, pick-and-place engine, puzzles/
+│   ├── thoughts.js · ui.js    # Thought cards & sketchbook · toast/announcer/motion
+│   └── audio.js               # Generative sea + chimes (Web Audio)
+├── world3d/                   # The walkable first-person town (three.js)
+│   ├── engine.js              # Renderer, camera, loop, full GPU disposal
+│   ├── environment.js         # Sky, sun & shadows, sea
+│   ├── layout.js              # Town plan, footprints, colliders
+│   ├── town.js · books.js     # Streets & coast · book-buildings
+│   ├── life.js                # Trees, lamps, bunting, people, gulls, boats
+│   ├── player.js              # First-person walking (scroll/WASD/drag/touch)
+│   ├── interact.js            # Point / E / Nearby-list interaction system
+│   ├── hall.js · hallGame.js  # The Sunlit Hall · little Mitra, hands, thoughts
+│   └── puzzles/               # horizon · glass · frame · grid
 ├── style.css                  # Master CSS stylesheet & design tokens (sticker/ink palette)
 ├── vite.config.js             # Vite bundler configuration
 └── package.json               # Dependencies & build scripts
