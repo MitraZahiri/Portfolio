@@ -878,3 +878,39 @@ body[data-view='building'] .brand-tag {
 .sketchbook-locked {
   margin-top: 4px;
 }
+
+/* =========================================================
+   PICK & PLACE STATES
+========================================================= */
+.draggable {
+  cursor: grab;
+  touch-action: none;
+  outline: none;
+}
+
+.draggable.is-dragging {
+  cursor: grabbing;
+  filter: drop-shadow(0 10px 6px rgba(31, 26, 46, 0.35));
+}
+
+.draggable.is-selected {
+  filter: drop-shadow(0 0 0 #fff) drop-shadow(0 0 8px var(--sun)) drop-shadow(0 0 2px var(--ink));
+}
+
+.draggable.is-placed {
+  cursor: default;
+}
+
+.is-target {
+  cursor: pointer;
+  outline: none;
+  animation: targetPulse 1.2s ease-in-out infinite;
+}
+
+.is-hover {
+  filter: drop-shadow(0 0 10px var(--sun));
+}
+
+@keyframes targetPulse {
+  50% { opacity: 0.55; }
+}
