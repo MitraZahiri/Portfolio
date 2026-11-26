@@ -752,7 +752,7 @@ button {
 }
 
 @keyframes bob {
-  50% { transform: translate(var(--bob-x, 0), 3px); }
+  50% { transform: translate3d(0, 3px, 0); }
 }
 
 .hall-prop {
@@ -773,7 +773,7 @@ button {
 }
 
 @keyframes hop {
-  50% { transform: translate(470px, 704px); }
+  50% { transform: translate3d(0, -8px, 0); }
 }
 
 @media (max-width: 720px) {
@@ -945,4 +945,24 @@ body[data-view='building'] .brand-tag {
   0% { opacity: 0; }
   15% { opacity: 1; }
   100% { opacity: 0; }
+}
+
+/* Glass puzzle */
+#light-beams {
+  transition: opacity 1.4s ease;
+  pointer-events: none;
+}
+
+#light-beams.is-lit {
+  opacity: 1;
+}
+
+/* Animate inner groups only: CSS transforms would override SVG transform attributes */
+.glass-slot.is-wrong .slot-shape {
+  animation: slotShake 0.4s ease;
+}
+
+@keyframes slotShake {
+  25% { transform: translate3d(-5px, 0, 0); }
+  75% { transform: translate3d(5px, 0, 0); }
 }
