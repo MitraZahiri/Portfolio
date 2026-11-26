@@ -14,6 +14,7 @@ import { createRouter } from './world/router.js';
 import { createProgress } from './world/progress.js';
 import { HALL_PUZZLES } from './world/data/mind.js';
 import { mountCity } from './world/city/cityView.js';
+import { mountHall } from './world/hall/hallView.js';
 
 const outlet = document.getElementById('view');
 const backBtn = document.getElementById('back-btn');
@@ -27,9 +28,11 @@ const ctx = {
 const router = createRouter(
   {
     city: (view) => mountCity(view, ctx),
+    building: (view, id) => mountHall(view, ctx, id),
   },
   outlet,
   (name) => {
+    document.body.dataset.view = name;
     if (backBtn) backBtn.hidden = name === 'city';
   }
 );

@@ -601,3 +601,215 @@ button {
     max-width: none;
   }
 }
+
+/* =========================================================
+   THE SUNLIT HALL
+========================================================= */
+.hall-view {
+  position: absolute;
+  inset: 0;
+  background: var(--cream);
+}
+
+.hall-scroller {
+  position: absolute;
+  inset: var(--topbar-h) 0 0 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+
+.hall-svg {
+  display: block;
+  height: 100%;
+  width: auto;
+  min-width: 100%;
+  aspect-ratio: 16 / 9;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.hall-view .topbar,
+.hall-hud {
+  pointer-events: none;
+}
+
+.hall-hud {
+  position: absolute;
+  top: calc(var(--topbar-h) + 10px);
+  left: 0;
+  right: 0;
+  z-index: 10;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 0 max(16px, env(safe-area-inset-left));
+}
+
+.hall-chip {
+  display: flex;
+  flex-direction: column;
+  padding: 8px 16px;
+  background: var(--paper);
+  border: var(--line) solid var(--ink);
+  border-radius: var(--radius);
+  box-shadow: var(--sticker-shadow);
+  transform: rotate(-1.5deg);
+}
+
+.hall-chip h1 {
+  font-family: var(--font-display);
+  font-size: 20px;
+}
+
+.hall-chip span {
+  font-family: var(--font-hand);
+  font-size: 20px;
+  color: var(--tomato);
+}
+
+.thought-dots {
+  display: flex;
+  gap: 8px;
+  list-style: none;
+}
+
+.thought-dots li {
+  width: 28px;
+  height: 28px;
+  overflow: hidden;
+  font-size: 0;
+  background: var(--paper);
+  border: var(--line) dashed var(--ink);
+  border-radius: 50%;
+}
+
+.thought-dots li.is-found {
+  background: var(--sun);
+  border-style: solid;
+  box-shadow: 0 3px 0 var(--ink);
+}
+
+.hall-dialogue {
+  position: absolute;
+  right: max(16px, env(safe-area-inset-right));
+  bottom: max(16px, env(safe-area-inset-bottom));
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  max-width: min(560px, calc(100vw - 32px));
+  padding: 10px 12px 10px 10px;
+  background: var(--paper);
+  border: var(--line) solid var(--ink);
+  border-radius: 18px;
+  box-shadow: var(--sticker-shadow);
+}
+
+.dialogue-face {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  font-family: var(--font-display);
+  font-weight: 700;
+  background: var(--mustard);
+  border: var(--line) solid var(--ink);
+  border-radius: 50%;
+}
+
+.dialogue-text {
+  font-family: var(--font-hand);
+  font-size: 22px;
+  line-height: 1.15;
+}
+
+.dialogue-hint {
+  flex: none;
+}
+
+/* Scene life */
+.curtain {
+  transform-box: fill-box;
+  transform-origin: 50% 0%;
+  animation: sway 6s ease-in-out infinite alternate;
+}
+
+.curtain-r {
+  animation-delay: -3s;
+}
+
+@keyframes sway {
+  from { transform: skewX(-2deg); }
+  to { transform: skewX(2.5deg); }
+}
+
+.boat {
+  animation: bob 3.2s ease-in-out infinite;
+}
+
+@keyframes bob {
+  50% { transform: translate(var(--bob-x, 0), 3px); }
+}
+
+.hall-prop {
+  cursor: pointer;
+  outline: none;
+}
+
+.hall-prop:focus-visible,
+.draggable:focus-visible,
+.drop-target.is-target:focus-visible,
+.glass-slot.is-target:focus-visible,
+.grid-mark:focus-visible {
+  filter: drop-shadow(0 0 0 #fff) drop-shadow(0 0 6px #ffffff) drop-shadow(0 0 2px var(--ink));
+}
+
+.mitra-spark {
+  animation: hop 1.6s ease-in-out infinite;
+}
+
+@keyframes hop {
+  50% { transform: translate(470px, 704px); }
+}
+
+@media (max-width: 720px) {
+  .dialogue-text {
+    font-size: 19px;
+  }
+  .hall-chip h1 {
+    font-size: 16px;
+  }
+  .hall-chip span {
+    font-size: 17px;
+  }
+  .thought-dots li {
+    width: 22px;
+    height: 22px;
+  }
+}
+
+/* Grid overlay is revealed by the designer's ruler */
+#grid-overlay {
+  display: none;
+}
+
+.hall-svg.is-grid-on #grid-overlay {
+  display: inline;
+}
+
+/* Ink brand on the bright hall walls */
+body[data-view='building'] .brand {
+  color: var(--ink);
+}
+
+body[data-view='building'] .brand-name {
+  text-shadow: none;
+}
+
+body[data-view='building'] .brand-tag {
+  color: var(--tomato);
+}
