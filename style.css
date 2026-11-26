@@ -914,3 +914,35 @@ body[data-view='building'] .brand-tag {
 @keyframes targetPulse {
   50% { opacity: 0.55; }
 }
+
+/* Horizon puzzle */
+.horizon-view {
+  cursor: ns-resize;
+  touch-action: none;
+  outline: none;
+}
+
+.horizon-view.is-dragging {
+  cursor: grabbing;
+}
+
+.horizon-view.is-aligned {
+  cursor: default;
+}
+
+.horizon-view:focus-visible {
+  filter: drop-shadow(0 0 6px var(--tomato));
+}
+
+.horizon-guide {
+  stroke: var(--tomato);
+  stroke-width: 3;
+  stroke-dasharray: 14 10;
+  animation: guideFlash 1.8s ease-out forwards;
+}
+
+@keyframes guideFlash {
+  0% { opacity: 0; }
+  15% { opacity: 1; }
+  100% { opacity: 0; }
+}

@@ -13,11 +13,14 @@ import { BUILDINGS, HALL_PUZZLES, HALL_THOUGHTS, HALL_LINES, HALL_MANIFESTO } fr
 import { renderHall } from './hallArt.js';
 import { announce, onActivate, reducedMotion } from '../ui.js';
 import { showThought } from '../thoughts.js';
+import { mountHorizon } from './puzzles/horizon.js';
 
 const BUILDING_ID = 'sunlit-hall';
 
-/** puzzleId → mount({ svg, solved, onSolved }) => cleanup. Filled per puzzle. */
-const PUZZLES = {};
+/** puzzleId → mount({ svg, solved, onSolved }) => cleanup. */
+const PUZZLES = {
+  horizon: mountHorizon,
+};
 
 /**
  * @param {HTMLElement} outlet
