@@ -61,25 +61,25 @@ export const HALL_THOUGHTS = {
     title: 'I see lines everywhere',
     text: 'A horizon that is a few pixels off keeps me awake at night. For me, design starts as a feeling that something is almost right — and the quiet joy of nudging it until it finally is.',
     note: '— that’s why the sea had to line up.',
-    hint: 'The sea in the windows doesn’t line up… try dragging the side views up or down.',
+    hint: 'The sea in the arches doesn’t line up. Walk to a side arch and slide its painted shutter until the horizons meet.',
   },
   glass: {
     title: 'Colour is a temperature',
     text: 'I choose colours the way you choose a seat by the window: by how the light feels on you. A palette isn’t decoration to me — it’s a mood you can hold in your hand.',
     note: '— look at the floor now.',
-    hint: 'The round window above the sea is missing its glass. Some pieces fell on the floor…',
+    hint: 'The round window above the sea is missing its glass. The pieces fell around the room — pick one up and carry it to the window.',
   },
   frame: {
     title: 'Every sketch wants to be real',
     text: 'I draw to think. Half of my ideas begin as one wobbly line on paper, and only make sense once they step out of the frame and into the world.',
     note: '— and now the stairs lead somewhere.',
-    hint: 'That pencil sketch on the wall looks like it belongs somewhere in this room. Match its outline.',
+    hint: 'That pencil sketch on the left wall belongs somewhere else in this room. Take it down and find its outline.',
   },
   grid: {
     title: 'Structure sets me free',
     text: 'People think grids are cages. To me they’re the quiet music under every layout. Once the grid is there, I can be as playful as I want — and nothing falls apart.',
     note: '— designers see the grid even when it’s invisible.',
-    hint: 'Pick up the ruler on the desk. Designers see things others don’t…',
+    hint: 'Pick up the ruler on the desk. Designers see things others don’t — look up, down and around.',
   },
 };
 

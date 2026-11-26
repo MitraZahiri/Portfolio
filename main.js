@@ -16,6 +16,7 @@ import { buildGround } from './world3d/town.js';
 import { buildBooks } from './world3d/books.js';
 import { buildHall } from './world3d/hall.js';
 import { createInteractions } from './world3d/interact.js';
+import { createHallGame } from './world3d/hallGame.js';
 import { createPlayer } from './world3d/player.js';
 import { START, BOUNDS, BOOKS, footprint, hallColliders } from './world3d/layout.js';
 import { createProgress } from './world/progress.js';
@@ -52,9 +53,12 @@ const interactions = createInteractions(engine, player, {
   panel: document.getElementById('actions'),
 });
 
+const hallGame = createHallGame({ engine, player, interactions, hall, progress, puzzles: {} });
+
 engine.onUpdate((dt, t) => {
   player.update(dt);
   environment.update(dt, t, player.position);
+  hallGame.update(dt, t);
   interactions.update(dt);
 });
 
