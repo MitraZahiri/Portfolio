@@ -14,9 +14,9 @@ import * as THREE from 'three';
 import { Sky } from 'three/addons/objects/Sky.js';
 import { waterNormals } from './textures.js';
 
-// The sun hangs over the sea (−Z), a little to the west so street fronts catch it
-export const SUN_DIRECTION = new THREE.Vector3(0.45, 0.52, -0.72).normalize();
-export const SEA_LEVEL = -1.4;
+// The sun hangs east over the coast, slanting into the hall without blinding its sea view
+export const SUN_DIRECTION = new THREE.Vector3(0.78, 0.5, -0.36).normalize();
+export const SEA_LEVEL = -6; // the town sits on a low cliff above the water
 
 export function createEnvironment(engine) {
   const { scene, renderer } = engine;
@@ -25,9 +25,9 @@ export function createEnvironment(engine) {
   const sky = new Sky();
   sky.scale.setScalar(4000);
   const u = sky.material.uniforms;
-  u.turbidity.value = 3.2;
-  u.rayleigh.value = 2.4;
-  u.mieCoefficient.value = 0.004;
+  u.turbidity.value = 2.2;
+  u.rayleigh.value = 3.0;
+  u.mieCoefficient.value = 0.0025;
   u.mieDirectionalG.value = 0.82;
   u.sunPosition.value.copy(SUN_DIRECTION);
   u.cloudCoverage.value = 0.35;
@@ -49,7 +49,7 @@ export function createEnvironment(engine) {
   envSky.material.dispose();
   pmrem.dispose();
 
-  scene.fog = new THREE.Fog(0xcfe6f2, 180, 1100);
+  scene.fog = new THREE.Fog(0xbfdcf0, 320, 2400);
 
   // --- Lights ------------------------------------------------------------------
   const hemi = new THREE.HemisphereLight(0xcfeaff, 0xd8b98a, 0.9);
@@ -74,12 +74,12 @@ export function createEnvironment(engine) {
   const sea = new THREE.Mesh(
     new THREE.PlaneGeometry(3000, 1400),
     new THREE.MeshStandardMaterial({
-      color: 0x1d8ea8,
-      roughness: 0.06,
+      color: 0x0f6a8c,
+      roughness: 0.42,
       metalness: 0.05,
       normalMap: normals,
-      normalScale: new THREE.Vector2(0.45, 0.45),
-      envMapIntensity: 1.2,
+      normalScale: new THREE.Vector2(0.7, 0.7),
+      envMapIntensity: 0.55,
     })
   );
   sea.rotation.x = -Math.PI / 2;
