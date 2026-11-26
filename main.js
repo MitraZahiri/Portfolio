@@ -17,6 +17,7 @@ import { buildBooks } from './world3d/books.js';
 import { buildHall } from './world3d/hall.js';
 import { createInteractions } from './world3d/interact.js';
 import { createHallGame } from './world3d/hallGame.js';
+import { mountHorizon } from './world3d/puzzles/horizon.js';
 import { createPlayer } from './world3d/player.js';
 import { START, BOUNDS, BOOKS, footprint, hallColliders } from './world3d/layout.js';
 import { createProgress } from './world/progress.js';
@@ -43,7 +44,12 @@ const hall = buildHall(engine.scene);
 
 const colliders = [...BOOKS.map(footprint), ...hallColliders(), ...hall.colliders, hall.stairsCollider];
 // Deep links: ?at=hall (in front of the Sunlit Hall) or ?at=inside (in the hall)
-const SPAWNS = { hall: { x: 0, z: -48, yaw: 0 }, inside: { x: 0, z: -60.5, yaw: 0 } };
+const SPAWNS = {
+  hall: { x: 0, z: -48, yaw: 0 },
+  inside: { x: 0, z: -60.5, yaw: 0 },
+  arches: { x: 0, z: -71, yaw: 0 },
+  sketch: { x: -6, z: -66, yaw: Math.PI / 2 },
+};
 const spawn = SPAWNS[new URLSearchParams(window.location.search).get('at')] || START;
 const player = createPlayer(engine, { start: spawn, colliders, bounds: BOUNDS });
 
@@ -53,7 +59,14 @@ const interactions = createInteractions(engine, player, {
   panel: document.getElementById('actions'),
 });
 
-const hallGame = createHallGame({ engine, player, interactions, hall, progress, puzzles: {} });
+const hallGame = createHallGame({
+  engine,
+  player,
+  interactions,
+  hall,
+  progress,
+  puzzles: { horizon: mountHorizon },
+});
 
 engine.onUpdate((dt, t) => {
   player.update(dt);
