@@ -1,15 +1,15 @@
 # AGENTS.md — Autonomous Engineering Constitution
 
-> **Project:** Mitra Zahiri — Digital Museum (3D Virtual Portfolio)  
+> **Project:** Mitra Zahiri — A City Inside My Head (playable, hand-drawn portfolio)  
 > **Architecture Harness:** ECC (Everything Claude Code) adapted for Gemini Antigravity & Agent OS  
-> **Tech Stack:** Vite, Vanilla ES6+ JavaScript / React 19, Three.js (WebGL), GSAP, Modern CSS, Oxlint  
-> **Version:** 1.0.0  
+> **Tech Stack:** Vite, Vanilla ES6+ JavaScript, inline SVG illustration, GSAP, Web Audio API, Modern CSS, Oxlint  
+> **Version:** 2.0.0  
 
 ---
 
 ## 1. Executive Overview & Mission
 
-This repository contains the interactive 3D digital museum and portfolio of **Mitra Zahiri**. It represents a fusion of high-end WebGL spatial architecture, minimalist dark aesthetic (`#06070a`), interactive curatorial dossiers, and real-time audio synthesis.
+This repository contains **A City Inside My Head**, the playable portfolio of **Mitra Zahiri**: a bright, sticker-and-ink city of book-shaped buildings drawn in SVG, where each building is one part of how Mitra thinks. Inside, Leila/Gorogoa-style click-and-drag puzzles reveal her thoughts (see `world/data/mind.js` for all visitor-facing words). The v1 Three.js museum lives in git history; the WebGL rules below apply only if 3D returns.
 
 All AI agents operating within this repository must adhere to the **ECC Autonomous Protocol**:
 1. **Plan Before Execution**: Analyze impact before touching files.
@@ -112,14 +112,17 @@ portfolio/
 │       ├── accessibility-check-loop/
 │       └── vanilla-js-component-generation/
 ├── index.html                 # Main entry HTML document (Semantic structure & HUD)
-├── main.js                    # Core Three.js scene, camera rail, and UI controller
-├── game/                      # Louvre hall architecture + "Curator's Puzzle" game modules
-│   ├── louvreHall.js          # Instanced gallery shell, salon art, busts, ropes, pyramids
-│   ├── puzzleState.js         # DOM-free SSOT for fragments (localStorage persisted)
-│   ├── revealArt.js           # Hidden canvas + jigsaw cutter (edit REVEAL_CONFIG)
-│   ├── puzzleUI.js            # HUD fragment inventory
-│   └── puzzleBoard.js         # Accessible modal assembly board (drag + keyboard)
-├── style.css                  # Master CSS stylesheet & design tokens
+├── main.js                    # Router, progress store, sketchbook & sound wiring
+├── world/                     # "A City Inside My Head"
+│   ├── data/mind.js           # ✎ Every visitor-facing word (edit here only)
+│   ├── progress.js            # DOM-free SSOT of solved puzzles (localStorage)
+│   ├── router.js              # Hash router; views return unmount functions
+│   ├── draw.js                # Hand-drawn SVG primitives
+│   ├── ui.js · thoughts.js    # Toast/announcer/activation · thought cards & sketchbook
+│   ├── audio.js               # Generative sea + chimes (Web Audio)
+│   ├── city/                  # City map art + view
+│   └── hall/                  # Sunlit Hall art + view, pick-and-place engine, puzzles/
+├── style.css                  # Master CSS stylesheet & design tokens (sticker/ink palette)
 ├── vite.config.js             # Vite bundler configuration
 └── package.json               # Dependencies & build scripts
 ```
