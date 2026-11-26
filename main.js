@@ -47,6 +47,10 @@ mountSketchbook({
   buildings: BUILDINGS,
   thoughts: { 'sunlit-hall': HALL_THOUGHTS },
   order: { 'sunlit-hall': HALL_PUZZLES },
+  onReset: () => {
+    router.go('city');
+    announce('Every thought is hidden again. The city is yours to explore from the start.');
+  },
 });
 
 // --- Sea sounds & discovery chimes -------------------------------------------------

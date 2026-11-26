@@ -1077,3 +1077,30 @@ body[data-view='building'] .brand-tag {
     bottom: calc(12px + env(safe-area-inset-bottom));
   }
 }
+
+.link-btn {
+  min-height: var(--tap-min);
+  padding: 0 4px;
+  font-family: var(--font-hand);
+  font-size: 21px;
+  color: var(--ink-soft);
+  background: none;
+  border: 0;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  cursor: pointer;
+}
+
+.link-btn[hidden] {
+  display: none;
+}
+
+.link-btn:hover {
+  color: var(--tomato);
+}
+
+.sketchbook-locked {
+  padding: 6px 12px;
+  border: 2px dashed var(--ink-soft);
+  border-radius: 12px;
+}

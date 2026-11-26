@@ -43,7 +43,8 @@ export function createRouter(routes, outlet, onChange) {
 
   return {
     go(path) {
-      window.location.hash = `#/${path}`;
+      if (window.location.hash === `#/${path}`) render();
+      else window.location.hash = `#/${path}`;
     },
     destroy() {
       window.removeEventListener('hashchange', render);

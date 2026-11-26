@@ -17,6 +17,7 @@ const sketchbookDialog = document.getElementById('sketchbook-dialog');
 const sketchbookBody = document.getElementById('sketchbook-body');
 const sketchbookBtn = document.getElementById('sketchbook-btn');
 const sketchbookCount = document.getElementById('sketchbook-count');
+const sketchbookReset = document.getElementById('sketchbook-reset');
 
 /**
  * Shows one thought card and resolves when the visitor closes it.
@@ -52,7 +53,16 @@ export function showThought({ eyebrow, title, text = '', paragraphs = null, note
 /**
  * @param {{ progress: object, buildings: object[], thoughts: Record<string, Record<string, {title: string, text: string}>>, order: Record<string, string[]> }} options
  */
-export function mountSketchbook({ progress, buildings, thoughts, order }) {
+export function mountSketchbook({ progress, buildings, thoughts, order, onReset }) {
+  let armed = false;
+  let armTimer = null;
+
+  function disarm() {
+    armed = false;
+    clearTimeout(armTimer);
+    if (sketchbookReset) sketchbookReset.textContent = 'Hide my thoughts again & start over';
+  }
+
   function renderCount() {
     if (sketchbookCount) sketchbookCount.textContent = String(progress.totalSolved());
   }
@@ -101,8 +111,25 @@ export function mountSketchbook({ progress, buildings, thoughts, order }) {
   }
 
   function open() {
+    disarm();
     renderBody();
+    if (sketchbookReset) sketchbookReset.hidden = progress.totalSolved() === 0;
     sketchbookDialog.showModal();
+  }
+
+  if (sketchbookReset) {
+    sketchbookReset.addEventListener('click', () => {
+      if (!armed) {
+        armed = true;
+        sketchbookReset.textContent = 'Sure? Click again to hide every thought';
+        armTimer = setTimeout(disarm, 4000);
+        return;
+      }
+      disarm();
+      Object.keys(order).forEach((id) => progress.reset(id));
+      sketchbookDialog.close();
+      if (onReset) onReset();
+    });
   }
 
   if (sketchbookBtn) sketchbookBtn.addEventListener('click', open);
