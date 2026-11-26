@@ -15,6 +15,7 @@ import { createEnvironment } from './world3d/environment.js';
 import { buildGround } from './world3d/town.js';
 import { buildBooks } from './world3d/books.js';
 import { buildHall } from './world3d/hall.js';
+import { buildLife } from './world3d/life.js';
 import { createInteractions } from './world3d/interact.js';
 import { createHallGame } from './world3d/hallGame.js';
 import { mountHorizon } from './world3d/puzzles/horizon.js';
@@ -44,8 +45,9 @@ await Promise.all(
 );
 const books = buildBooks(engine.scene, BOOKS, BUILDINGS);
 const hall = buildHall(engine.scene);
+const life = buildLife(engine.scene);
 
-const colliders = [...BOOKS.map(footprint), ...hallColliders(), ...hall.colliders, hall.stairsCollider];
+const colliders = [...BOOKS.map(footprint), ...hallColliders(), ...hall.colliders, hall.stairsCollider, ...life.colliders];
 // Deep links: ?at=hall (in front of the Sunlit Hall) or ?at=inside (in the hall)
 const SPAWNS = {
   hall: { x: 0, z: -48, yaw: 0 },
@@ -77,6 +79,7 @@ if (window.__mz) window.__mz.hands = hallGame.hands;
 engine.onUpdate((dt, t) => {
   player.update(dt);
   environment.update(dt, t, player.position);
+  life.update(dt, t);
   hallGame.update(dt, t);
   interactions.update(dt);
 });
