@@ -14,6 +14,7 @@ import { createEngine } from './world3d/engine.js';
 import { createEnvironment } from './world3d/environment.js';
 import { buildGround } from './world3d/town.js';
 import { buildBooks } from './world3d/books.js';
+import { buildHall } from './world3d/hall.js';
 import { createPlayer } from './world3d/player.js';
 import { START, BOUNDS, BOOKS, footprint, hallColliders } from './world3d/layout.js';
 import { createProgress } from './world/progress.js';
@@ -36,9 +37,13 @@ await Promise.all(
   ['700 64px Fredoka', '700 48px Caveat'].map((f) => document.fonts.load(f).catch(() => null))
 );
 buildBooks(engine.scene, BOOKS, BUILDINGS);
+const hall = buildHall(engine.scene);
 
-const colliders = [...BOOKS.map(footprint), ...hallColliders()];
-const player = createPlayer(engine, { start: START, colliders, bounds: BOUNDS });
+const colliders = [...BOOKS.map(footprint), ...hallColliders(), ...hall.colliders, hall.stairsCollider];
+// Deep links: ?at=hall (in front of the Sunlit Hall) or ?at=inside (in the hall)
+const SPAWNS = { hall: { x: 0, z: -48, yaw: 0 }, inside: { x: 0, z: -60.5, yaw: 0 } };
+const spawn = SPAWNS[new URLSearchParams(window.location.search).get('at')] || START;
+const player = createPlayer(engine, { start: spawn, colliders, bounds: BOUNDS });
 
 engine.onUpdate((dt, t) => {
   player.update(dt);
