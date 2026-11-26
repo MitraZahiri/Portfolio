@@ -19,7 +19,10 @@ const outlet = document.getElementById('view');
 const backBtn = document.getElementById('back-btn');
 
 const progress = createProgress({ 'sunlit-hall': HALL_PUZZLES });
-const ctx = { progress };
+const ctx = {
+  progress,
+  go: (path) => router.go(path),
+};
 
 const router = createRouter(
   {

@@ -467,3 +467,137 @@ button {
   height: 100%;
   overflow: visible;
 }
+
+/* City interactions */
+.building {
+  cursor: pointer;
+  outline: none;
+}
+
+.building-body {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1), filter 0.2s ease;
+}
+
+.building:hover .building-body,
+.building:focus-visible .building-body {
+  transform: translate3d(0, -10px, 0);
+}
+
+.building:focus-visible .building-body {
+  filter: drop-shadow(0 0 0 #fff) drop-shadow(0 0 8px #ffffff) drop-shadow(0 0 3px var(--ink));
+}
+
+.building.is-locked:hover .building-body {
+  transform: translate3d(0, -4px, 0);
+}
+
+.building.is-wobbling .building-body {
+  animation: wobble 0.5s ease;
+}
+
+@keyframes wobble {
+  0%, 100% { transform: rotate(0); }
+  25% { transform: rotate(-2.5deg); }
+  60% { transform: rotate(2deg); }
+}
+
+.hall-door-leaves path:first-child,
+.hall-door-leaves path:nth-child(2) {
+  transform-box: fill-box;
+  transition: transform 0.6s cubic-bezier(0.65, 0, 0.35, 1);
+}
+
+.hall-door-leaves path:first-child {
+  transform-origin: 0% 50%;
+}
+
+.hall-door-leaves path:nth-child(2) {
+  transform-origin: 100% 50%;
+}
+
+.building.is-entering .hall-door-leaves path:first-child,
+.building.is-entering .hall-door-leaves path:nth-child(2) {
+  transform: scaleX(0.15);
+}
+
+.building.is-entering .hall-door-leaves rect {
+  opacity: 0;
+}
+
+.city-sun {
+  transform-box: fill-box;
+  transform-origin: 50% 50%;
+  animation: spin 40s linear infinite;
+}
+
+.cloud-a { animation: drift 18s ease-in-out infinite alternate; }
+.cloud-b { animation: drift 24s ease-in-out infinite alternate-reverse; }
+
+@keyframes spin { to { transform: rotate(360deg); } }
+@keyframes drift { to { transform: translate3d(40px, 0, 0); } }
+
+.building-card {
+  position: absolute;
+  left: max(8px, 2vw);
+  bottom: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-width: 300px;
+  padding: 14px 18px;
+  background: var(--paper);
+  border: var(--line) solid var(--ink);
+  border-radius: var(--radius);
+  box-shadow: var(--sticker-shadow);
+  transform: rotate(-1.5deg);
+  pointer-events: none;
+}
+
+.building-card[hidden] {
+  display: none;
+}
+
+.building-card-part {
+  font-family: var(--font-hand);
+  font-size: 22px;
+  color: var(--tomato);
+}
+
+.building-card-name {
+  font-family: var(--font-display);
+  font-size: 22px;
+}
+
+.building-card-blurb {
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.building-card-cta {
+  align-self: flex-start;
+  margin-top: 4px;
+  padding: 3px 10px;
+  font-family: var(--font-display);
+  font-size: 14px;
+  font-weight: 600;
+  background: var(--sun);
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+}
+
+.building-card.is-locked .building-card-cta {
+  background: var(--cream);
+}
+
+@media (max-width: 720px) {
+  .city-intro p {
+    font-size: 14px;
+  }
+  .building-card {
+    left: 8px;
+    right: 8px;
+    max-width: none;
+  }
+}
