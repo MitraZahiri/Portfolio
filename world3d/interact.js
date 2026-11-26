@@ -26,6 +26,7 @@ const FRONT_CONE = Math.cos(THREE.MathUtils.degToRad(38));
  * @property {() => string} [detail]  extra line in the Nearby panel
  * @property {() => void} use
  * @property {number} [reach]  metres (default 4)
+ * @property {boolean} [listOnly]  only offered in the Nearby panel, never by E/pointing
  */
 
 export function createInteractions(engine, player, { prompt, list, panel }) {
@@ -39,7 +40,7 @@ export function createInteractions(engine, player, { prompt, list, panel }) {
   let hovered = null;
   let focus = null;
   let heldLabel = null;
-  let lastPrompt = '';
+  let lastPrompt = null;
   let lastListKey = '';
   let listTimer = 0;
   const cleanups = [];
@@ -63,7 +64,8 @@ export function createInteractions(engine, player, { prompt, list, panel }) {
     if (!it || !usable(it)) return;
     it.use();
     lastListKey = ''; // labels may have changed
-    lastPrompt = '';
+    lastPrompt = null; // force the prompt to re-render, even to empty
+    renderList();
   }
 
   // --- Pointing ------------------------------------------------------------------------
@@ -98,7 +100,7 @@ export function createInteractions(engine, player, { prompt, list, panel }) {
     if (!target) {
       // Nothing straight ahead: fall back to the nearest usable thing within reach
       target = [...items.values()]
-        .filter((it) => usable(it) && distTo(it) <= reach(it))
+        .filter((it) => !it.listOnly && usable(it) && distTo(it) <= reach(it))
         .sort((a, b) => distTo(a) - distTo(b))[0];
     }
     activate(target);
@@ -111,8 +113,12 @@ export function createInteractions(engine, player, { prompt, list, panel }) {
     targets.length = 0;
     items.forEach((it) => it.objects.forEach((o) => o.visible && targets.push(o)));
     raycaster.setFromCamera(pointer, camera);
-    const hit = raycaster.intersectObjects(targets, true).find((h) => h.object.visible);
-    hovered = hit ? items.get(hit.object.userData.interactId) || null : null;
+    // Skip things that can't be used right now (e.g. the item in your hand)
+    const hit = raycaster.intersectObjects(targets, true).find((h) => {
+      const it = h.object.visible && items.get(h.object.userData.interactId);
+      return it && usable(it);
+    });
+    hovered = hit ? items.get(hit.object.userData.interactId) : null;
   }
 
   // --- "In front of you" focus -------------------------------------------------------
@@ -124,7 +130,7 @@ export function createInteractions(engine, player, { prompt, list, panel }) {
     let best = null;
     let bestScore = Infinity;
     items.forEach((it) => {
-      if (!usable(it)) return;
+      if (it.listOnly || !usable(it)) return;
       const p = posOf(it);
       const dx = p.x - player.position.x;
       const dz = p.z - player.position.z;
@@ -144,7 +150,7 @@ export function createInteractions(engine, player, { prompt, list, panel }) {
   // --- Nearby panel ----------------------------------------------------------------------
   function renderList() {
     const near = [...items.values()]
-      .filter((it) => usable(it) && distTo(it) <= Math.max(reach(it), 6))
+      .filter((it) => usable(it) && distTo(it) <= Math.max(reach(it), 8))
       .sort((a, b) => distTo(a) - distTo(b))
       .slice(0, 6);
     const key = near.map((it) => `${it.id}:${it.label()}`).join('|') + `#${heldLabel || ''}`;
@@ -196,7 +202,7 @@ export function createInteractions(engine, player, { prompt, list, panel }) {
   function update(dt) {
     if (pointerFresh) pick();
     focus = findFocus();
-    const target = hovered || focus;
+    const target = hovered && usable(hovered) ? hovered : focus;
     let text = '';
     let far = false;
     if (target) {
@@ -230,7 +236,7 @@ export function createInteractions(engine, player, { prompt, list, panel }) {
     },
     refresh() {
       lastListKey = '';
-      lastPrompt = '';
+      lastPrompt = null;
     },
     dispose: () => cleanups.forEach((fn) => fn()),
   };

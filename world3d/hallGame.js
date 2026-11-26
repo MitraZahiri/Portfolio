@@ -104,6 +104,7 @@ export function createHallGame({ engine, player, interactions, hall, progress, p
   interactions.register({
     id: 'put-back',
     objects: [],
+    listOnly: true,
     at: () => player.position,
     reach: 1,
     label: () => (hands.item ? `Put ${hands.item.name} back` : null),
