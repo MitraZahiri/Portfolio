@@ -966,3 +966,31 @@ body[data-view='building'] .brand-tag {
   25% { transform: translate3d(-5px, 0, 0); }
   75% { transform: translate3d(5px, 0, 0); }
 }
+
+/* Grid puzzle */
+.grid-lines {
+  pointer-events: none;
+}
+
+.grid-mark {
+  cursor: pointer;
+  outline: none;
+}
+
+.grid-mark .mark-pop,
+.grid-mark > * {
+  transition: fill 0.3s ease;
+}
+
+.grid-mark.is-found {
+  cursor: default;
+}
+
+.grid-mark.is-found circle {
+  fill: var(--sun);
+  stroke: var(--ink);
+}
+
+.hall-svg.is-grid-on #ruler rect {
+  fill: var(--sea);
+}

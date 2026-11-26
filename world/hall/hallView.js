@@ -16,6 +16,7 @@ import { showThought } from '../thoughts.js';
 import { mountHorizon } from './puzzles/horizon.js';
 import { mountGlass } from './puzzles/glass.js';
 import { mountFrame } from './puzzles/frame.js';
+import { mountGrid } from './puzzles/grid.js';
 
 const BUILDING_ID = 'sunlit-hall';
 
@@ -24,6 +25,7 @@ const PUZZLES = {
   horizon: mountHorizon,
   glass: mountGlass,
   frame: mountFrame,
+  grid: mountGrid,
 };
 
 /**
