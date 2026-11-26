@@ -49,7 +49,7 @@ function speckle(ctx, w, h, rand, alpha = 0.06, count = 9000) {
 export function cobblestone() {
   const [c, ctx] = canvas(512);
   const rand = seeded(11);
-  ctx.fillStyle = '#8e8273';
+  ctx.fillStyle = '#6f6457';
   ctx.fillRect(0, 0, 512, 512);
   const rows = 10;
   for (let r = 0; r < rows; r++) {
@@ -57,8 +57,8 @@ export function cobblestone() {
     let x = (r % 2) * -26;
     while (x < 512) {
       const w = 40 + rand() * 26;
-      const tone = 150 + rand() * 50;
-      ctx.fillStyle = `rgb(${tone + 12},${tone + 4},${tone - 10})`;
+      const tone = 112 + rand() * 46;
+      ctx.fillStyle = `rgb(${tone + 22},${tone + 10},${tone - 6})`;
       ctx.beginPath();
       ctx.roundRect(x + 3, y + 3, w - 6, 512 / rows - 6, 10);
       ctx.fill();

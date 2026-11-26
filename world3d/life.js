@@ -206,8 +206,10 @@ export function buildLife(scene) {
     { path: [[-7.3, 24], [-7.3, -46]], shirt: '#2ec4b6', speed: 1.2 },
     { path: [[7.3, -46], [7.3, 24]], shirt: '#f2553c', speed: 1.0, ponytail: true },
     { path: [[-3.5, 34], [-3.5, -44]], shirt: '#7b6cf6', speed: 1.35 },
-    { path: [[-50, -70], [50, -70]], shirt: '#f59ac0', speed: 0.9, ponytail: true },
-    { path: [[44, -66], [-44, -66]], shirt: '#ffc93c', speed: 1.1 },
+    // Promenade walkers stay either side of the Sunlit Hall
+    { path: [[-50, -70], [-12, -70]], shirt: '#f59ac0', speed: 0.9, ponytail: true },
+    { path: [[46, -66], [12, -66]], shirt: '#ffc93c', speed: 1.1 },
+    { path: [[-14, -54], [14, -54]], shirt: '#4f8be6', speed: 0.8 },
     { path: [[-20, 52], [20, 36]], shirt: '#8ccf4d', speed: 1.0 },
   ].map((w, i) => {
     const person = makePerson({ shirt: w.shirt, pants: i % 2 ? '#4a4360' : '#2f5ea8', ponytail: w.ponytail, hair: i % 3 ? '#3a2a20' : '#1f1a2e' });

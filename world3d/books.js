@@ -186,6 +186,10 @@ function buildBook(b, info) {
     });
   }
 
+  // Stone plinth grounding the cover on the pavement
+  const plinth = add(new THREE.Mesh(new THREE.BoxGeometry(W + 0.5, 0.7, 0.16), new THREE.MeshStandardMaterial({ color: 0x8a7f6e, roughness: 0.9 })));
+  plinth.position.set(0, 0.35, 0.06);
+
   // Ground floor: door, step, awning, painted sign
   if (!shared.doorWood) shared.doorWood = new THREE.MeshStandardMaterial({ map: wood('#8a5a34'), roughness: 0.7 });
   const doorFrame = add(new THREE.Mesh(new THREE.BoxGeometry(2.3, 3.3, 0.22), shared.frame));

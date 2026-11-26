@@ -301,6 +301,24 @@ export function makePerson({ shirt = '#f4b02a', pants = '#2f5ea8', hair = '#2a20
   const head = new THREE.Mesh(new THREE.SphereGeometry(0.17, 20, 16), m(skin, 0.6));
   head.position.y = 1.58;
   g.add(head);
+  // A friendly face: two eyes and a smile, looking along +Z
+  const eyeMat = m('#1f1a2e', 0.4);
+  [-0.06, 0.06].forEach((x) => {
+    const eye = new THREE.Mesh(new THREE.SphereGeometry(0.022, 8, 6), eyeMat);
+    eye.position.set(x, 1.6, 0.155);
+    g.add(eye);
+  });
+  const smile = new THREE.Mesh(new THREE.TorusGeometry(0.05, 0.011, 6, 16, Math.PI), eyeMat);
+  smile.position.set(0, 1.535, 0.158);
+  smile.rotation.z = Math.PI;
+  g.add(smile);
+  const blush = m('#f59ac0', 0.7);
+  [-0.1, 0.1].forEach((x) => {
+    const cheek = new THREE.Mesh(new THREE.CircleGeometry(0.025, 12), blush);
+    cheek.position.set(x, 1.55, 0.155);
+    cheek.rotation.y = x * 2;
+    g.add(cheek);
+  });
   const hairCap = new THREE.Mesh(new THREE.SphereGeometry(0.18, 20, 16, 0, Math.PI * 2, 0, Math.PI * 0.55), m(hair, 0.5));
   hairCap.position.set(0, 1.6, -0.01);
   hairCap.rotation.x = -0.25;
@@ -359,7 +377,7 @@ export function buildHall(scene) {
 
   const yellow = new THREE.MeshStandardMaterial({ map: bookCloth('#ffc93c'), roughness: 0.85 });
   const spineYellow = new THREE.MeshStandardMaterial({ map: bookCloth('#e0a521'), roughness: 0.85 });
-  const cream = new THREE.MeshStandardMaterial({ map: plaster('#fff3dc', 9), roughness: 0.92 });
+  const cream = new THREE.MeshStandardMaterial({ map: plaster('#f6e2c2', 9), roughness: 0.92 });
   const pagesTop = pageEdges();
   pagesTop.repeat.set(1, D * 1.5);
   const pagesMat = new THREE.MeshStandardMaterial({ map: pagesTop, roughness: 0.95 });
@@ -409,6 +427,17 @@ export function buildHall(scene) {
     const beam = add(new THREE.Mesh(new THREE.BoxGeometry(W - wall * 2, 0.35, 0.3), beamMat));
     beam.position.set(0, height - 0.55, z);
   }
+
+  // Terracotta wainscot band around the inside walls
+  const wainscot = new THREE.MeshStandardMaterial({ color: 0xd9825b, roughness: 0.8 });
+  const band = (w, d, x, z) => {
+    const b = add(new THREE.Mesh(new THREE.BoxGeometry(w, 1.1, d), wainscot));
+    b.position.set(x, 0.55, z);
+  };
+  band(0.06, D - wall * 2, minX + wall + 0.03, (minZ + maxZ) / 2);
+  band(0.06, D - wall * 2, maxX - wall - 0.03, (minZ + maxZ) / 2);
+  band((W - wall * 2) / 2 - door.halfWidth, 0.06, (minX + wall - door.halfWidth) / 2, maxZ - wall - 0.03);
+  band((W - wall * 2) / 2 - door.halfWidth, 0.06, (maxX - wall + door.halfWidth) / 2, maxZ - wall - 0.03);
 
   // Floor
   const floorTex = terracottaTiles();
