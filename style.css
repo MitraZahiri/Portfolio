@@ -1,563 +1,82 @@
-:root {
-  --bg-void: #06070a;
-  --bg-card: rgba(12, 15, 24, 0.84);
-  --bg-card-border: rgba(212, 175, 55, 0.28);
-  --gold-primary: #d4af37;
-  --gold-bright: #fbbf24;
-  --gold-glow: rgba(212, 175, 55, 0.35);
-  --text-primary: #f8fafc;
-  --text-muted: #94a3b8;
-  --text-dim: #64748b;
-  --border-subtle: rgba(255, 255, 255, 0.08);
-  --velvet-red: #6e0f1c;
-  --gold-soft: rgba(212, 175, 55, 0.12);
-  --hud-gap: 36px;
-  --tap-min: 44px;
+/* ==============================================================================
+   MITRA ZAHIRI — A CITY INSIDE MY HEAD · STYLESHEET
+   Bright, hand-drawn sticker aesthetic on a blueprint grid.
+   Copyright © 2026 Mitra Zahiri. All Rights Reserved.
+============================================================================== */
 
-  --font-serif: 'Cinzel', Georgia, serif;
-  --font-mono: 'Space Grotesk', monospace;
-  --font-sans: 'Inter', system-ui, sans-serif;
+:root {
+  /* Ink & paper */
+  --ink: #1f1a2e;
+  --ink-soft: #4a4360;
+  --paper: #fff8e8;
+  --cream: #fff1d6;
+  --white: #ffffff;
+
+  /* Blueprint table */
+  --blueprint: #2f5ea8;
+  --blueprint-deep: #244a87;
+  --blueprint-line: rgba(255, 255, 255, 0.13);
+
+  /* Crayon palette */
+  --sun: #ffc93c;
+  --mustard: #f4b02a;
+  --tomato: #f2553c;
+  --pink: #f59ac0;
+  --leaf: #8ccf4d;
+  --grass: #4fae5b;
+  --sea: #2ec4b6;
+  --sea-deep: #1a8fa0;
+  --sky: #bfe9ff;
+  --violet: #7b6cf6;
+
+  /* Type */
+  --font-display: 'Fredoka', 'Trebuchet MS', system-ui, sans-serif;
+  --font-hand: 'Caveat', 'Comic Sans MS', cursive;
+  --font-body: 'Inter', system-ui, sans-serif;
+
+  /* Shape */
+  --line: 2.5px;
+  --radius: 14px;
+  --sticker-shadow: 0 4px 0 var(--ink);
+  --tap-min: 44px;
+  --topbar-h: 68px;
 }
 
-* {
+*,
+*::before,
+*::after {
   box-sizing: border-box;
   margin: 0;
   padding: 0;
-  user-select: none;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
 }
 
 html,
 body {
-  width: 100%;
   height: 100%;
+}
+
+body {
   overflow: hidden;
-  background-color: var(--bg-void);
-  color: var(--text-primary);
-  font-family: var(--font-sans);
-  cursor: grab;
+  font-family: var(--font-body);
+  color: var(--ink);
+  background-color: var(--blueprint);
+  background-image:
+    linear-gradient(var(--blueprint-line) 1px, transparent 1px),
+    linear-gradient(90deg, var(--blueprint-line) 1px, transparent 1px);
+  background-size: 48px 48px;
+  -webkit-font-smoothing: antialiased;
 }
 
-body.is-dragging {
-  cursor: grabbing !important;
+button {
+  font: inherit;
+  color: inherit;
 }
 
-/* 3D WebGL Canvas Wrapper */
-#webgl-container {
-  position: fixed;
-  inset: 0;
-  width: 100vw;
-  height: 100vh;
-  z-index: 1;
-  cursor: inherit;
+:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 3px;
 }
 
-/* =========================================================
-   CUSTOM LUXURY CURSOR
-========================================================= */
-#cursor-dot {
-  position: fixed;
-  top: 0;
-  left: 0;
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background-color: var(--gold-bright);
-  box-shadow: 0 0 10px var(--gold-bright);
-  pointer-events: none;
-  z-index: 9999;
-  transform: translate(-50%, -50%);
-  transition: transform 0.05s ease-out;
-}
-
-#cursor-ring {
-  position: fixed;
-  top: 0;
-  left: 0;
-  width: 34px;
-  height: 34px;
-  border-radius: 50%;
-  border: 1px solid rgba(212, 175, 55, 0.4);
-  pointer-events: none;
-  z-index: 9998;
-  transform: translate(-50%, -50%);
-  transition: width 0.25s ease, height 0.25s ease, border-color 0.25s ease;
-}
-
-body.cursor-hover #cursor-ring {
-  width: 52px;
-  height: 52px;
-  border-color: var(--gold-primary);
-  background-color: rgba(212, 175, 55, 0.08);
-}
-
-/* =========================================================
-   TOP HUD NAVIGATION BAR
-========================================================= */
-#hud-header {
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  z-index: 50;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 24px 36px;
-  pointer-events: none;
-}
-
-.hud-brand {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  pointer-events: auto;
-}
-
-.hud-monogram {
-  width: 38px;
-  height: 38px;
-  border-radius: 50%;
-  border: 1px solid var(--bg-card-border);
-  background: rgba(14, 18, 28, 0.7);
-  backdrop-filter: blur(14px);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-family: var(--font-serif);
-  font-weight: 700;
-  font-size: 13px;
-  color: var(--gold-primary);
-  box-shadow: 0 0 20px var(--gold-glow);
-}
-
-.hud-title-group {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.hud-name {
-  font-family: var(--font-serif);
-  font-size: 13px;
-  font-weight: 700;
-  letter-spacing: 0.18em;
-  color: #ffffff;
-}
-
-.hud-tag {
-  font-family: var(--font-mono);
-  font-size: 9px;
-  letter-spacing: 0.25em;
-  color: var(--gold-primary);
-}
-
-/* Center Telemetry Pill */
-.hud-center-telemetry {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 8px 20px;
-  border-radius: 999px;
-  background: var(--bg-card);
-  border: 1px solid var(--border-subtle);
-  backdrop-filter: blur(16px);
-  font-family: var(--font-mono);
-  font-size: 11px;
-  letter-spacing: 0.15em;
-  pointer-events: auto;
-}
-
-.live-beacon {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--gold-primary);
-  box-shadow: 0 0 10px var(--gold-primary);
-  animation: pulseBeacon 2s infinite ease-in-out;
-}
-
-#room-indicator {
-  color: #ffffff;
-  font-weight: 600;
-}
-
-.telemetry-divider {
-  color: var(--border-subtle);
-}
-
-#depth-readout {
-  color: var(--gold-bright);
-}
-
-/* Top Right Actions (Sound & Tour) */
-.hud-actions {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  pointer-events: auto;
-}
-
-.hud-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 8px 16px;
-  border-radius: 6px;
-  background: var(--bg-card);
-  border: 1px solid var(--border-subtle);
-  backdrop-filter: blur(14px);
-  color: var(--text-primary);
-  font-family: var(--font-mono);
-  font-size: 11px;
-  letter-spacing: 0.12em;
-  cursor: pointer;
-  transition: all 0.25s ease;
-}
-
-.hud-btn:hover {
-  background: rgba(255, 255, 255, 0.08);
-  border-color: var(--bg-card-border);
-}
-
-.hud-btn.active {
-  border-color: var(--gold-primary);
-  background: rgba(212, 175, 55, 0.12);
-  color: var(--gold-primary);
-}
-
-.tour-btn.playing {
-  background: var(--gold-primary);
-  color: #06070a;
-  border-color: var(--gold-bright);
-  box-shadow: 0 0 20px var(--gold-glow);
-}
-
-/* Sound Bars */
-.sound-bars {
-  display: flex;
-  align-items: flex-end;
-  gap: 2px;
-  height: 14px;
-}
-
-.sound-bars .bar {
-  width: 2px;
-  height: 4px;
-  background-color: var(--gold-primary);
-  border-radius: 1px;
-  transition: height 0.1s ease;
-}
-
-.hud-btn.active .sound-bars .bar:nth-child(1) { animation: bounceBar 0.8s infinite ease-in-out; }
-.hud-btn.active .sound-bars .bar:nth-child(2) { animation: bounceBar 0.6s 0.2s infinite ease-in-out; }
-.hud-btn.active .sound-bars .bar:nth-child(3) { animation: bounceBar 0.9s 0.4s infinite ease-in-out; }
-.hud-btn.active .sound-bars .bar:nth-child(4) { animation: bounceBar 0.7s 0.1s infinite ease-in-out; }
-
-@keyframes bounceBar {
-  0%, 100% { height: 4px; }
-  50% { height: 14px; }
-}
-
-/* =========================================================
-   RIGHT SIDE PROGRESS RAIL TRACK
-========================================================= */
-/* =========================================================
-   RIGHT SIDE PROGRESS RAIL TRACK (CLICKABLE & DRAGGABLE)
-========================================================= */
-#progress-rail {
-  position: fixed;
-  right: 24px;
-  top: 50%;
-  transform: translateY(-50%);
-  width: 4px;
-  height: 240px;
-  background: rgba(255, 255, 255, 0.12);
-  border-radius: 4px;
-  z-index: 55;
-  cursor: pointer;
-  pointer-events: auto;
-  transition: width 0.2s ease, background 0.2s ease;
-}
-
-#progress-rail:hover {
-  width: 8px;
-  background: rgba(255, 255, 255, 0.25);
-}
-
-#progress-thumb {
-  width: 100%;
-  height: 0%;
-  background: var(--gold-bright);
-  box-shadow: 0 0 12px var(--gold-bright);
-  border-radius: 4px;
-  pointer-events: none;
-}
-
-/* =========================================================
-   WELCOME FLOATING BANNER (NON-BLOCKING)
-========================================================= */
-.welcome-banner {
-  position: fixed;
-  top: 96px;
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: 45;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  text-align: center;
-  gap: 12px;
-  padding: 22px 36px;
-  background: rgba(12, 15, 24, 0.76);
-  border: 1px solid var(--bg-card-border);
-  border-radius: 12px;
-  backdrop-filter: blur(20px);
-  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.8), 0 0 35px var(--gold-glow);
-  pointer-events: none;
-  transition: opacity 0.6s cubic-bezier(0.16, 1, 0.3, 1), transform 0.6s cubic-bezier(0.16, 1, 0.3, 1), visibility 0.6s;
-  max-width: 640px;
-  width: 90%;
-}
-
-.welcome-banner.faded {
-  opacity: 0;
-  visibility: hidden;
-  transform: translate(-50%, -18px);
-}
-
-.welcome-pill {
-  font-family: var(--font-mono);
-  font-size: 10px;
-  letter-spacing: 0.3em;
-  color: var(--gold-primary);
-  padding: 4px 14px;
-  border: 1px solid var(--bg-card-border);
-  border-radius: 999px;
-  background: rgba(212, 175, 55, 0.08);
-}
-
-.welcome-heading {
-  font-family: var(--font-serif);
-  font-size: 28px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  color: #ffffff;
-  line-height: 1.25;
-  text-shadow: 0 0 30px rgba(212, 175, 55, 0.3);
-}
-
-.welcome-tagline {
-  font-size: 13px;
-  color: var(--text-muted);
-  line-height: 1.55;
-  max-width: 540px;
-}
-
-.welcome-controls-guide {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin-top: 4px;
-  font-family: var(--font-mono);
-  font-size: 11px;
-  color: var(--gold-bright);
-}
-
-.welcome-controls-guide kbd {
-  display: inline-block;
-  padding: 2px 8px;
-  border-radius: 4px;
-  background: rgba(255, 255, 255, 0.12);
-  border: 1px solid rgba(255, 255, 255, 0.22);
-  color: #ffffff;
-  font-size: 10px;
-  font-weight: 600;
-}
-
-.guide-sep {
-  color: var(--border-subtle);
-}
-
-/* =========================================================
-   CURATORIAL EXHIBIT DETAIL DOSSIER (GSAP ANIMATED)
-========================================================= */
-.exhibit-card {
-  position: fixed;
-  bottom: 84px;
-  left: 36px;
-  max-width: 460px;
-  width: calc(100% - 72px);
-  z-index: 60;
-  pointer-events: auto;
-  opacity: 0;
-  visibility: hidden;
-  transform: translateY(24px);
-}
-
-.card-inner {
-  background: var(--bg-card);
-  border: 1px solid var(--bg-card-border);
-  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.9), 0 0 40px var(--gold-glow);
-  backdrop-filter: blur(22px);
-  border-radius: 4px;
-  padding: 30px;
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-}
-
-.card-top-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-
-.card-badge {
-  font-family: var(--font-mono);
-  font-size: 10px;
-  letter-spacing: 0.25em;
-  color: var(--gold-primary);
-  font-weight: 600;
-}
-
-.card-close-btn {
-  background: transparent;
-  border: none;
-  color: var(--text-muted);
-  font-size: 16px;
-  cursor: pointer;
-  padding: 4px;
-  transition: color 0.2s ease;
-}
-
-.card-close-btn:hover {
-  color: #ffffff;
-}
-
-.card-title {
-  font-family: var(--font-serif);
-  font-size: 26px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  color: #ffffff;
-  line-height: 1.2;
-}
-
-.card-subtitle {
-  font-family: var(--font-mono);
-  font-size: 11px;
-  letter-spacing: 0.12em;
-  color: var(--gold-bright);
-}
-
-.card-desc {
-  font-size: 13px;
-  line-height: 1.65;
-  color: var(--text-muted);
-}
-
-.card-tech-section {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding-top: 8px;
-  border-top: 1px solid var(--border-subtle);
-}
-
-.tech-section-label {
-  font-family: var(--font-mono);
-  font-size: 9px;
-  letter-spacing: 0.25em;
-  color: var(--text-dim);
-}
-
-.tech-badge-container {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-
-.tech-badge-pill {
-  padding: 4px 10px;
-  border-radius: 3px;
-  background: rgba(255, 255, 255, 0.04);
-  border: 1px solid var(--border-subtle);
-  font-family: var(--font-mono);
-  font-size: 10px;
-  letter-spacing: 0.08em;
-  color: var(--text-primary);
-}
-
-.card-curator-footer {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding-top: 8px;
-  border-top: 1px solid var(--border-subtle);
-}
-
-.curator-meta {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-family: var(--font-mono);
-  font-size: 10px;
-  color: var(--text-dim);
-}
-
-.curator-label {
-  color: var(--gold-primary);
-}
-
-.card-link {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  color: var(--gold-bright);
-  text-decoration: none;
-  font-family: var(--font-mono);
-  font-size: 10px;
-  letter-spacing: 0.1em;
-  font-weight: 600;
-  transition: color 0.2s ease;
-}
-
-.card-link:hover {
-  color: #ffffff;
-}
-
-/* =========================================================
-   KEYFRAME ANIMATIONS & BREAKPOINTS
-========================================================= */
-@keyframes fadeInCard {
-  from { opacity: 0; transform: translateY(16px); }
-  to { opacity: 1; transform: translateY(0); }
-}
-
-@keyframes pulseBeacon {
-  0%, 100% { transform: scale(1); opacity: 0.8; }
-  50% { transform: scale(1.4); opacity: 1; }
-}
-
-@keyframes pulseButton {
-  0%, 100% { box-shadow: 0 0 25px rgba(212, 175, 55, 0.25); }
-  50% { box-shadow: 0 0 45px rgba(212, 175, 55, 0.55); }
-}
-
-@media (max-width: 900px) {
-  #hud-header { padding: 16px 20px; }
-  .hud-center-telemetry { display: none; }
-  .exhibits-stepper { display: none; }
-  #hud-footer { padding: 16px 20px; }
-  .intro-title { font-size: 30px; }
-  .exhibit-card { left: 16px; right: 16px; bottom: 70px; width: auto; }
-}
-
-/* =========================================================
-   ACCESSIBILITY: SCREEN READER UTILITY
-========================================================= */
 .sr-only {
   position: absolute;
   width: 1px;
@@ -570,908 +89,338 @@ body.cursor-hover #cursor-ring {
   border: 0;
 }
 
-/* =========================================================
-   FIXED BOTTOM-RIGHT AUDIO MUTE/UNMUTE HUD COMPONENT
-========================================================= */
-.audio-hud-dock {
-  position: fixed;
-  right: 28px;
-  bottom: max(24px, env(safe-area-inset-bottom));
-  z-index: 35;
-  pointer-events: auto;
-}
-
-.audio-toggle-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  min-height: 44px;
-  min-width: 44px;
-  padding: 10px 18px;
-  border-radius: 999px;
-  background-color: rgba(12, 15, 24, 0.95); /* Fallback */
-  border: 1px solid var(--border-subtle);
-  color: var(--text-muted);
-  font-family: var(--font-mono);
-  font-size: 11px;
-  font-weight: 500;
-  letter-spacing: 0.14em;
-  cursor: pointer;
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
-  transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1),
-              border-color 0.25s ease,
-              background-color 0.25s ease,
-              box-shadow 0.25s ease,
-              color 0.25s ease;
-  user-select: none;
-  -webkit-tap-highlight-color: transparent;
-}
-
-@supports (backdrop-filter: blur(16px)) {
-  .audio-toggle-btn {
-    background-color: var(--bg-card);
-    backdrop-filter: blur(16px);
-    -webkit-backdrop-filter: blur(16px);
-  }
-}
-
-.audio-toggle-btn:hover {
-  transform: translate3d(0, -2px, 0);
-  border-color: var(--bg-card-border);
-  background-color: rgba(18, 24, 38, 0.92);
-  color: var(--text-primary);
-  box-shadow: 0 14px 35px rgba(0, 0, 0, 0.6), 0 0 16px rgba(212, 175, 55, 0.2);
-}
-
-/* Keyboard Focus Indicator (WCAG 2.2 AA Compliance) */
-.audio-toggle-btn:focus-visible {
-  outline: 2px solid var(--gold-bright);
-  outline-offset: 3px;
-  box-shadow: 0 0 18px var(--gold-glow);
-  border-color: var(--gold-bright);
-}
-
-/* Active / Playing State */
-.audio-toggle-btn.is-playing {
-  border-color: var(--gold-primary);
-  background-color: rgba(212, 175, 55, 0.12);
-  color: var(--gold-bright);
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5), 0 0 22px var(--gold-glow);
-}
-
-.audio-icon-wrap {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  position: relative;
-  width: 18px;
-  height: 18px;
-}
-
-.audio-icon {
+.svg-defs {
   position: absolute;
-  inset: 0;
-  margin: auto;
-  transition: opacity 0.25s ease, transform 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+  width: 0;
+  height: 0;
 }
 
-.audio-icon-playing {
-  opacity: 0;
-  transform: scale(0.7);
+.skip-link {
+  position: fixed;
+  top: -100px;
+  left: 16px;
+  z-index: 1000;
+  padding: 10px 16px;
+  font-family: var(--font-display);
+  background: var(--sun);
+  border: var(--line) solid var(--ink);
+  border-radius: var(--radius);
 }
 
-.audio-icon-muted {
-  opacity: 1;
-  transform: scale(1);
-  color: var(--text-dim);
+.skip-link:focus {
+  top: 12px;
 }
-
-.audio-toggle-btn.is-playing .audio-icon-playing {
-  opacity: 1;
-  transform: scale(1);
-  color: var(--gold-bright);
-}
-
-.audio-toggle-btn.is-playing .audio-icon-muted {
-  opacity: 0;
-  transform: scale(0.7);
-}
-
-.audio-status-label {
-  line-height: 1;
-  font-weight: 600;
-}
-
-/* Equalizer Visualizer */
-.audio-equalizer {
-  display: inline-flex;
-  align-items: flex-end;
-  gap: 2.5px;
-  height: 12px;
-  margin-left: 2px;
-}
-
-.audio-equalizer .eq-bar {
-  width: 2px;
-  height: 3px;
-  background-color: var(--text-dim);
-  border-radius: 1px;
-  transition: height 0.15s ease, background-color 0.25s ease;
-}
-
-.audio-toggle-btn.is-playing .audio-equalizer .eq-bar {
-  background-color: var(--gold-primary);
-}
-
-.audio-toggle-btn.is-playing .audio-equalizer .eq-bar:nth-child(1) {
-  animation: eqPulse 0.8s infinite ease-in-out;
-}
-.audio-toggle-btn.is-playing .audio-equalizer .eq-bar:nth-child(2) {
-  animation: eqPulse 0.6s 0.2s infinite ease-in-out;
-}
-.audio-toggle-btn.is-playing .audio-equalizer .eq-bar:nth-child(3) {
-  animation: eqPulse 0.9s 0.35s infinite ease-in-out;
-}
-
-@keyframes eqPulse {
-  0%, 100% { height: 3px; }
-  50% { height: 12px; }
-}
-
-/* Reduced Motion Compliance */
-@media (prefers-reduced-motion: reduce) {
-  .audio-toggle-btn,
-  .audio-icon {
-    transition: none !important;
-    transform: none !important;
-  }
-  .audio-toggle-btn.is-playing .audio-equalizer .eq-bar {
-    animation: none !important;
-    height: 6px !important;
-  }
-}
-
-/* Mobile Breakpoint (< 900px) */
-@media (max-width: 900px) {
-  .audio-hud-dock {
-    right: 16px;
-    bottom: max(16px, env(safe-area-inset-bottom));
-  }
-  .audio-status-label {
-    display: none;
-  }
-  .audio-toggle-btn {
-    padding: 10px 14px;
-    gap: 8px;
-  }
-}
-
 
 /* =========================================================
-   PUZZLE HUNT — REVEAL BUTTON, PROXIMITY PROMPT & TOAST
+   STICKER BUTTONS
 ========================================================= */
-.card-reveal-btn {
-  min-height: var(--tap-min);
-  padding: 10px 18px;
-  font-family: var(--font-mono);
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
-  color: var(--bg-void);
-  background: linear-gradient(135deg, var(--gold-primary), var(--gold-bright));
-  border: 1px solid var(--gold-bright);
-  border-radius: 4px;
-  cursor: pointer;
-  transition: transform 0.2s ease, box-shadow 0.2s ease, opacity 0.2s ease;
-}
-
-.card-reveal-btn:hover:not(:disabled) {
-  transform: translate3d(0, -1px, 0);
-  box-shadow: 0 0 24px var(--gold-glow);
-}
-
-.card-reveal-btn:focus-visible,
-.look-prompt:focus-visible {
-  outline: 2px solid var(--gold-bright);
-  outline-offset: 3px;
-}
-
-.card-reveal-btn.is-found {
-  color: var(--gold-bright);
-  background: var(--gold-soft);
-  border-color: var(--bg-card-border);
-  cursor: default;
-  text-transform: none;
-  letter-spacing: 0.04em;
-}
-
-.look-prompt {
-  position: fixed;
-  left: 50%;
-  bottom: calc(112px + env(safe-area-inset-bottom));
-  transform: translate3d(-50%, 0, 0);
-  z-index: 58;
-  display: flex;
+.sticker-btn {
+  display: inline-flex;
   align-items: center;
-  gap: 12px;
+  gap: 8px;
   min-height: var(--tap-min);
-  padding: 10px 22px 10px 12px;
-  font-family: var(--font-mono);
-  font-size: 12px;
-  letter-spacing: 0.12em;
-  color: var(--text-primary);
-  background: var(--bg-card);
-  border: 1px solid var(--gold-primary);
-  border-radius: 999px;
-  backdrop-filter: blur(16px);
-  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.7), 0 0 30px var(--gold-glow);
+  padding: 8px 16px;
+  font-family: var(--font-display);
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--ink);
+  background: var(--paper);
+  border: var(--line) solid var(--ink);
+  border-radius: var(--radius);
+  box-shadow: var(--sticker-shadow);
   cursor: pointer;
-  animation: promptIn 0.35s cubic-bezier(0.16, 1, 0.3, 1), pulseButton 2.4s 0.35s infinite ease-in-out;
+  transition: transform 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
 }
 
-.look-prompt[hidden] {
+.sticker-btn:hover {
+  transform: translate3d(0, -2px, 0);
+  box-shadow: 0 6px 0 var(--ink);
+}
+
+.sticker-btn:active {
+  transform: translate3d(0, 3px, 0);
+  box-shadow: 0 1px 0 var(--ink);
+}
+
+.sticker-btn[hidden] {
   display: none;
 }
 
-.look-prompt kbd {
-  display: grid;
+.sticker-btn.is-primary {
+  background: var(--sun);
+}
+
+.icon-btn {
+  justify-content: center;
+  width: var(--tap-min);
+  padding: 0;
+  font-size: 20px;
+}
+
+.icon-btn .sound-on,
+.icon-btn[aria-pressed='true'] .sound-off {
+  display: none;
+}
+
+.icon-btn[aria-pressed='true'] {
+  background: var(--sea);
+}
+
+.icon-btn[aria-pressed='true'] .sound-on {
+  display: inline;
+}
+
+.pill {
+  display: inline-grid;
   place-items: center;
-  width: 28px;
-  height: 28px;
-  font-family: var(--font-mono);
-  font-weight: 700;
-  color: var(--bg-void);
-  background: var(--gold-bright);
-  border-radius: 50%;
-}
-
-@keyframes promptIn {
-  from { opacity: 0; transform: translate3d(-50%, 12px, 0); }
-  to { opacity: 1; transform: translate3d(-50%, 0, 0); }
-}
-
-.museum-toast {
-  position: fixed;
-  top: 96px;
-  left: 50%;
-  z-index: 70;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 4px;
-  min-width: 260px;
-  padding: 16px 28px;
-  text-align: center;
-  background: var(--bg-card);
-  border: 1px solid var(--gold-primary);
-  border-radius: 8px;
-  backdrop-filter: blur(18px);
-  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.85), 0 0 40px var(--gold-glow);
-  pointer-events: none;
-  opacity: 0;
-  transform: translate3d(-50%, -16px, 0);
-  transition: opacity 0.45s ease, transform 0.45s cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-.museum-toast.is-visible {
-  opacity: 1;
-  transform: translate3d(-50%, 0, 0);
-}
-
-.museum-toast .toast-eyebrow {
-  font-family: var(--font-mono);
-  font-size: 10px;
-  letter-spacing: 0.3em;
-  color: var(--gold-primary);
-}
-
-.museum-toast strong {
-  font-family: var(--font-serif);
-  font-size: 26px;
-  letter-spacing: 0.08em;
-  color: var(--gold-bright);
-}
-
-.museum-toast .toast-sub {
-  font-size: 12px;
-  color: var(--text-muted);
+  min-width: 24px;
+  height: 24px;
+  padding: 0 6px;
+  font-size: 13px;
+  color: var(--paper);
+  background: var(--tomato);
+  border: 2px solid var(--ink);
+  border-radius: 999px;
 }
 
 /* =========================================================
-   PUZZLE HUNT — FRAGMENT INVENTORY HUD
+   TOP BAR
 ========================================================= */
-.puzzle-hud {
+.topbar {
   position: fixed;
-  top: 88px;
-  right: calc(var(--hud-gap) + 18px);
-  z-index: 52;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  padding: 12px 14px;
-  background: var(--bg-card);
-  border: 1px solid var(--bg-card-border);
-  border-radius: 8px;
-  backdrop-filter: blur(16px);
-  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.6);
-}
-
-.puzzle-hud-head {
+  inset: 0 0 auto 0;
+  z-index: 100;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
-}
-
-.puzzle-hud-label {
-  font-family: var(--font-mono);
-  font-size: 10px;
-  letter-spacing: 0.28em;
-  color: var(--gold-primary);
-}
-
-.puzzle-hud-count {
-  font-family: var(--font-mono);
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--text-primary);
-}
-
-.puzzle-hud-slots {
-  display: grid;
-  grid-template-columns: repeat(3, 34px);
-  gap: 6px;
-  list-style: none;
-}
-
-.puzzle-hud-slot {
-  position: relative;
-  width: 34px;
-  height: 34px;
-  border: 1px dashed rgba(212, 175, 55, 0.3);
-  border-radius: 4px;
-  background: rgba(255, 255, 255, 0.02);
-}
-
-.puzzle-hud-slot::after {
-  content: '?';
-  position: absolute;
-  inset: 0;
-  display: grid;
-  place-items: center;
-  font-family: var(--font-serif);
-  font-size: 13px;
-  color: var(--text-dim);
-}
-
-.puzzle-hud-slot.is-found {
-  border-style: solid;
-  border-color: var(--gold-primary);
-  background: var(--gold-soft);
-  box-shadow: 0 0 14px var(--gold-glow);
-}
-
-.puzzle-hud-slot.is-found::after {
-  content: none;
-}
-
-.puzzle-hud-art,
-.puzzle-hud-art canvas {
-  position: absolute;
-  inset: -3px;
-  width: calc(100% + 6px);
-  height: calc(100% + 6px);
-}
-
-.puzzle-hud-slot.just-found {
-  animation: slotPop 0.7s cubic-bezier(0.34, 1.56, 0.64, 1);
-}
-
-@keyframes slotPop {
-  0% { transform: scale(0.4); }
-  60% { transform: scale(1.25); }
-  100% { transform: scale(1); }
-}
-
-.puzzle-hud.is-complete {
-  border-color: var(--gold-bright);
-  box-shadow: 0 0 30px var(--gold-glow);
-}
-
-@media (max-width: 900px) {
-  /* Inventory docks bottom-left so it never covers the welcome card */
-  .puzzle-hud {
-    top: auto;
-    right: auto;
-    left: max(16px, env(safe-area-inset-left));
-    bottom: calc(76px + env(safe-area-inset-bottom));
-    padding: 8px 10px;
-  }
-  .look-prompt {
-    bottom: calc(196px + env(safe-area-inset-bottom));
-    max-width: calc(100vw - 32px);
-  }
-  .museum-toast {
-    top: 84px;
-    width: calc(100vw - 32px);
-  }
-  .puzzle-hud-slots {
-    grid-template-columns: repeat(6, 26px);
-  }
-  .puzzle-hud-slot {
-    width: 26px;
-    height: 26px;
-  }
-}
-
-.puzzle-open-btn {
-  min-height: 32px;
-  padding: 6px 12px;
-  font-family: var(--font-mono);
-  font-size: 10px;
-  font-weight: 600;
-  letter-spacing: 0.24em;
-  color: var(--gold-bright);
-  background: var(--gold-soft);
-  border: 1px solid var(--bg-card-border);
-  border-radius: 4px;
-  cursor: pointer;
-  transition: background 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
-}
-
-.puzzle-open-btn:hover,
-.puzzle-open-btn:focus-visible {
-  color: var(--bg-void);
-  background: var(--gold-bright);
-  box-shadow: 0 0 20px var(--gold-glow);
-}
-
-.puzzle-open-btn:focus-visible {
-  outline: 2px solid var(--gold-bright);
-  outline-offset: 3px;
-}
-
-/* =========================================================
-   PUZZLE HUNT — ASSEMBLY BOARD (MODAL DIALOG)
-========================================================= */
-.puzzle-board {
-  position: fixed;
-  inset: 0;
-  z-index: 200;
-  display: grid;
-  place-items: center;
-  padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right))
-    max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
-  cursor: default;
-}
-
-.puzzle-board[hidden] {
-  display: none;
-}
-
-.puzzle-board-backdrop {
-  position: absolute;
-  inset: 0;
-  background: rgba(3, 4, 7, 0.78);
-  backdrop-filter: blur(8px);
-}
-
-.puzzle-board-panel {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-  width: min(980px, 100%);
-  max-height: 100%;
-  overflow-y: auto;
-  padding: 28px 30px;
-  background: var(--bg-card);
-  border: 1px solid var(--bg-card-border);
-  border-radius: 6px;
-  box-shadow: 0 30px 90px rgba(0, 0, 0, 0.9), 0 0 50px var(--gold-glow);
-  animation: boardIn 0.45s cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-@keyframes boardIn {
-  from { opacity: 0; transform: translate3d(0, 20px, 0) scale(0.98); }
-  to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
-}
-
-.puzzle-board-title {
-  font-family: var(--font-serif);
-  font-size: 26px;
-  letter-spacing: 0.06em;
-  color: var(--text-primary);
-}
-
-.puzzle-board-hint {
-  font-size: 13px;
-  line-height: 1.55;
-  color: var(--text-muted);
-}
-
-.puzzle-board-body {
-  display: grid;
-  grid-template-columns: minmax(0, 3fr) minmax(220px, 2fr);
-  gap: 24px;
-  align-items: start;
-}
-
-.puzzle-grid {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  aspect-ratio: 3 / 2;
-  gap: 4px;
-  padding: 10px;
-  background: #050506;
-  border: 3px solid var(--gold-primary);
-  box-shadow: inset 0 0 40px rgba(0, 0, 0, 0.9), 0 0 0 1px rgba(212, 175, 55, 0.35);
-  transition: gap 0.8s ease, padding 0.8s ease;
-}
-
-.puzzle-slot {
-  position: relative;
-  min-width: var(--tap-min);
-  min-height: var(--tap-min);
-  aspect-ratio: 1;
-  padding: 0;
-  overflow: hidden;
-  background: repeating-linear-gradient(45deg, rgba(212, 175, 55, 0.04) 0 8px, transparent 8px 16px);
-  border: 1px dashed rgba(212, 175, 55, 0.3);
-  cursor: pointer;
-  transition: border-color 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease;
-}
-
-.puzzle-slot canvas {
-  display: block;
-  width: 100%;
-  height: 100%;
-  animation: seatIn 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
-}
-
-@keyframes seatIn {
-  from { transform: scale(1.15); opacity: 0; }
-  to { transform: scale(1); opacity: 1; }
-}
-
-.puzzle-slot.is-target {
-  border-color: rgba(251, 191, 36, 0.7);
-  background-color: rgba(251, 191, 36, 0.05);
-}
-
-.puzzle-slot.is-hover,
-.puzzle-slot.is-target:hover,
-.puzzle-slot:focus-visible {
-  outline: none;
-  border-style: solid;
-  border-color: var(--gold-bright);
-  box-shadow: inset 0 0 24px var(--gold-glow);
-}
-
-.puzzle-slot.is-filled {
-  border: 0;
-  cursor: default;
-}
-
-.puzzle-slot.is-wrong {
-  animation: slotShake 0.4s ease;
-  border-color: #f87171;
-}
-
-@keyframes slotShake {
-  0%, 100% { transform: translate3d(0, 0, 0); }
-  25% { transform: translate3d(-6px, 0, 0); }
-  75% { transform: translate3d(6px, 0, 0); }
-}
-
-.puzzle-grid.is-complete {
-  gap: 0;
-  padding: 0;
-  box-shadow: 0 0 60px var(--gold-glow), 0 0 0 1px var(--gold-bright);
-}
-
-.puzzle-tray-wrap {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-.puzzle-tray-wrap[hidden] {
-  display: none;
-}
-
-.puzzle-tray {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 10px;
-}
-
-.puzzle-piece {
-  position: relative;
-  display: grid;
-  place-items: center;
-  aspect-ratio: 1;
-  min-width: var(--tap-min);
-  padding: 0;
-  background: transparent;
-  border: 1px solid transparent;
-  border-radius: 6px;
-  cursor: grab;
-  touch-action: none;
-  transition: transform 0.2s ease, border-color 0.2s ease, background-color 0.2s ease;
-}
-
-.puzzle-piece[hidden] {
-  display: none;
-}
-
-.puzzle-piece canvas {
-  width: 100%;
-  height: 100%;
+  gap: 12px;
+  height: var(--topbar-h);
+  padding: max(10px, env(safe-area-inset-top)) max(20px, env(safe-area-inset-right)) 10px
+    max(20px, env(safe-area-inset-left));
   pointer-events: none;
-  filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.7));
 }
 
-.puzzle-piece:hover:not(:disabled) {
-  transform: translate3d(0, -2px, 0);
+.topbar > * {
+  pointer-events: auto;
 }
 
-.puzzle-piece:focus-visible {
-  outline: 2px solid var(--gold-bright);
-  outline-offset: 2px;
-}
-
-.puzzle-piece.is-selected {
-  background: var(--gold-soft);
-  border-color: var(--gold-bright);
-  box-shadow: 0 0 20px var(--gold-glow);
-}
-
-.puzzle-piece.is-dragging {
-  opacity: 0.25;
-}
-
-.puzzle-piece.is-locked {
-  flex-direction: column;
-  gap: 4px;
-  border: 1px dashed rgba(255, 255, 255, 0.12);
-  background: rgba(255, 255, 255, 0.02);
-  cursor: not-allowed;
-}
-
-.puzzle-piece-lock {
-  font-family: var(--font-serif);
-  font-size: 22px;
-  color: var(--text-dim);
-}
-
-.puzzle-piece-where {
-  padding: 0 6px;
-  font-family: var(--font-mono);
-  font-size: 9px;
-  letter-spacing: 0.08em;
-  line-height: 1.3;
-  text-align: center;
-  color: var(--text-dim);
-}
-
-.puzzle-piece-ghost {
-  position: fixed;
-  top: 0;
-  left: 0;
-  z-index: 300;
-  pointer-events: none;
-  will-change: transform;
-}
-
-.puzzle-piece-ghost canvas {
-  width: 100%;
-  height: 100%;
-  filter: drop-shadow(0 18px 24px rgba(0, 0, 0, 0.8));
-}
-
-.puzzle-complete {
+.brand {
   display: flex;
-  flex-direction: column;
   align-items: center;
   gap: 10px;
-  text-align: center;
-  animation: boardIn 0.8s cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-.puzzle-complete[hidden] {
-  display: none;
-}
-
-.puzzle-complete-title {
-  font-family: 'Pinyon Script', var(--font-serif);
-  font-size: 44px;
-  color: var(--gold-bright);
-  text-shadow: 0 0 30px var(--gold-glow);
-}
-
-.puzzle-complete-text {
-  max-width: 560px;
-  font-size: 14px;
-  line-height: 1.6;
-  color: var(--text-muted);
-}
-
-.puzzle-complete-actions .card-reveal-btn {
-  display: inline-flex;
-  align-items: center;
+  color: var(--paper);
   text-decoration: none;
 }
 
-.puzzle-board-footer {
+.brand-mark {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  font-family: var(--font-display);
+  font-weight: 700;
+  color: var(--ink);
+  background: var(--sun);
+  border: var(--line) solid var(--ink);
+  border-radius: 50%;
+  box-shadow: var(--sticker-shadow);
+  transform: rotate(-6deg);
+}
+
+.brand-text {
   display: flex;
-  justify-content: flex-end;
+  flex-direction: column;
+  line-height: 1.05;
 }
 
-.puzzle-reset-btn {
-  min-height: var(--tap-min);
-  padding: 8px 14px;
-  font-family: var(--font-mono);
-  font-size: 10px;
-  letter-spacing: 0.16em;
-  color: var(--text-dim);
-  background: transparent;
-  border: 1px solid var(--border-subtle);
-  border-radius: 4px;
-  cursor: pointer;
+.brand-name {
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-weight: 700;
+  text-shadow: 0 2px 0 var(--ink);
 }
 
-.puzzle-reset-btn:hover,
-.puzzle-reset-btn:focus-visible {
-  color: var(--text-primary);
-  border-color: var(--bg-card-border);
+.brand-tag {
+  font-family: var(--font-hand);
+  font-size: 20px;
+  color: var(--sun);
 }
 
-.puzzle-reset-btn:focus-visible {
-  outline: 2px solid var(--gold-bright);
-  outline-offset: 2px;
-}
-
-@media (max-width: 768px) {
-  .puzzle-board-panel {
-    padding: 20px 18px;
-  }
-  .puzzle-board-title {
-    font-size: 20px;
-  }
-  .puzzle-board-body {
-    grid-template-columns: 1fr;
-  }
-  .puzzle-tray {
-    grid-template-columns: repeat(6, 1fr);
-    gap: 6px;
-  }
-  .puzzle-piece-where {
-    display: none;
-  }
+.topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
 }
 
 /* =========================================================
-   BOTTOM EXHIBITION STEPPER DECK
+   VIEW OUTLET
 ========================================================= */
-#hud-footer {
+#view {
   position: fixed;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  z-index: 50;
+  inset: 0;
+  outline: none;
+}
+
+.view-placeholder {
+  display: grid;
+  place-items: center;
+  height: 100%;
+  font-family: var(--font-hand);
+  font-size: 40px;
+  color: var(--paper);
+}
+
+/* =========================================================
+   PAPER DIALOGS (native <dialog>: focus trap + Escape built in)
+========================================================= */
+.paper-dialog {
+  width: min(520px, calc(100vw - 32px));
+  max-height: calc(100svh - 32px);
+  margin: auto;
+  padding: 0;
+  color: var(--ink);
+  background: transparent;
+  border: 0;
+  overflow: visible;
+}
+
+.paper-dialog.is-wide {
+  width: min(760px, calc(100vw - 32px));
+}
+
+.paper-dialog::backdrop {
+  background: rgba(31, 26, 46, 0.55);
+}
+
+.paper-dialog[open] {
+  animation: paperIn 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+@keyframes paperIn {
+  from { opacity: 0; transform: translate3d(0, 24px, 0) rotate(-2deg) scale(0.96); }
+  to { opacity: 1; transform: translate3d(0, 0, 0) rotate(0) scale(1); }
+}
+
+.paper-inner {
+  position: relative;
   display: flex;
-  align-items: flex-end;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 14px;
+  max-height: calc(100svh - 32px);
+  overflow-y: auto;
+  padding: 30px 32px;
+  background-color: var(--paper);
+  background-image: repeating-linear-gradient(transparent 0 31px, rgba(47, 94, 168, 0.14) 31px 32px);
+  border: var(--line) solid var(--ink);
+  border-radius: 18px;
+  box-shadow: 0 8px 0 var(--ink);
+}
+
+.eyebrow {
+  font-family: var(--font-display);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  color: var(--tomato);
+}
+
+.hand-title {
+  font-family: var(--font-hand);
+  font-size: 42px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.paper-text {
+  font-size: 17px;
+  line-height: 1.65;
+}
+
+.paper-note {
+  font-family: var(--font-hand);
+  font-size: 22px;
+  color: var(--ink-soft);
+}
+
+.paper-note:empty {
+  display: none;
+}
+
+.dialog-head {
+  display: flex;
+  align-items: center;
   justify-content: space-between;
-  gap: 24px;
-  padding: 0 calc(var(--hud-gap) + 180px) max(24px, env(safe-area-inset-bottom)) var(--hud-gap);
+  width: 100%;
+}
+
+.close-btn {
+  display: grid;
+  place-items: center;
+  width: var(--tap-min);
+  height: var(--tap-min);
+  font-size: 18px;
+  background: var(--paper);
+  border: var(--line) solid var(--ink);
+  border-radius: 50%;
+  cursor: pointer;
+}
+
+/* =========================================================
+   TOAST
+========================================================= */
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: calc(28px + env(safe-area-inset-bottom));
+  z-index: 200;
+  max-width: calc(100vw - 32px);
+  padding: 12px 20px;
+  font-family: var(--font-hand);
+  font-size: 24px;
+  background: var(--paper);
+  border: var(--line) solid var(--ink);
+  border-radius: var(--radius);
+  box-shadow: var(--sticker-shadow);
+  opacity: 0;
+  transform: translate3d(-50%, 20px, 0);
+  transition: opacity 0.3s ease, transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
   pointer-events: none;
 }
 
-.exhibits-stepper {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  pointer-events: auto;
-}
-
-.nav-node {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 36px;
-  padding: 6px 12px;
-  font-family: var(--font-mono);
-  color: var(--text-dim);
-  background: rgba(12, 15, 24, 0.6);
-  border: 1px solid var(--border-subtle);
-  border-radius: 999px;
-  backdrop-filter: blur(12px);
-  cursor: pointer;
-  transition: color 0.2s ease, border-color 0.2s ease, background-color 0.2s ease;
-}
-
-.nav-node:hover,
-.nav-node:focus-visible {
-  color: var(--text-primary);
-  border-color: var(--bg-card-border);
-}
-
-.nav-node:focus-visible {
-  outline: 2px solid var(--gold-bright);
-  outline-offset: 2px;
-}
-
-.nav-node.active {
-  color: var(--gold-bright);
-  border-color: var(--gold-primary);
-  background: var(--gold-soft);
-}
-
-.node-num {
-  font-size: 10px;
-  font-weight: 600;
-  letter-spacing: 0.1em;
-  color: var(--gold-primary);
-}
-
-.node-title {
-  font-size: 11px;
-  letter-spacing: 0.06em;
-  white-space: nowrap;
-}
-
-.scroll-status-box {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 2px;
-  font-family: var(--font-mono);
-}
-
-#scroll-percentage {
-  font-size: 22px;
-  font-weight: 600;
-  color: var(--text-primary);
-}
-
-.scroll-hint-label {
-  font-size: 9px;
-  letter-spacing: 0.24em;
-  color: var(--text-dim);
-}
-
-@media (max-width: 1280px) {
-  .node-title {
-    display: none;
-  }
-}
-
-@media (max-width: 900px) {
-  #hud-footer {
-    padding: 0 120px max(16px, env(safe-area-inset-bottom)) 20px;
-  }
-  /* Wing pills give way to drag/scroll on small screens */
-  #hud-footer .exhibits-stepper {
-    display: none;
-  }
+.toast.is-visible {
+  opacity: 1;
+  transform: translate3d(-50%, 0, 0);
 }
 
 /* =========================================================
-   PUZZLE HUNT — COMPLETION STATE
+   RESPONSIVE & MOTION
 ========================================================= */
-.puzzle-open-btn.is-ready {
-  color: var(--bg-void);
-  background: var(--gold-bright);
-  animation: pulseButton 1.8s infinite ease-in-out;
+@media (max-width: 720px) {
+  :root {
+    --topbar-h: 60px;
+  }
+  .brand-text {
+    display: none;
+  }
+  .sticker-btn {
+    padding: 6px 12px;
+    font-size: 14px;
+  }
+  .paper-inner {
+    padding: 24px 20px;
+  }
+  .hand-title {
+    font-size: 34px;
+  }
 }
 
-.puzzle-board-panel.is-complete .puzzle-board-body {
-  grid-template-columns: 1fr;
-  justify-items: center;
-}
-
-.puzzle-board-panel.is-complete .puzzle-grid {
-  width: min(640px, 100%);
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
 }

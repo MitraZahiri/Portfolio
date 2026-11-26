@@ -2,320 +2,98 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Mitra Zahiri — Digital Museum</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>Mitra Zahiri — A City Inside My Head</title>
     <meta
       name="description"
-      content="An immersive, playable 3D museum portfolio by Mitra Zahiri. Stroll Louvre-inspired gallery halls, look behind the paintings and assemble the hidden puzzle."
+      content="A playable, hand-drawn city of book-buildings — each one a part of how designer Mitra Zahiri thinks. Solve the puzzles to read her mind."
     />
+    <meta name="theme-color" content="#2f5ea8" />
     <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
 
-    <!-- Google Fonts: Cinzel, Space Grotesk, Inter -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700;900&family=Inter:wght@300;400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&family=Pinyon+Script&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&family=Fredoka:wght@500;600;700&family=Inter:wght@400;500;600&display=swap"
       rel="stylesheet"
     />
-
-    <!-- Stylesheet -->
     <link rel="stylesheet" href="./style.css" />
-
-    <!-- Three.js and GSAP CDN Importmap (ES6 Modules) -->
-    <script type="importmap">
-      {
-        "imports": {
-          "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
-          "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/",
-          "gsap": "https://unpkg.com/gsap@3.12.5/index.js"
-        }
-      }
-    </script>
   </head>
   <body>
-    <!-- 3D WebGL Canvas Container -->
-    <div id="webgl-container"></div>
+    <a class="skip-link" href="#view">Skip to the city</a>
 
-    <!-- Custom Luxury Cursor -->
-    <div id="cursor-dot"></div>
-    <div id="cursor-ring"></div>
+    <!-- Sticker-style top bar -->
+    <header class="topbar">
+      <a class="brand" href="#/city" aria-label="Mitra Zahiri — back to the city map">
+        <span class="brand-mark" aria-hidden="true">MZ</span>
+        <span class="brand-text">
+          <span class="brand-name">Mitra Zahiri</span>
+          <span class="brand-tag">a city inside my head</span>
+        </span>
+      </a>
 
-    <!-- Top Minimalist HUD -->
-    <header id="hud-header">
-      <div class="hud-brand">
-        <span class="hud-monogram">MZ</span>
-        <div class="hud-title-group">
-          <span class="hud-name">MITRA ZAHIRI</span>
-          <span class="hud-tag">THE DIGITAL MUSEUM</span>
-        </div>
-      </div>
-
-      <div class="hud-center-telemetry">
-        <span class="live-beacon"></span>
-        <span id="room-indicator">HALL 01 // ENTRANCE ROTUNDA</span>
-        <span class="telemetry-divider">/</span>
-        <span id="depth-readout">Z: 0.0m</span>
-      </div>
-
-      <div class="hud-actions">
-        <!-- Atmosphere Lighting Mode Preset Toggle -->
-        <button type="button" id="atmosphere-btn" class="hud-btn" title="Cycle Atmosphere Lighting Presets">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <circle cx="12" cy="12" r="5" />
-            <line x1="12" y1="1" x2="12" y2="3" />
-            <line x1="12" y1="21" x2="12" y2="23" />
-            <line x1="4.22" y1="4.22" x2="5.64" y2="5.64" />
-            <line x1="18.36" y1="18.36" x2="19.78" y2="19.78" />
-            <line x1="1" y1="12" x2="3" y2="12" />
-            <line x1="21" y1="12" x2="23" y2="12" />
-            <line x1="4.22" y1="19.78" x2="5.64" y2="18.36" />
-            <line x1="18.36" y1="5.64" x2="19.78" y2="4.22" />
-          </svg>
-          <span id="atmosphere-label">VOID</span>
+      <nav class="topbar-actions" aria-label="Game controls">
+        <button type="button" id="back-btn" class="sticker-btn" hidden>
+          <span aria-hidden="true">←</span> City
         </button>
-
-        <!-- Generative Ambient Sound Toggle -->
-        <button type="button" id="sound-btn" class="hud-btn" title="Toggle Ambient Audio">
-          <svg id="sound-icon-on" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
-            <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
-            <path d="M19.07 4.93a10 10 0 0 1 0 14.14" />
-          </svg>
-          <div class="sound-bars">
-            <span class="bar"></span>
-            <span class="bar"></span>
-            <span class="bar"></span>
-            <span class="bar"></span>
-          </div>
+        <button type="button" id="sketchbook-btn" class="sticker-btn" aria-haspopup="dialog">
+          <span aria-hidden="true">✎</span> Sketchbook <span id="sketchbook-count" class="pill">0</span>
         </button>
-
-        <!-- Auto-Tour Guided Playback -->
-        <button type="button" id="tour-btn" class="hud-btn tour-btn" title="Auto-Guided Tour">
-          <svg class="play-icon" width="13" height="13" viewBox="0 0 24 24" fill="currentColor">
-            <polygon points="5 3 19 12 5 21 5 3" />
-          </svg>
-          <span>AUTO-TOUR</span>
-        </button>
-      </div>
-    </header>
-
-    <!-- Right Side Progress Rail Track -->
-    <div id="progress-rail" aria-hidden="true">
-      <div id="progress-thumb"></div>
-    </div>
-
-    <!-- Floating Non-Blocking Welcome Card (Fades out seamlessly on scroll) -->
-    <div id="welcome-banner" class="welcome-banner">
-      <div class="welcome-pill">THE GRAND GALLERY // A MUSEUM YOU CAN PLAY</div>
-      <h1 class="welcome-heading">Mitra Zahiri — Digital Museum</h1>
-      <p class="welcome-tagline">
-        Walk the halls like a night at the Louvre. Behind every painting hides a fragment of the curator —
-        find all six, then assemble them to discover who built this museum.
-      </p>
-      <div class="welcome-controls-guide">
-        <span class="guide-item"><kbd>Scroll</kbd> or <kbd>Drag Mouse</kbd> to stroll</span>
-        <span class="guide-sep">•</span>
-        <span class="guide-item"><kbd>E</kbd> Look behind a painting</span>
-        <span class="guide-sep">•</span>
-        <span class="guide-item"><kbd>P</kbd> Assemble the puzzle</span>
-      </div>
-    </div>
-
-    <!-- Bottom Exhibition Stepper Deck -->
-    <footer id="hud-footer">
-      <nav class="exhibits-stepper" aria-label="Museum Wings Navigation">
-        <button type="button" class="nav-node active" data-progress="0.0">
-          <span class="node-num">00</span>
-          <span class="node-title">Plaza</span>
-        </button>
-        <button type="button" class="nav-node" data-progress="0.18">
-          <span class="node-num">01</span>
-          <span class="node-title">Portal</span>
-        </button>
-        <button type="button" class="nav-node" data-progress="0.34">
-          <span class="node-num">02</span>
-          <span class="node-title">Rotunda</span>
-        </button>
-        <button type="button" class="nav-node" data-progress="0.48">
-          <span class="node-num">03</span>
-          <span class="node-title">RĀY OS</span>
-        </button>
-        <button type="button" class="nav-node" data-progress="0.62">
-          <span class="node-num">04</span>
-          <span class="node-title">PooSHoo</span>
-        </button>
-        <button type="button" class="nav-node" data-progress="0.76">
-          <span class="node-num">05</span>
-          <span class="node-title">Ideal Systems</span>
-        </button>
-        <button type="button" class="nav-node" data-progress="0.88">
-          <span class="node-num">06</span>
-          <span class="node-title">Windmill Brand</span>
-        </button>
-        <button type="button" class="nav-node" data-progress="1.0">
-          <span class="node-num">07</span>
-          <span class="node-title">Karekok Archive</span>
+        <button type="button" id="sound-btn" class="sticker-btn icon-btn" aria-pressed="false" title="Sea sounds (M)">
+          <span class="sound-on" aria-hidden="true">♪</span>
+          <span class="sound-off" aria-hidden="true">♪̸</span>
+          <span class="sr-only">Sea sounds</span>
         </button>
       </nav>
+    </header>
 
-      <div class="scroll-status-box">
-        <span id="scroll-percentage">00%</span>
-        <span class="scroll-hint-label">SCROLL OR DRAG TO EXPLORE</span>
-      </div>
-    </footer>
+    <!-- Active view (city map or a building) -->
+    <main id="view" tabindex="-1"></main>
 
-    <!-- Curatorial Exhibit Detail Dossier (Opens on Hover/Click) -->
-    <aside id="exhibit-card" class="exhibit-card">
-      <div class="card-inner">
-        <div class="card-top-row">
-          <span id="card-badge" class="card-badge">EXHIBIT NO. 01</span>
-          <button type="button" id="card-close-btn" class="card-close-btn" aria-label="Close Dossier">✕</button>
+    <!-- A thought found inside a building -->
+    <dialog id="thought-dialog" class="paper-dialog" aria-labelledby="thought-title">
+      <form method="dialog" class="paper-inner">
+        <span id="thought-eyebrow" class="eyebrow">THOUGHT</span>
+        <h2 id="thought-title" class="hand-title"></h2>
+        <p id="thought-text" class="paper-text"></p>
+        <p id="thought-note" class="paper-note"></p>
+        <button type="submit" class="sticker-btn is-primary" autofocus>Keep exploring</button>
+      </form>
+    </dialog>
+
+    <!-- Collected thoughts -->
+    <dialog id="sketchbook-dialog" class="paper-dialog is-wide" aria-labelledby="sketchbook-title">
+      <form method="dialog" class="paper-inner">
+        <div class="dialog-head">
+          <h2 id="sketchbook-title" class="hand-title">My sketchbook</h2>
+          <button type="submit" class="close-btn" aria-label="Close sketchbook">✕</button>
         </div>
+        <div id="sketchbook-body" class="sketchbook-body"></div>
+      </form>
+    </dialog>
 
-        <h2 id="card-title" class="card-title">PROJECT TITLE</h2>
-        <p id="card-subtitle" class="card-subtitle">Project Domain & Category</p>
-        <p id="card-desc" class="card-desc">Project overview description goes here.</p>
+    <div id="toast" class="toast" aria-hidden="true"></div>
+    <div id="announcer" class="sr-only" aria-live="polite" aria-atomic="true"></div>
 
-        <button type="button" id="card-reveal-btn" class="card-reveal-btn">Look behind the painting</button>
+    <!-- Shared SVG filters: hand-drawn wobble & sticker outline -->
+    <svg class="svg-defs" aria-hidden="true" focusable="false">
+      <defs>
+        <filter id="wobble" x="-5%" y="-5%" width="110%" height="110%">
+          <feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="3" result="noise" />
+          <feDisplacementMap in="SourceGraphic" in2="noise" scale="2.2" />
+        </filter>
+        <filter id="sticker" x="-10%" y="-10%" width="120%" height="120%">
+          <feMorphology in="SourceAlpha" operator="dilate" radius="9" result="spread" />
+          <feFlood flood-color="#ffffff" />
+          <feComposite in2="spread" operator="in" result="outline" />
+          <feMerge>
+            <feMergeNode in="outline" />
+            <feMergeNode in="SourceGraphic" />
+          </feMerge>
+        </filter>
+      </defs>
+    </svg>
 
-        <div class="card-tech-section">
-          <span class="tech-section-label">MEDIUM & STACK</span>
-          <div id="card-tech-list" class="tech-badge-container"></div>
-        </div>
-
-        <div class="card-curator-footer">
-          <div class="curator-meta">
-            <span class="curator-label">CURATORIAL FIELD:</span>
-            <span id="card-curator" class="curator-val">Engineering & Design Archive</span>
-          </div>
-          <a
-            href="https://github.com/MitraZahiri/Portfolio"
-            target="_blank"
-            rel="noopener noreferrer"
-            class="card-link"
-          >
-            <span>GITHUB ARCHIVE</span>
-            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />
-              <polyline points="15 3 21 3 21 9" />
-              <line x1="10" y1="14" x2="21" y2="3" />
-            </svg>
-          </a>
-        </div>
-      </div>
-    </aside>
-
-    <!-- Fixed Bottom-Right Audio Mute/Unmute HUD Component -->
-    <aside class="audio-hud-dock" aria-label="Audio Controls">
-      <button
-        type="button"
-        id="audio-toggle-btn"
-        class="audio-toggle-btn"
-        role="button"
-        tabindex="0"
-        aria-label="Toggle Museum Ambience (Currently Muted)"
-        aria-pressed="false"
-        title="Toggle Museum Ambience (M)"
-      >
-        <span class="audio-icon-wrap" aria-hidden="true">
-          <!-- Muted Speaker Icon -->
-          <svg class="audio-icon audio-icon-muted" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
-            <line x1="23" y1="9" x2="17" y2="15" />
-            <line x1="17" y1="9" x2="23" y2="15" />
-          </svg>
-          <!-- Active Speaker Icon -->
-          <svg class="audio-icon audio-icon-playing" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
-            <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
-            <path d="M19.07 4.93a10 10 0 0 1 0 14.14" />
-          </svg>
-        </span>
-        <span class="audio-status-label" id="audio-status-text">AUDIO OFF</span>
-        <span class="audio-equalizer" aria-hidden="true">
-          <span class="eq-bar"></span>
-          <span class="eq-bar"></span>
-          <span class="eq-bar"></span>
-        </span>
-      </button>
-    </aside>
-
-    <!-- Puzzle Fragment Inventory -->
-    <aside id="puzzle-hud" class="puzzle-hud ui-layer" aria-label="Hidden fragments collected">
-      <div class="puzzle-hud-head">
-        <span class="puzzle-hud-label">FRAGMENTS</span>
-        <span id="puzzle-hud-count" class="puzzle-hud-count">0 / 6</span>
-      </div>
-      <ol id="puzzle-hud-slots" class="puzzle-hud-slots"></ol>
-      <button
-        type="button"
-        id="puzzle-open-btn"
-        class="puzzle-open-btn"
-        aria-haspopup="dialog"
-        aria-controls="puzzle-board"
-        title="Open the puzzle board (P)"
-      >
-        ASSEMBLE
-      </button>
-    </aside>
-
-    <!-- Puzzle Assembly Board (Modal Dialog) -->
-    <div
-      id="puzzle-board"
-      class="puzzle-board ui-layer"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="puzzle-board-title"
-      aria-describedby="puzzle-board-hint"
-      hidden
-    >
-      <div class="puzzle-board-backdrop"></div>
-      <section class="puzzle-board-panel">
-        <div class="card-top-row">
-          <span class="card-badge">THE CURATOR'S PUZZLE</span>
-          <button type="button" id="puzzle-close-btn" class="card-close-btn" aria-label="Close puzzle board">✕</button>
-        </div>
-        <h2 id="puzzle-board-title" class="puzzle-board-title">Assemble the hidden canvas</h2>
-        <p id="puzzle-board-hint" class="puzzle-board-hint"></p>
-
-        <div class="puzzle-board-body">
-          <div id="puzzle-grid" class="puzzle-grid" role="group" aria-label="Puzzle board, 3 by 2"></div>
-          <div class="puzzle-tray-wrap">
-            <span class="tech-section-label">YOUR FRAGMENTS</span>
-            <div id="puzzle-tray" class="puzzle-tray" role="group" aria-label="Fragments"></div>
-          </div>
-        </div>
-
-        <div id="puzzle-complete" class="puzzle-complete" hidden>
-          <p class="puzzle-complete-title">You found me.</p>
-          <p class="puzzle-complete-text">
-            Every fragment was a piece of who I am: wonder, curiosity, empathy, precision, heritage and impact.
-            Thank you for walking the galleries.
-          </p>
-          <div class="puzzle-complete-actions">
-            <a class="card-reveal-btn" href="https://github.com/MitraZahiri" target="_blank" rel="noopener noreferrer">Meet Mitra on GitHub</a>
-          </div>
-        </div>
-
-        <div class="puzzle-board-footer">
-          <button type="button" id="puzzle-reset-btn" class="puzzle-reset-btn">Start the hunt again</button>
-        </div>
-      </section>
-    </div>
-
-    <!-- Proximity Prompt: appears when standing before a painting that hides a fragment -->
-    <button type="button" id="look-prompt" class="look-prompt ui-layer" hidden>
-      <kbd aria-hidden="true">E</kbd>
-      <span id="look-prompt-text">Look behind the painting</span>
-    </button>
-
-    <!-- Discovery Toast (visual only; the live announcer speaks for it) -->
-    <div id="museum-toast" class="museum-toast" aria-hidden="true"></div>
-
-    <!-- Accessible Screen Reader Live Announcer -->
-    <div id="a11y-announcer" class="sr-only" aria-live="polite" aria-atomic="true"></div>
-
-    <!-- Main JavaScript Logic -->
     <script type="module" src="./main.js"></script>
   </body>
 </html>
