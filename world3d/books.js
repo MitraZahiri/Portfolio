@@ -35,7 +35,30 @@ const shared = {
   glassGeo: new THREE.BoxGeometry(1.22, 1.72, 0.05),
   sillGeo: new THREE.BoxGeometry(1.75, 0.12, 0.3),
   shutterGeo: new THREE.BoxGeometry(0.62, 1.9, 0.06),
+  bulbGeo: new THREE.SphereGeometry(0.075, 8, 6),
+  bulb: new THREE.MeshStandardMaterial({ color: 0xfff1c8, emissive: 0xffc46b, emissiveIntensity: 2.2, roughness: 0.4 }),
 };
+
+/**
+ * Fairy lights swagged across a cover in scallops, like a bookshop street
+ * at dusk. Returns bulb positions (local to the book) for one instanced mesh.
+ */
+function fairyLightPoints(W, ys) {
+  const pts = [];
+  const scallops = Math.max(2, Math.round(W / 2.6));
+  const span = W / scallops;
+  ys.forEach((y) => {
+    for (let k = 0; k < scallops; k++) {
+      const x0 = -W / 2 + k * span;
+      const bulbs = Math.max(5, Math.round(span / 0.36));
+      for (let j = 0; j < bulbs; j++) {
+        const u = j / bulbs;
+        pts.push(new THREE.Vector3(x0 + u * span, y - Math.sin(u * Math.PI) * 0.45, 0.32));
+      }
+    }
+  });
+  return pts;
+}
 
 function verticalPages() {
   const tex = pageEdges();
@@ -197,6 +220,15 @@ function buildBook(b, info) {
       group.add(mesh);
     });
   }
+
+  // Strings of lights under every floor line and just below the top
+  const lightYs = [];
+  for (let r = 1; r < rows; r++) lightYs.push(GROUND_H + r * FLOOR_H - 0.15);
+  lightYs.push(H - 0.3);
+  const bulbPts = fairyLightPoints(W, lightYs);
+  const bulbs = new THREE.InstancedMesh(shared.bulbGeo, shared.bulb, bulbPts.length);
+  bulbPts.forEach((pt, k) => bulbs.setMatrixAt(k, _m.compose(pt, _q.identity(), _s.set(1, 1, 1))));
+  group.add(bulbs);
 
   // Stone plinth grounding the cover on the pavement
   const plinth = add(new THREE.Mesh(new THREE.BoxGeometry(W + 0.5, 0.7, 0.16), new THREE.MeshStandardMaterial({ color: 0x8a7f6e, roughness: 0.9 })));
