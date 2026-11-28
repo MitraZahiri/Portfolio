@@ -12,6 +12,7 @@
  */
 
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { wood } from './textures.js';
 import { BOOKS, STREET, COAST_Z } from './layout.js';
 import { SEA_LEVEL } from './environment.js';
@@ -201,13 +202,21 @@ export function buildLife(scene) {
     z: b.anchor.z + (i % 2 ? -3.2 : 3.2),
     boardZ: b.anchor.z + (i % 2 ? 2.9 : -2.9),
   }));
+  // Every stall and board is merged into one mesh per material (a handful of draw calls)
+  const parts = new Map([[stallMat, []], [boardMat, []], [chalkMat, []]]);
+  const keepPart = (mesh) => {
+    mesh.updateMatrixWorld(true);
+    parts.get(mesh.material).push(mesh.geometry.clone().applyMatrix4(mesh.matrixWorld));
+    mesh.geometry.dispose();
+  };
   const stallBooks = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshStandardMaterial({ roughness: 0.8 }), stallSpots.length * 14);
   stallSpots.forEach(({ side, x, z, boardZ }, si) => {
     const table = new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.08, 1.8), stallMat);
     table.position.set(x, 0.85, z);
     const base = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.8, 1.7), stallMat);
     base.position.set(x, 0.42, z);
-    scene.add(table, base);
+    keepPart(table);
+    keepPart(base);
     for (let k = 0; k < 14; k++) {
       const h = 0.22 + ((k * 7 + si) % 5) * 0.03;
       _m.compose(_p.set(x - side * 0.1, 0.89 + h / 2, z - 0.8 + k * 0.118), _q.setFromEuler(_e.set((k % 4 === 3 ? 0.25 : 0), 0, 0)), _s.set(0.5, h, 0.1));
@@ -229,12 +238,18 @@ export function buildLife(scene) {
       frame.add(leaf, scribble);
     });
     frame.position.set(bx, 0, boardZ);
-    frame.traverse((o) => o.isMesh && (o.castShadow = true));
-    scene.add(frame);
+    frame.updateMatrixWorld(true);
+    [...frame.children].forEach(keepPart);
     colliders.push({ minX: bx - 0.3, maxX: bx + 0.3, minZ: boardZ - 0.35, maxZ: boardZ + 0.35 });
   });
   stallBooks.castShadow = true;
   scene.add(stallBooks);
+  parts.forEach((geos, mat) => {
+    const merged = new THREE.Mesh(mergeGeometries(geos), mat);
+    merged.castShadow = merged.receiveShadow = true;
+    scene.add(merged);
+    geos.forEach((g) => g.dispose());
+  });
 
   // --- Fountain in the plaza -----------------------------------------------------------
   const stone = new THREE.MeshStandardMaterial({ color: 0xe8dcc4, roughness: 0.6 });
