@@ -127,6 +127,7 @@ portfolio/
 │   ├── player.js              # First-person walking (scroll/WASD/drag/touch)
 │   ├── interact.js            # Point / E / Nearby-list interaction system
 │   ├── hall.js · hallGame.js  # The Sunlit Hall · little Mitra, hands, thoughts
+│   ├── dreamStair.js          # Staircase of books at sea, grows with hall progress
 │   └── puzzles/               # horizon · glass · frame · grid
 ├── style.css                  # Master CSS stylesheet & design tokens (sticker/ink palette)
 ├── vite.config.js             # Vite bundler configuration
