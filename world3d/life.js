@@ -166,6 +166,71 @@ export function buildLife(scene) {
   applyFlags(0);
   updaters.push((dt, t) => !reducedMotion.matches && applyFlags(t));
 
+  // --- Strings of lights over the street, between the bunting --------------------------
+  const bulbPts = [];
+  for (let z = 25.5; z > -46; z -= 11) {
+    const span = STREET.halfWidth * 2 + 5;
+    const n = 30;
+    for (let k = 0; k <= n; k++) {
+      const t = k / n;
+      // Slung diagonally across the street, sagging in the middle
+      bulbPts.push([-span / 2 + span * t, 8.3 - Math.sin(t * Math.PI) * 1.4, z - 1.5 + t * 3]);
+    }
+  }
+  const bulbs = new THREE.InstancedMesh(
+    new THREE.SphereGeometry(0.09, 8, 6),
+    new THREE.MeshStandardMaterial({ color: 0xfff1c8, emissive: 0xffc46b, emissiveIntensity: 2.2, roughness: 0.4 }),
+    bulbPts.length
+  );
+  bulbPts.forEach(([x, y, z], i) => bulbs.setMatrixAt(i, _m.compose(_p.set(x, y, z), _q.identity(), _s.set(1, 1, 1))));
+  scene.add(bulbs);
+
+  // --- Book stalls and chalk boards outside the bookshop doors --------------------------
+  const spineColors = ['#c8321f', '#1f6f63', '#2f3f8f', '#e0a526', '#8a2e5e', '#3f7d3a', '#f3ead2'];
+  const stallMat = new THREE.MeshStandardMaterial({ map: wood('#6b4a2e'), roughness: 0.8 });
+  const boardMat = new THREE.MeshStandardMaterial({ color: 0x2b3a33, roughness: 0.9 });
+  const chalkMat = new THREE.MeshStandardMaterial({ color: 0xf3ead2, roughness: 0.9 });
+  const stallSpots = BOOKS.filter((b) => b.front !== '+z').map((b, i) => ({
+    side: Math.sign(b.anchor.x),
+    x: b.anchor.x - Math.sign(b.anchor.x) * 0.65,
+    z: b.anchor.z + (i % 2 ? -3.2 : 3.2),
+    boardZ: b.anchor.z + (i % 2 ? 2.9 : -2.9),
+  }));
+  const stallBooks = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshStandardMaterial({ roughness: 0.8 }), stallSpots.length * 14);
+  stallSpots.forEach(({ side, x, z, boardZ }, si) => {
+    const table = new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.08, 1.8), stallMat);
+    table.position.set(x, 0.85, z);
+    const base = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.8, 1.7), stallMat);
+    base.position.set(x, 0.42, z);
+    scene.add(table, base);
+    for (let k = 0; k < 14; k++) {
+      const h = 0.22 + ((k * 7 + si) % 5) * 0.03;
+      _m.compose(_p.set(x - side * 0.1, 0.89 + h / 2, z - 0.8 + k * 0.118), _q.setFromEuler(_e.set((k % 4 === 3 ? 0.25 : 0), 0, 0)), _s.set(0.5, h, 0.1));
+      stallBooks.setMatrixAt(si * 14 + k, _m);
+      stallBooks.setColorAt(si * 14 + k, new THREE.Color(spineColors[(k + si * 3) % spineColors.length]));
+    }
+    colliders.push({ minX: x - 0.4, maxX: x + 0.4, minZ: z - 0.95, maxZ: z + 0.95 });
+
+    // A-frame chalk board, leaning toward the street
+    const bx = x - side * 0.3;
+    const frame = new THREE.Group();
+    [-1, 1].forEach((f) => {
+      const leaf = new THREE.Mesh(new THREE.BoxGeometry(0.05, 1.0, 0.62), boardMat);
+      leaf.position.set(f * 0.17, 0.5, 0);
+      leaf.rotation.z = -f * 0.2;
+      const scribble = new THREE.Mesh(new THREE.BoxGeometry(0.01, 0.06, 0.4), chalkMat);
+      scribble.position.set(f * 0.2, 0.72, 0);
+      scribble.rotation.z = -f * 0.2;
+      frame.add(leaf, scribble);
+    });
+    frame.position.set(bx, 0, boardZ);
+    frame.traverse((o) => o.isMesh && (o.castShadow = true));
+    scene.add(frame);
+    colliders.push({ minX: bx - 0.3, maxX: bx + 0.3, minZ: boardZ - 0.35, maxZ: boardZ + 0.35 });
+  });
+  stallBooks.castShadow = true;
+  scene.add(stallBooks);
+
   // --- Fountain in the plaza -----------------------------------------------------------
   const stone = new THREE.MeshStandardMaterial({ color: 0xe8dcc4, roughness: 0.6 });
   const fountain = new THREE.Group();
@@ -211,8 +276,14 @@ export function buildLife(scene) {
     { path: [[46, -66], [12, -66]], shirt: '#ffc93c', speed: 1.1 },
     { path: [[-14, -54], [14, -54]], shirt: '#4f8be6', speed: 0.8 },
     { path: [[-20, 52], [20, 36]], shirt: '#8ccf4d', speed: 1.0 },
+    // More neighbours: a child racing ahead, window shoppers, an evening stroll
+    { path: [[-2.5, 26], [-2.5, -40]], shirt: '#ffc93c', speed: 1.7, scale: 0.66 },
+    { path: [[3.4, -42], [3.4, 30]], shirt: '#c8321f', speed: 0.9, ponytail: true },
+    { path: [[-24, 40], [-6, 58]], shirt: '#1f6f63', speed: 0.85, ponytail: true },
+    { path: [[30, -60], [56, -72]], shirt: '#9b8cf7', speed: 1.05 },
+    { path: [[-56, -70], [-36, -62]], shirt: '#2ec4b6', speed: 0.95, scale: 0.7 },
   ].map((w, i) => {
-    const person = makePerson({ shirt: w.shirt, pants: i % 2 ? '#4a4360' : '#2f5ea8', ponytail: w.ponytail, hair: i % 3 ? '#3a2a20' : '#1f1a2e' });
+    const person = makePerson({ shirt: w.shirt, pants: i % 2 ? '#4a4360' : '#2f5ea8', ponytail: w.ponytail, hair: i % 3 ? '#3a2a20' : '#1f1a2e', scale: w.scale || 1 });
     scene.add(person);
     const [a, b] = w.path.map(([x, z]) => new THREE.Vector3(x, 0, z));
     return { person, a, b, len: a.distanceTo(b), speed: w.speed, t: (i * 0.37) % 1, dir: 1 };
