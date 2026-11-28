@@ -168,14 +168,19 @@ export function buildLife(scene) {
 
   // --- Strings of lights over the street, between the bunting --------------------------
   const bulbPts = [];
+  const wireMat = new THREE.MeshStandardMaterial({ color: 0x2b2838, roughness: 0.7 });
   for (let z = 25.5; z > -46; z -= 11) {
     const span = STREET.halfWidth * 2 + 5;
     const n = 30;
+    const wire = [];
     for (let k = 0; k <= n; k++) {
       const t = k / n;
       // Slung diagonally across the street, sagging in the middle
-      bulbPts.push([-span / 2 + span * t, 8.3 - Math.sin(t * Math.PI) * 1.4, z - 1.5 + t * 3]);
+      const pt = [-span / 2 + span * t, 8.3 - Math.sin(t * Math.PI) * 1.4, z - 1.5 + t * 3];
+      bulbPts.push(pt);
+      wire.push(new THREE.Vector3(pt[0], pt[1] + 0.1, pt[2]));
     }
+    scene.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(wire), 40, 0.015, 4), wireMat));
   }
   const bulbs = new THREE.InstancedMesh(
     new THREE.SphereGeometry(0.09, 8, 6),
