@@ -49,9 +49,9 @@ export const BOOKS = [
   { id: 'quiet-garden', mind: true, front: '+x', anchor: { x: -8.5, z: -35 }, W: 18, D: 10.5, H: 7, color: '#4fae5b', spine: '#2f7d3b' },
   { id: 'noise-studio', mind: true, front: '-x', anchor: { x: 8.5, z: 14 }, W: 12, D: 10, H: 15, color: '#4f8be6', spine: '#2f63b5' },
   { id: 'memory-archive', mind: true, front: '-x', anchor: { x: 8.5, z: -11 }, W: 18, D: 11, H: 17, color: '#f28fb5', spine: '#d9719b' },
-  { id: 'margin-cafe', name: 'Margin Café', part: 'closed for thinking', front: '-x', anchor: { x: 8.5, z: -37 }, W: 14, D: 9, H: 8, color: '#2ec4b6', spine: '#1a8f9f' },
-  { id: 'post-office', name: 'Post Office', part: 'letters I never sent', front: '+z', anchor: { x: -17, z: 28 }, W: 14, D: 7.5, H: 10, color: '#f4b02a', spine: '#c98b14' },
-  { id: 'paper-house', name: 'Paper House', part: 'drafts live here', front: '+z', anchor: { x: 17, z: 28 }, W: 14, D: 7.5, H: 12, color: '#9b8cf7', spine: '#7262d9' },
+  { id: 'margin-cafe', name: 'Margin Café', part: 'closed for thinking', sign: 'CAFÉ', front: '-x', anchor: { x: 8.5, z: -37 }, W: 14, D: 9, H: 8, color: '#2ec4b6', spine: '#1a8f9f' },
+  { id: 'post-office', name: 'Post Office', part: 'letters I never sent', sign: 'POST', front: '+z', anchor: { x: -17, z: 28 }, W: 14, D: 7.5, H: 10, color: '#f4b02a', spine: '#c98b14' },
+  { id: 'paper-house', name: 'Paper House', part: 'drafts live here', sign: 'DRAFTS', front: '+z', anchor: { x: 17, z: 28 }, W: 14, D: 7.5, H: 12, color: '#9b8cf7', spine: '#7262d9' },
 ];
 
 /** World-space footprint of a book from its anchor/orientation. */

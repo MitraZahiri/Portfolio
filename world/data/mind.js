@@ -13,6 +13,7 @@
 export const BUILDINGS = [
   {
     id: 'sunlit-hall',
+    sign: 'DESIGN', // the glowing blade sign by the door
     name: 'The Sunlit Hall',
     part: 'my love for design',
     open: true,
@@ -20,6 +21,7 @@ export const BUILDINGS = [
   },
   {
     id: 'curiosity-tower',
+    sign: 'WHY?', // the glowing blade sign by the door
     name: 'Curiosity Tower',
     part: 'the questions I can’t stop asking',
     open: false,
@@ -27,6 +29,7 @@ export const BUILDINGS = [
   },
   {
     id: 'noise-studio',
+    sign: 'IDEAS', // the glowing blade sign by the door
     name: 'The Noise Studio',
     part: 'where ideas collide',
     open: false,
@@ -34,6 +37,7 @@ export const BUILDINGS = [
   },
   {
     id: 'memory-archive',
+    sign: 'PLACES', // the glowing blade sign by the door
     name: 'Memory Archive',
     part: 'the places that made me',
     open: false,
@@ -41,6 +45,7 @@ export const BUILDINGS = [
   },
   {
     id: 'night-workshop',
+    sign: 'BUILD', // the glowing blade sign by the door
     name: 'Night Workshop',
     part: 'the engineer who builds it',
     open: false,
@@ -48,6 +53,7 @@ export const BUILDINGS = [
   },
   {
     id: 'quiet-garden',
+    sign: 'REST', // the glowing blade sign by the door
     name: 'Quiet Garden',
     part: 'how I rest and care',
     open: false,

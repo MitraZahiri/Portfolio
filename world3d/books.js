@@ -107,6 +107,37 @@ function spineTitle(text, color) {
   return t;
 }
 
+/** Vertical shop sign: stacked letters ringed with bulbs, like an old bookshop. */
+function bladeTexture(word, bg) {
+  const letters = [...word];
+  const c = document.createElement('canvas');
+  c.width = 160;
+  c.height = 120 * letters.length + 80;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, c.width, c.height);
+  ctx.strokeStyle = '#fff8e8';
+  ctx.lineWidth = 8;
+  ctx.strokeRect(14, 14, c.width - 28, c.height - 28);
+  ctx.fillStyle = '#ffd98a';
+  for (let y = 30; y < c.height - 20; y += 26) {
+    [6, c.width - 6].forEach((x) => {
+      ctx.beginPath();
+      ctx.arc(x, y, 5, 0, Math.PI * 2);
+      ctx.fill();
+    });
+  }
+  ctx.fillStyle = '#fff8e8';
+  ctx.font = '700 96px Fredoka, "Trebuchet MS", sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  letters.forEach((ch, i) => ctx.fillText(ch, c.width / 2, 40 + 120 * i + 62));
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = 8;
+  return t;
+}
+
 function shade(hex, f) {
   const c = new THREE.Color(hex);
   c.multiplyScalar(f);
@@ -272,6 +303,20 @@ function buildBook(b, info) {
   );
   sign.position.set(0, 4.2 + signW / 8 - 0.4, 0.1);
 
+  // Glowing blade sign sticking out from the cover, readable down the street
+  if (info.sign) {
+    const len = [...info.sign].length;
+    const h = Math.min(0.75 * len + 0.5, H - 4.4);
+    const w = h / ((120 * len + 80) / 160);
+    const tex = bladeTexture(info.sign, info.signColor);
+    const face = new THREE.MeshStandardMaterial({ map: tex, emissiveMap: tex, emissive: 0xffffff, emissiveIntensity: 0.35, roughness: 0.6 });
+    const edge = new THREE.MeshStandardMaterial({ color: 0x1f1a2e, roughness: 0.5 });
+    const blade = add(new THREE.Mesh(new THREE.BoxGeometry(0.14, h, w), [face, face, edge, edge, edge, edge]), false);
+    blade.position.set(W / 2 - 0.5, 3.9 + h / 2, 0.35 + w / 2);
+    const arm = add(new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.06, w + 0.4), edge), false);
+    arm.position.set(W / 2 - 0.5, 3.95 + h, 0.2 + w / 2);
+  }
+
   // "Soon" plaque on doors that are still closed
   if (info.plaque) {
     const plaque = add(
@@ -288,6 +333,7 @@ function buildBook(b, info) {
   return group;
 }
 
+const SIGN_COLORS = ['#c8321f', '#1f6f63', '#2f3f8f', '#8a2e5e'];
 const SHUTTERS = ['#2f8f83', '#2f63b5', '#e8553e', '#5a9a35', '#7262d9'];
 
 /**
@@ -304,6 +350,8 @@ export function buildBooks(scene, books, mind) {
       part: m ? m.part : b.part,
       plaque: m && !m.open ? 'soon' : b.mind ? '' : 'closed',
       shutter: SHUTTERS[i % SHUTTERS.length],
+      sign: m ? m.sign : b.sign,
+      signColor: SIGN_COLORS[i % SIGN_COLORS.length],
     };
     const group = buildBook(b, info);
     scene.add(group);
