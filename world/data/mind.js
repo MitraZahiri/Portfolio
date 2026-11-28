@@ -100,6 +100,18 @@ export const HALL_LINES = {
   done: 'You fixed my favourite room. Thank you for looking so carefully — that’s exactly how I look at the world.',
 };
 
+/** The staircase of books out at sea, behind the Sunlit Hall. */
+export const DREAM_STAIR = {
+  label: 'Look up at the staircase of books',
+  detail: (found, total) => (found >= total ? 'the door at the top is open' : `${found} of ${total} flights built`),
+  look: (found, total) =>
+    found >= total
+      ? 'Every book is in place. The staircase climbs all the way into the clouds, and the arch at the top opens onto a sunlit meadow — someone is already standing in the doorway.'
+      : `A pile of giant books out at sea turns into a staircase that spirals toward a floating island. It is only partly built — every thought you find in the Sunlit Hall adds another flight. ${total - found} to go.`,
+  grows: 'Out at sea, another flight of books settles onto the staircase.',
+  opens: 'Out at sea, the staircase of books reaches the clouds and the arch at the top fills with light.',
+};
+
 /** Shown when every thought in the hall has been found. */
 export const HALL_MANIFESTO = {
   title: 'Why I design',
@@ -108,5 +120,5 @@ export const HALL_MANIFESTO = {
     'I’m a designer who also builds: sketches, brands, interfaces, devices. But it always starts here, in this bright room by the sea, with the feeling that something could be better.',
   ],
   signoff: 'Mitra',
-  next: 'The stairs now lead up to Curiosity Tower — its doors open soon.',
+  next: 'Look out to sea: the staircase of books is finished, and the door at the top is open. The next room in my head is on its way.',
 };

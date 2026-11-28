@@ -16,6 +16,7 @@ import { buildGround } from './world3d/town.js';
 import { buildBooks } from './world3d/books.js';
 import { buildHall } from './world3d/hall.js';
 import { buildLife } from './world3d/life.js';
+import { buildDreamStair, STAIR_BASE } from './world3d/dreamStair.js';
 import { createInteractions } from './world3d/interact.js';
 import { createHallGame } from './world3d/hallGame.js';
 import { mountHorizon } from './world3d/puzzles/horizon.js';
@@ -25,7 +26,7 @@ import { mountGrid } from './world3d/puzzles/grid.js';
 import { createPlayer } from './world3d/player.js';
 import { START, BOUNDS, BOOKS, footprint, hallColliders } from './world3d/layout.js';
 import { createProgress } from './world/progress.js';
-import { BUILDINGS, HALL_PUZZLES, HALL_THOUGHTS } from './world/data/mind.js';
+import { BUILDINGS, HALL_PUZZLES, HALL_THOUGHTS, DREAM_STAIR } from './world/data/mind.js';
 import { mountSketchbook } from './world/thoughts.js';
 import { createSound } from './world/audio.js';
 import { announce, toast } from './world/ui.js';
@@ -46,6 +47,7 @@ await Promise.all(
 const books = buildBooks(engine.scene, BOOKS, BUILDINGS);
 const hall = buildHall(engine.scene);
 const life = buildLife(engine.scene);
+const stair = buildDreamStair(engine.scene);
 
 const colliders = [...BOOKS.map(footprint), ...hallColliders(), ...hall.colliders, hall.stairsCollider, ...life.colliders];
 // Deep links: ?at=hall (in front of the Sunlit Hall) or ?at=inside (in the hall)
@@ -54,11 +56,12 @@ const SPAWNS = {
   inside: { x: 0, z: -60.5, yaw: 0 },
   arches: { x: 0, z: -71, yaw: 0 },
   sketch: { x: -6, z: -66, yaw: Math.PI / 2 },
+  stair: { x: 14, z: -75, yaw: 0.3 },
 };
 const spawn = SPAWNS[new URLSearchParams(window.location.search).get('at')] || START;
 const player = createPlayer(engine, { start: spawn, colliders, bounds: BOUNDS });
 // Developer hook for automated tests only (?debug)
-if (new URLSearchParams(window.location.search).has('debug')) window.__mz = { player, progress };
+if (new URLSearchParams(window.location.search).has('debug')) window.__mz = { player, progress, stair };
 
 const interactions = createInteractions(engine, player, {
   prompt: document.getElementById('prompt'),
@@ -80,6 +83,7 @@ engine.onUpdate((dt, t) => {
   player.update(dt);
   environment.update(dt, t, player.position);
   life.update(dt, t);
+  stair.update(dt, t);
   hallGame.update(dt, t);
   interactions.update(dt);
 });
@@ -99,6 +103,29 @@ books.forEach((book) => {
       else toast(`${book.name}: ${book.part}.`);
     },
   });
+});
+
+// --- The staircase of books grows with every thought found in the hall --------------
+const hallFound = () => progress.solvedCount('sunlit-hall');
+const hallTotal = HALL_PUZZLES.length;
+stair.setProgress(hallFound(), hallTotal, false);
+progress.subscribe((event) => {
+  if (event.building !== 'sunlit-hall') return;
+  stair.setProgress(hallFound(), hallTotal, event.type !== 'reset');
+  if (event.type === 'solve') setTimeout(() => toast(hallFound() >= hallTotal ? DREAM_STAIR.opens : DREAM_STAIR.grows, { ms: 4200 }), 2600);
+});
+interactions.register({
+  id: 'dream-stair',
+  objects: [],
+  listOnly: true,
+  at: stair.lookout,
+  reach: 9,
+  label: () => DREAM_STAIR.label,
+  detail: () => DREAM_STAIR.detail(hallFound(), hallTotal),
+  use: () => {
+    player.faceTowards(STAIR_BASE.x, STAIR_BASE.z);
+    announce(DREAM_STAIR.look(hallFound(), hallTotal));
+  },
 });
 
 // --- Where am I ---------------------------------------------------------------------
@@ -186,5 +213,6 @@ progress.subscribe((event) => {
 
 window.addEventListener('beforeunload', () => {
   player.dispose();
+  stair.dispose();
   engine.dispose();
 });
