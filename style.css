@@ -273,6 +273,9 @@ kbd {
 #world {
   position: fixed;
   inset: 0;
+  /* Drag-to-look must never paint a text selection over the HUD */
+  user-select: none;
+  -webkit-user-select: none;
 }
 
 .world-canvas {
