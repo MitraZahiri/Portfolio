@@ -27,6 +27,8 @@ const _p = new THREE.Vector3();
 // Shared resources across every book
 const shared = {
   glass: new THREE.MeshStandardMaterial({ color: 0x24465f, roughness: 0.06, metalness: 0.65, envMapIntensity: 1.4 }),
+  // Someone is home: warm lamplight behind some of the panes
+  litGlass: new THREE.MeshStandardMaterial({ color: 0x5a3a1c, emissive: 0xffb45e, emissiveIntensity: 1.1, roughness: 0.2 }),
   frame: new THREE.MeshStandardMaterial({ color: 0xfaf5ea, roughness: 0.6 }),
   doorWood: null,
   windowFrameGeo: new THREE.BoxGeometry(1.5, 2.0, 0.14),
@@ -155,7 +157,16 @@ function buildBook(b, info) {
   const n = cols * rows;
   if (n > 0) {
     const frames = new THREE.InstancedMesh(shared.windowFrameGeo, shared.frame, n);
-    const glass = new THREE.InstancedMesh(shared.glassGeo, shared.glass, n);
+    // A stable pseudo-random pick of which rooms have their lamps on
+    const lit = Array.from({ length: n }, (_, k) => (Math.sin((k + 1) * 12.9898 + W * 78.233 + H) * 43758.5453) % 1);
+    const isLit = lit.map((v) => Math.abs(v) < 0.38);
+    const litCount = isLit.filter(Boolean).length;
+    const glass = new THREE.InstancedMesh(shared.glassGeo, shared.glass, Math.max(1, n - litCount));
+    glass.count = n - litCount;
+    const litGlass = new THREE.InstancedMesh(shared.glassGeo, shared.litGlass, Math.max(1, litCount));
+    litGlass.count = litCount;
+    let gi = 0;
+    let li = 0;
     const sills = new THREE.InstancedMesh(shared.sillGeo, shared.frame, n);
     const shutterMat = new THREE.MeshStandardMaterial({ color: info.shutter, roughness: 0.7 });
     const shutters = new THREE.InstancedMesh(shared.shutterGeo, shutterMat, n * 2);
@@ -168,7 +179,8 @@ function buildBook(b, info) {
         _m.compose(_p.set(x, y, 0.07), _q.identity(), _s.set(1, 1, 1));
         frames.setMatrixAt(i, _m);
         _m.compose(_p.set(x, y, 0.12), _q, _s);
-        glass.setMatrixAt(i, _m);
+        if (isLit[i]) litGlass.setMatrixAt(li++, _m);
+        else glass.setMatrixAt(gi++, _m);
         _m.compose(_p.set(x, y - 1.05, 0.18), _q, _s);
         sills.setMatrixAt(i, _m);
         // Shutters open flat against the wall either side
@@ -179,7 +191,7 @@ function buildBook(b, info) {
         i++;
       }
     }
-    [frames, glass, sills, shutters].forEach((mesh) => {
+    [frames, glass, litGlass, sills, shutters].forEach((mesh) => {
       mesh.castShadow = true;
       mesh.receiveShadow = true;
       group.add(mesh);
