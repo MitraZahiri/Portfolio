@@ -15,6 +15,8 @@
 [![JavaScript](https://img.shields.io/badge/JavaScript-ES2022-f7df1e?logo=javascript&logoColor=black)](https://developer.mozilla.org/docs/Web/JavaScript)
 [![Oxlint](https://img.shields.io/badge/lint-oxlint-0ea5e9?logo=rust&logoColor=white)](https://oxc.rs/docs/guide/usage/linter)
 [![WCAG 2.2 AA](https://img.shields.io/badge/a11y-WCAG%202.2%20AA-2e7d32?logo=accessibility&logoColor=white)](https://www.w3.org/TR/WCAG22/)
+[![Rooms open](https://img.shields.io/badge/rooms%20open-2%20of%206-2ec4b6)](./world/data/mind.js)
+[![Night Workshop](https://img.shields.io/badge/night%20workshop-tests%20passing-1f9d55)](./world3d/workshop.js)
 [![Staircase of books](https://img.shields.io/badge/staircase-72%20books-c8321f)](./world3d/dreamStair.js)
 [![No image assets](https://img.shields.io/badge/image%20assets-0-f59ac0)](./world3d/textures.js)
 [![License: Proprietary](https://img.shields.io/badge/license-proprietary-6e0f1c)](./LICENSE)
@@ -24,7 +26,7 @@
 > A sunny seaside town on a cliff, where every building is a giant book — and every book is one part of my mind.
 > Walk the streets in first person, step inside, and the thoughts that live there come out through play.
 
-**▶ Walk in:** [mitrazahiri.github.io/Portfolio](https://mitrazahiri.github.io/Portfolio/) · straight to the hall: [`?at=hall`](https://mitrazahiri.github.io/Portfolio/?at=hall) · the staircase of books: [`?at=stair`](https://mitrazahiri.github.io/Portfolio/?at=stair)
+**▶ Walk in:** [mitrazahiri.github.io/Portfolio](https://mitrazahiri.github.io/Portfolio/) · straight to the hall: [`?at=hall`](https://mitrazahiri.github.io/Portfolio/?at=hall) · the Night Workshop: [`?at=workshop`](https://mitrazahiri.github.io/Portfolio/?at=workshop) · the staircase of books: [`?at=stair`](https://mitrazahiri.github.io/Portfolio/?at=stair)
 
 ---
 
@@ -33,10 +35,10 @@
 | Building | Part of my mind | Status |
 | :--- | :--- | :--- |
 | ☀️ **The Sunlit Hall** (by the sea) | my love for design | **open** — walk in, 4 puzzles, 4 thoughts |
+| 🔧 **Night Workshop** (red book, left side of Main Street) | how I build software | **open** — walk in, 3 puzzles, 3 thoughts |
 | 🌿 Curiosity Tower | the questions I can’t stop asking | coming soon — knock on the door |
 | 🔵 The Noise Studio | where ideas collide | coming soon |
 | 🌸 Memory Archive | the places that made me | coming soon |
-| 🔧 Night Workshop | the engineer who builds it | coming soon |
 | 🌳 Quiet Garden | how I rest and care | coming soon |
 
 Every book-building wears strings of fairy lights, a glowing blade sign by its door and warm lamplight in some of its windows, with a book stall and a chalk board out front. Around them: a plaza with a fountain, bunting and lights slung over the main street, trees and street lamps, neighbours (and a child or two) strolling, benches facing the sea, gulls and sailboats.
@@ -53,6 +55,14 @@ Inspired by the story-through-puzzles feeling of *Leila* and *Gorogoa*, but in a
 2. **Colour is a temperature** — pick up the red, yellow and blue glass lying around and fit each into its shape in the rose window. Coloured light pours across the floor.
 3. **Every sketch wants to be real** — take the pencil sketch off the wall and hang it on its outline opposite. A real staircase climbs toward Curiosity Tower.
 4. **Structure sets me free** — look through the designer’s ruler to see a layout grid over the room, then touch the three marks hidden on it.
+
+## 🔧 The Night Workshop — how to play
+
+Step through the red book’s open door and it is always a little past midnight: a starry ceiling, fairy lights, a big screen of code with a red **3 tests failing** bar, and little Mitra in her night-shift hoodie. Each puzzle fixes one test; fix all three and the screen turns green.
+
+1. **A bug is a clue, not a failure** — a glowing bug crawls over the screen. Bare hands are too slow: take the jar from the shelf by the door, then follow the bug from the screen to the circuit board to the desk, and trap it.
+2. **Small parts, clear rules** — a logic board on the left wall: *A AND B, AND NOT C* lights the lamp. Flip the three levers; every wire glows when current runs through it.
+3. **Order is a kind of kindness** — five numbered blocks on the right-hand table are out of order. Swap neighbours (a bubble sort by hand) until they climb from 1 to 5.
 
 Stuck? Talk to little Mitra (or press **Hint**). Every thought you find goes into the **sketchbook**, and progress is saved in your browser.
 
@@ -72,7 +82,7 @@ Stuck? Talk to little Mitra (or press **Hint**). Every thought you find goes int
 
 ## ✎ Editing my thoughts
 
-Every word a visitor reads lives in **[`world/data/mind.js`](./world/data/mind.js)** — buildings, the four thoughts, hints, little Mitra’s lines and the closing manifesto. They are drafts: rewrite them in your own words; no other file needs to change.
+Every word a visitor reads lives in **[`world/data/mind.js`](./world/data/mind.js)** — buildings and their signs, each room’s thoughts, hints, little Mitra’s lines, the workshop’s screen and both manifestos. They are drafts: rewrite them in your own words; no other file needs to change.
 
 ## ♿ Accessibility
 
@@ -104,9 +114,10 @@ portfolio/
     ├── player.js           # First-person walking & collision
     ├── interact.js         # Point / E / Nearby interaction system
     ├── hall.js             # The Sunlit Hall, inside and out
-    ├── hallGame.js         # Little Mitra, hands, thoughts
+    ├── workshop.js         # The Night Workshop interior (walk-in book)
+    ├── rooms.js            # One controller for every open room: Mitra, hands, thoughts
     ├── dreamStair.js       # The staircase of books that grows with progress
-    └── puzzles/            # horizon · glass · frame · grid
+    └── puzzles/            # hall: horizon · glass · frame · grid — workshop: bug · circuit · sort
 ```
 
 ```bash
