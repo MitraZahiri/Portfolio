@@ -158,6 +158,7 @@ export const WORKSHOP_LINES = {
 
 /** What the workshop's big screen shows. */
 export const WORKSHOP_SCREEN = {
+  neon: '{ ship it }',
   failing: (left) => `${left} test${left === 1 ? '' : 's'} failing`,
   passing: 'all tests passed — ship it!',
 };
