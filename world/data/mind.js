@@ -45,11 +45,11 @@ export const BUILDINGS = [
   },
   {
     id: 'night-workshop',
-    sign: 'BUILD', // the glowing blade sign by the door
+    sign: 'CODE', // the glowing blade sign by the door
     name: 'Night Workshop',
-    part: 'the engineer who builds it',
-    open: false,
-    blurb: 'Where sketches get wires, code and screws. Coming soon.',
+    part: 'how I build software',
+    open: true,
+    blurb: 'It’s always a little past midnight in here. Where my sketches get code, wires and tests.',
   },
   {
     id: 'quiet-garden',
@@ -121,4 +121,53 @@ export const HALL_MANIFESTO = {
   ],
   signoff: 'Mitra',
   next: 'Look out to sea: the staircase of books is finished, and the door at the top is open. The next room in my head is on its way.',
+};
+
+/** The thoughts hidden in the Night Workshop, one per puzzle. */
+export const WORKSHOP_THOUGHTS = {
+  bug: {
+    title: 'A bug is a clue, not a failure',
+    text: 'I like debugging more than I should admit. A bug is the system telling me exactly where my picture of it was wrong. I chase it calmly, one guess at a time — and once it’s caught, I understand the whole thing better than before.',
+    note: '— bugs never stay where you first see them.',
+    hint: 'A glowing bug is crawling over the big screen. Bare hands won’t do — find the jar on the shelf by the door, then go after it.',
+  },
+  circuit: {
+    title: 'Small parts, clear rules',
+    text: 'Software is a city of tiny switches. Each one is simple on its own; the magic is in how they are wired together. I love designing those rules so the whole thing lights up exactly when it should — and never when it shouldn’t.',
+    note: '— A and B, and not C.',
+    hint: 'The board on the left wall is a little circuit. Follow the wires: the lamp needs A and B on, and C off. Flip the levers under it.',
+  },
+  sort: {
+    title: 'Order is a kind of kindness',
+    text: 'An algorithm is just a careful recipe for making a mess make sense. Compare two neighbours, swap if they’re wrong, repeat. When code, data or a team’s work is sorted out, everyone can climb it like a staircase.',
+    note: '— one swap at a time.',
+    hint: 'The numbered blocks on the right are out of order. Swap neighbours until they climb from 1 to 5, smallest first.',
+  },
+};
+
+/** Order in which the workshop's puzzles are hinted. */
+export const WORKSHOP_PUZZLES = ['bug', 'circuit', 'sort'];
+
+/** Spoken by little Mitra inside the workshop. */
+export const WORKSHOP_LINES = {
+  welcome:
+    'Welcome to the Night Workshop — it’s always a little past midnight in here. This is where my sketches get code, wires and tests. But the build is failing… help me ship it?',
+  progress: (found, total) => `${found} of ${total} fixed. The tests are still red — keep going!`,
+  done: 'All tests pass! Thank you — that green screen is my favourite colour in the whole city.',
+};
+
+/** What the workshop's big screen shows. */
+export const WORKSHOP_SCREEN = {
+  failing: (left) => `${left} test${left === 1 ? '' : 's'} failing`,
+  passing: 'all tests passed — ship it!',
+};
+
+/** Shown when every thought in the workshop has been found. */
+export const WORKSHOP_MANIFESTO = {
+  title: 'Why I build',
+  paragraphs: [
+    'Design tells me what should exist. Engineering is how I make it real. I write code the way I sketch: small honest steps, tested often, rewritten without fear.',
+    'I’m happiest where the two meet — a designer who can open the hood, and an engineer who still cares how it feels to use. Night after night, that’s what this workshop is for.',
+  ],
+  signoff: 'Mitra',
 };
