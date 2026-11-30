@@ -259,8 +259,10 @@ export function buildWorkshop(book, words) {
   lampHead.position.set(-2.1, 1.62, minZ + 0.72);
   const chair = add(new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.08, 0.6), std({ color: 0x7262d9 })));
   chair.position.set(-0.2, 0.55, minZ + 1.9);
-  const chairBack = add(new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.7, 0.07), std({ color: 0x7262d9 })));
-  chairBack.position.set(-0.2, 0.95, minZ + 2.2);
+  // A low backrest, so it never hides the desk from someone walking up to it
+  const chairBack = add(new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.42, 0.07), std({ color: 0x7262d9 })));
+  chairBack.position.set(-0.2, 0.82, minZ + 2.2);
+  chairBack.rotation.x = 0.12;
   const chairLeg = add(new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.5), frameMat));
   chairLeg.position.set(-0.2, 0.27, minZ + 1.9);
 
