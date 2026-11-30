@@ -27,6 +27,7 @@ const FRONT_CONE = Math.cos(THREE.MathUtils.degToRad(38));
  * @property {() => void} use
  * @property {number} [reach]  metres (default 4)
  * @property {boolean} [listOnly]  only offered in the Nearby panel, never by E/pointing
+ * @property {(p: THREE.Vector3) => boolean} [zone]  only usable while the visitor stands here (e.g. inside a room)
  */
 
 export function createInteractions(engine, player, { prompt, list, panel }) {
@@ -51,7 +52,8 @@ export function createInteractions(engine, player, { prompt, list, panel }) {
     const p = posOf(it);
     return Math.hypot(p.x - player.position.x, p.z - player.position.z);
   };
-  const usable = (it) => Boolean(it.label());
+  // Things inside a room are not offered through its walls
+  const usable = (it) => (!it.zone || it.zone(player.position)) && Boolean(it.label());
 
   function register(it) {
     items.set(it.id, it);

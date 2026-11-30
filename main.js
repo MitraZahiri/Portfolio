@@ -18,15 +18,15 @@ import { buildHall } from './world3d/hall.js';
 import { buildLife } from './world3d/life.js';
 import { buildDreamStair, STAIR_BASE } from './world3d/dreamStair.js';
 import { createInteractions } from './world3d/interact.js';
-import { createHallGame } from './world3d/hallGame.js';
+import { createRooms } from './world3d/rooms.js';
 import { mountHorizon } from './world3d/puzzles/horizon.js';
 import { mountGlass } from './world3d/puzzles/glass.js';
 import { mountFrame } from './world3d/puzzles/frame.js';
 import { mountGrid } from './world3d/puzzles/grid.js';
 import { createPlayer } from './world3d/player.js';
-import { START, BOUNDS, BOOKS, footprint, hallColliders } from './world3d/layout.js';
+import { START, BOUNDS, BOOKS, HALL, footprint, hallColliders } from './world3d/layout.js';
 import { createProgress } from './world/progress.js';
-import { BUILDINGS, HALL_PUZZLES, HALL_THOUGHTS, DREAM_STAIR } from './world/data/mind.js';
+import { BUILDINGS, HALL_PUZZLES, HALL_THOUGHTS, HALL_LINES, HALL_MANIFESTO, DREAM_STAIR } from './world/data/mind.js';
 import { mountSketchbook } from './world/thoughts.js';
 import { createSound } from './world/audio.js';
 import { announce, toast } from './world/ui.js';
@@ -69,22 +69,27 @@ const interactions = createInteractions(engine, player, {
   panel: document.getElementById('actions'),
 });
 
-const hallGame = createHallGame({
-  engine,
-  player,
-  interactions,
-  hall,
-  progress,
+const rooms = createRooms({ engine, player, interactions, progress });
+rooms.add({
+  id: 'sunlit-hall',
+  name: 'The Sunlit Hall',
+  model: hall,
+  guide: hall.mitra,
+  contains: (p) => p.x > HALL.minX && p.x < HALL.maxX && p.z > HALL.minZ && p.z < HALL.maxZ - 0.2,
+  order: HALL_PUZZLES,
+  thoughts: HALL_THOUGHTS,
+  lines: HALL_LINES,
+  manifesto: HALL_MANIFESTO,
   puzzles: { horizon: mountHorizon, glass: mountGlass, frame: mountFrame, grid: mountGrid },
 });
-if (window.__mz) window.__mz.hands = hallGame.hands;
+if (window.__mz) window.__mz.hands = rooms.hands;
 
 engine.onUpdate((dt, t) => {
   player.update(dt);
   environment.update(dt, t, player.position);
   life.update(dt, t);
   stair.update(dt, t);
-  hallGame.update(dt, t);
+  rooms.update(dt, t);
   interactions.update(dt);
 });
 
