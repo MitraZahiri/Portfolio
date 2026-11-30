@@ -45,7 +45,7 @@ export const HALL = {
  */
 export const BOOKS = [
   { id: 'curiosity-tower', mind: true, front: '+x', anchor: { x: -8.5, z: 14 }, W: 12, D: 10, H: 24, color: '#7fbf4d', spine: '#5a9a35' },
-  { id: 'night-workshop', mind: true, front: '+x', anchor: { x: -8.5, z: -10 }, W: 12, D: 9, H: 11, color: '#e8553e', spine: '#b93a26' },
+  { id: 'night-workshop', mind: true, hollow: true, front: '+x', anchor: { x: -8.5, z: -10 }, W: 12, D: 9, H: 11, color: '#e8553e', spine: '#b93a26' },
   { id: 'quiet-garden', mind: true, front: '+x', anchor: { x: -8.5, z: -35 }, W: 18, D: 10.5, H: 7, color: '#4fae5b', spine: '#2f7d3b' },
   { id: 'noise-studio', mind: true, front: '-x', anchor: { x: 8.5, z: 14 }, W: 12, D: 10, H: 15, color: '#4f8be6', spine: '#2f63b5' },
   { id: 'memory-archive', mind: true, front: '-x', anchor: { x: 8.5, z: -11 }, W: 18, D: 11, H: 17, color: '#f28fb5', spine: '#d9719b' },
@@ -53,6 +53,9 @@ export const BOOKS = [
   { id: 'post-office', name: 'Post Office', part: 'letters I never sent', sign: 'POST', front: '+z', anchor: { x: -17, z: 28 }, W: 14, D: 7.5, H: 10, color: '#f4b02a', spine: '#c98b14' },
   { id: 'paper-house', name: 'Paper House', part: 'drafts live here', sign: 'DRAFTS', front: '+z', anchor: { x: 17, z: 28 }, W: 14, D: 7.5, H: 12, color: '#9b8cf7', spine: '#7262d9' },
 ];
+
+/** Doorway cut through the cover of a hollow (walk-in) book, in its local frame. */
+export const BOOK_DOOR = { halfWidth: 0.85, height: 3.0 };
 
 /** World-space footprint of a book from its anchor/orientation. */
 export function footprint(b) {
@@ -76,4 +79,30 @@ export function hallColliders() {
     { minX, maxX: minX + wall, minZ, maxZ }, // left wall
     { minX: maxX - wall, maxX, minZ, maxZ }, // right wall
   ];
+}
+
+/**
+ * Collision rectangles for a hollow book: covers and page walls, with the
+ * doorway left open. `t` is wall thickness, in metres.
+ */
+export function hollowColliders(b, t = 0.4) {
+  const f = footprint(b);
+  const sign = b.front === '+x' ? 1 : -1; // only side-street books can be hollow
+  const frontX = sign > 0 ? f.maxX : f.minX;
+  const backX = sign > 0 ? f.minX : f.maxX;
+  const dz = BOOK_DOOR.halfWidth;
+  const slab = (x) => ({ minX: Math.min(x, x - sign * t), maxX: Math.max(x, x - sign * t) });
+  return [
+    { ...slab(frontX), minZ: f.minZ, maxZ: b.anchor.z - dz },
+    { ...slab(frontX), minZ: b.anchor.z + dz, maxZ: f.maxZ },
+    { minX: Math.min(backX, backX + sign * t), maxX: Math.max(backX, backX + sign * t), minZ: f.minZ, maxZ: f.maxZ },
+    { minX: f.minX, maxX: f.maxX, minZ: f.minZ - 0.6, maxZ: f.minZ + t },
+    { minX: f.minX, maxX: f.maxX, minZ: f.maxZ - t, maxZ: f.maxZ + 0.6 },
+  ];
+}
+
+/** Is a world point inside a hollow book's room? */
+export function insideBook(b, p, margin = 0.45) {
+  const f = footprint(b);
+  return p.x > f.minX + margin && p.x < f.maxX - margin && p.z > f.minZ + margin && p.z < f.maxZ - margin;
 }

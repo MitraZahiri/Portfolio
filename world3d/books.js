@@ -13,7 +13,7 @@
 
 import * as THREE from 'three';
 import { bookCloth, pageEdges, wood, signTexture } from './textures.js';
-import { facingYaw } from './layout.js';
+import { facingYaw, BOOK_DOOR } from './layout.js';
 
 const COVER = 0.35;
 const FLOOR_H = 3.2;
@@ -173,16 +173,47 @@ function buildBook(b, info) {
 
   // Covers (slightly taller than the page block, like a real book)
   const coverH = H + 0.4;
-  const front = add(new THREE.Mesh(new THREE.BoxGeometry(W + 0.3, coverH, COVER), coverMat));
-  front.position.set(0, coverH / 2, -COVER / 2);
+  if (info.hollow) {
+    // A walk-in book: the front cover has a real doorway cut through it
+    const half = (W + 0.3) / 2;
+    const dw = BOOK_DOOR.halfWidth;
+    const shape = new THREE.Shape();
+    shape.moveTo(-half, 0);
+    shape.lineTo(-dw, 0);
+    shape.lineTo(-dw, BOOK_DOOR.height);
+    shape.lineTo(dw, BOOK_DOOR.height);
+    shape.lineTo(dw, 0);
+    shape.lineTo(half, 0);
+    shape.lineTo(half, coverH);
+    shape.lineTo(-half, coverH);
+    shape.lineTo(-half, 0);
+    // Extruded faces use metres as UVs, so scale the cloth to match the box covers
+    const cloth = bookCloth(color);
+    cloth.repeat.set(1 / (W + 0.3), 1 / coverH);
+    const frontMat = new THREE.MeshStandardMaterial({ map: cloth, roughness: 0.88 });
+    const front = add(new THREE.Mesh(new THREE.ExtrudeGeometry(shape, { depth: COVER, bevelEnabled: false }), frontMat));
+    front.position.z = -COVER;
+  } else {
+    const front = add(new THREE.Mesh(new THREE.BoxGeometry(W + 0.3, coverH, COVER), coverMat));
+    front.position.set(0, coverH / 2, -COVER / 2);
+  }
   const back = add(new THREE.Mesh(new THREE.BoxGeometry(W + 0.3, coverH, COVER), coverMat));
   back.position.set(0, coverH / 2, -D + COVER / 2);
 
-  // Page block between the covers
-  const pages = add(
-    new THREE.Mesh(new THREE.BoxGeometry(W - 0.1, H, D - COVER * 2), [sideMat, sideMat, topMat, topMat, topMat, topMat])
-  );
-  pages.position.set(0.05, H / 2, -D / 2);
+  // Page block between the covers (just its outer pages when the book is hollow)
+  if (info.hollow) {
+    const top = add(new THREE.Mesh(new THREE.BoxGeometry(W - 0.1, 0.4, D - COVER * 2), topMat));
+    top.position.set(0.05, H - 0.2, -D / 2);
+    [-1, 1].forEach((side) => {
+      const wall = add(new THREE.Mesh(new THREE.BoxGeometry(0.3, H, D - COVER * 2), sideMat));
+      wall.position.set(side * (W / 2 - 0.15), H / 2, -D / 2);
+    });
+  } else {
+    const pages = add(
+      new THREE.Mesh(new THREE.BoxGeometry(W - 0.1, H, D - COVER * 2), [sideMat, sideMat, topMat, topMat, topMat, topMat])
+    );
+    pages.position.set(0.05, H / 2, -D / 2);
+  }
 
   // Rounded spine on −X with the building's title running up it
   const spineMesh = add(
@@ -262,17 +293,41 @@ function buildBook(b, info) {
   group.add(bulbs);
 
   // Stone plinth grounding the cover on the pavement
-  const plinth = add(new THREE.Mesh(new THREE.BoxGeometry(W + 0.5, 0.7, 0.16), new THREE.MeshStandardMaterial({ color: 0x8a7f6e, roughness: 0.9 })));
-  plinth.position.set(0, 0.35, 0.06);
+  const plinthMat = new THREE.MeshStandardMaterial({ color: 0x8a7f6e, roughness: 0.9 });
+  if (info.hollow) {
+    // Leave the doorway clear
+    const pw = (W + 0.5) / 2 - BOOK_DOOR.halfWidth - 0.2;
+    [-1, 1].forEach((side) => {
+      const part = add(new THREE.Mesh(new THREE.BoxGeometry(pw, 0.7, 0.16), plinthMat));
+      part.position.set(side * (BOOK_DOOR.halfWidth + 0.2 + pw / 2), 0.35, 0.06);
+    });
+  } else {
+    const plinth = add(new THREE.Mesh(new THREE.BoxGeometry(W + 0.5, 0.7, 0.16), plinthMat));
+    plinth.position.set(0, 0.35, 0.06);
+  }
 
   // Ground floor: door, step, awning, painted sign
   if (!shared.doorWood) shared.doorWood = new THREE.MeshStandardMaterial({ map: wood('#8a5a34'), roughness: 0.7 });
-  const doorFrame = add(new THREE.Mesh(new THREE.BoxGeometry(2.3, 3.3, 0.22), shared.frame));
-  doorFrame.position.set(0, 1.65, 0.05);
-  const door = add(new THREE.Mesh(new THREE.BoxGeometry(1.7, 2.95, 0.1), shared.doorWood));
-  door.position.set(0, 1.48, 0.17);
-  const knob = add(new THREE.Mesh(new THREE.SphereGeometry(0.07, 12, 8), new THREE.MeshStandardMaterial({ color: 0xd4af37, metalness: 0.9, roughness: 0.3 })), false);
-  knob.position.set(0.6, 1.4, 0.26);
+  if (info.hollow) {
+    // Open doorway: a frame around the hole and the door swung inward
+    const dw = BOOK_DOOR.halfWidth;
+    [-1, 1].forEach((side) => {
+      const jamb = add(new THREE.Mesh(new THREE.BoxGeometry(0.2, BOOK_DOOR.height + 0.2, 0.5), shared.frame));
+      jamb.position.set(side * (dw + 0.1), (BOOK_DOOR.height + 0.2) / 2, -0.1);
+    });
+    const lintel = add(new THREE.Mesh(new THREE.BoxGeometry(dw * 2 + 0.4, 0.22, 0.5), shared.frame));
+    lintel.position.set(0, BOOK_DOOR.height + 0.11, -0.1);
+    const door = add(new THREE.Mesh(new THREE.BoxGeometry(dw * 2 - 0.05, BOOK_DOOR.height - 0.05, 0.08), shared.doorWood));
+    door.position.set(-dw - 0.02, BOOK_DOOR.height / 2, -COVER - dw);
+    door.rotation.y = Math.PI / 2;
+  } else {
+    const doorFrame = add(new THREE.Mesh(new THREE.BoxGeometry(2.3, 3.3, 0.22), shared.frame));
+    doorFrame.position.set(0, 1.65, 0.05);
+    const door = add(new THREE.Mesh(new THREE.BoxGeometry(1.7, 2.95, 0.1), shared.doorWood));
+    door.position.set(0, 1.48, 0.17);
+    const knob = add(new THREE.Mesh(new THREE.SphereGeometry(0.07, 12, 8), new THREE.MeshStandardMaterial({ color: 0xd4af37, metalness: 0.9, roughness: 0.3 })), false);
+    knob.position.set(0.6, 1.4, 0.26);
+  }
   const step = add(new THREE.Mesh(new THREE.BoxGeometry(2.8, 0.16, 0.7), shared.frame));
   step.position.set(0, 0.08, 0.35);
 
@@ -351,12 +406,13 @@ export function buildBooks(scene, books, mind) {
       plaque: m && !m.open ? 'soon' : b.mind ? '' : 'closed',
       shutter: SHUTTERS[i % SHUTTERS.length],
       sign: m ? m.sign : b.sign,
+      hollow: Boolean(b.hollow && m && m.open),
       signColor: SIGN_COLORS[i % SIGN_COLORS.length],
     };
     const group = buildBook(b, info);
     scene.add(group);
     // World position just outside the door, for interactions
     const door = new THREE.Vector3(0, 1.5, 0.4).applyEuler(group.rotation).add(group.position);
-    return { id: b.id, group, door, name: info.name, part: info.part, isMind: Boolean(m), open: Boolean(m && m.open) };
+    return { id: b.id, group, door, name: info.name, part: info.part, isMind: Boolean(m), open: Boolean(m && m.open), hollow: info.hollow, layout: b, W: b.W, D: b.D, H: b.H };
   });
 }
