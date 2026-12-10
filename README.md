@@ -15,8 +15,9 @@
 [![JavaScript](https://img.shields.io/badge/JavaScript-ES2022-f7df1e?logo=javascript&logoColor=black)](https://developer.mozilla.org/docs/Web/JavaScript)
 [![Oxlint](https://img.shields.io/badge/lint-oxlint-0ea5e9?logo=rust&logoColor=white)](https://oxc.rs/docs/guide/usage/linter)
 [![WCAG 2.2 AA](https://img.shields.io/badge/a11y-WCAG%202.2%20AA-2e7d32?logo=accessibility&logoColor=white)](https://www.w3.org/TR/WCAG22/)
-[![Rooms open](https://img.shields.io/badge/rooms%20open-2%20of%206-2ec4b6)](./world/data/mind.js)
+[![Rooms open](https://img.shields.io/badge/rooms%20open-3%20of%206-2ec4b6)](./world/data/mind.js)
 [![Night Workshop](https://img.shields.io/badge/night%20workshop-tests%20passing-1f9d55)](./world3d/workshop.js)
+[![Noise Studio](https://img.shields.io/badge/noise%20studio-postcard.psd%20exported-31a8ff)](./world3d/studio.js)
 [![Staircase of books](https://img.shields.io/badge/staircase-72%20books-c8321f)](./world3d/dreamStair.js)
 [![No image assets](https://img.shields.io/badge/image%20assets-0-f59ac0)](./world3d/textures.js)
 [![License: Proprietary](https://img.shields.io/badge/license-proprietary-6e0f1c)](./LICENSE)
@@ -26,7 +27,7 @@
 > A sunny seaside town on a cliff, where every building is a giant book — and every book is one part of my mind.
 > Walk the streets in first person, step inside, and the thoughts that live there come out through play.
 
-**▶ Walk in:** [mitrazahiri.github.io/Portfolio](https://mitrazahiri.github.io/Portfolio/) · straight to the hall: [`?at=hall`](https://mitrazahiri.github.io/Portfolio/?at=hall) · the Night Workshop: [`?at=workshop`](https://mitrazahiri.github.io/Portfolio/?at=workshop) · the staircase of books: [`?at=stair`](https://mitrazahiri.github.io/Portfolio/?at=stair)
+**▶ Walk in:** [mitrazahiri.github.io/Portfolio](https://mitrazahiri.github.io/Portfolio/) · straight to the hall: [`?at=hall`](https://mitrazahiri.github.io/Portfolio/?at=hall) · the Night Workshop: [`?at=workshop`](https://mitrazahiri.github.io/Portfolio/?at=workshop) · the Noise Studio: [`?at=studio`](https://mitrazahiri.github.io/Portfolio/?at=studio) · the staircase of books: [`?at=stair`](https://mitrazahiri.github.io/Portfolio/?at=stair)
 
 ---
 
@@ -37,7 +38,7 @@
 | ☀️ **The Sunlit Hall** (by the sea) | my love for design | **open** — walk in, 4 puzzles, 4 thoughts |
 | 🔧 **Night Workshop** (red book, left side of Main Street) | how I build software | **open** — walk in, 3 puzzles, 3 thoughts |
 | 🌿 Curiosity Tower | the questions I can’t stop asking | coming soon — knock on the door |
-| 🔵 The Noise Studio | where ideas collide | coming soon |
+| 🎨 **The Noise Studio** (blue book, right side of Main Street) | how I make images | **open** — walk in, 3 puzzles, 3 thoughts |
 | 🌸 Memory Archive | the places that made me | coming soon |
 | 🌳 Quiet Garden | how I rest and care | coming soon |
 
@@ -64,6 +65,14 @@ Step through the red book’s open door and it is always a little past midnight:
 2. **Small parts, clear rules** — a logic board on the left wall: *A AND B, AND NOT C* lights the lamp. Flip the three levers; every wire glows when current runs through it.
 3. **Order is a kind of kindness** — five numbered blocks on the right-hand table are out of order. Swap neighbours (a bubble sort by hand) until they climb from 1 to 5.
 
+## 🎨 The Noise Studio — how to play
+
+Named after the Photoshop filter, not the volume. Step through the blue book’s door into a bright graphics studio: a floor of grey-and-white transparency checks, a giant mouse cursor hanging from the ceiling, a **Ctrl + Z** neon sign, and a `postcard.psd` artboard whose title bar counts **3 edits left**. Fix all three and the file is exported.
+
+1. **I think in layers** — the postcard is all sky, because the sky layer sits on top of everything. Move layers up in the Layers panel beside it: words in front, sky at the back, and the sun sinking *behind* the sea.
+2. **Fix the light first** — a harbour photo on the right wall came out cold and blown out. Turn the temperature and exposure knobs under it until it matches the polaroid pinned beside it.
+3. **The best edit is invisible** — a print on the left wall has a scratch across its sky. Take the clone stamp from the table by the door, press it on clean sky to sample it (the Alt-click), then stamp over the scratch.
+
 Stuck? Talk to little Mitra (or press **Hint**). Every thought you find goes into the **sketchbook**, and progress is saved in your browser.
 
 ### Controls
@@ -82,7 +91,7 @@ Stuck? Talk to little Mitra (or press **Hint**). Every thought you find goes int
 
 ## ✎ Editing my thoughts
 
-Every word a visitor reads lives in **[`world/data/mind.js`](./world/data/mind.js)** — buildings and their signs, each room’s thoughts, hints, little Mitra’s lines, the workshop’s screen and both manifestos. They are drafts: rewrite them in your own words; no other file needs to change.
+Every word a visitor reads lives in **[`world/data/mind.js`](./world/data/mind.js)** — buildings and their signs, each room’s thoughts, hints, little Mitra’s lines, the workshop’s screen, the studio’s artboard and every manifesto. They are drafts: rewrite them in your own words; no other file needs to change.
 
 ## ♿ Accessibility
 
@@ -115,9 +124,10 @@ portfolio/
     ├── interact.js         # Point / E / Nearby interaction system
     ├── hall.js             # The Sunlit Hall, inside and out
     ├── workshop.js         # The Night Workshop interior (walk-in book)
+    ├── studio.js           # The Noise Studio interior (walk-in book)
     ├── rooms.js            # One controller for every open room: Mitra, hands, thoughts
     ├── dreamStair.js       # The staircase of books that grows with progress
-    └── puzzles/            # hall: horizon · glass · frame · grid — workshop: bug · circuit · sort
+    └── puzzles/            # hall: horizon · glass · frame · grid — workshop: bug · circuit · sort — studio: layers · tone · stamp
 ```
 
 ```bash
