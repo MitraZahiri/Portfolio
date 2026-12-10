@@ -29,11 +29,11 @@ export const BUILDINGS = [
   },
   {
     id: 'noise-studio',
-    sign: 'IDEAS', // the glowing blade sign by the door
+    sign: 'PIXELS', // the glowing blade sign by the door
     name: 'The Noise Studio',
-    part: 'where ideas collide',
-    open: false,
-    blurb: 'Loud, messy and full of half-finished thoughts. Coming soon.',
+    part: 'how I make images',
+    open: true,
+    blurb: 'Named after the Photoshop filter, not the volume. Layers, light and a clone stamp — where my pictures get finished.',
   },
   {
     id: 'memory-archive',
@@ -169,6 +169,59 @@ export const WORKSHOP_MANIFESTO = {
   paragraphs: [
     'Design tells me what should exist. Engineering is how I make it real. I write code the way I sketch: small honest steps, tested often, rewritten without fear.',
     'I’m happiest where the two meet — a designer who can open the hood, and an engineer who still cares how it feels to use. Night after night, that’s what this workshop is for.',
+  ],
+  signoff: 'Mitra',
+};
+
+/** The thoughts hidden in the Noise Studio, one per puzzle. */
+export const STUDIO_THOUGHTS = {
+  layers: {
+    title: 'I think in layers',
+    text: 'Photoshop taught me that nothing has to be decided all at once. Sky, sea, sun, words — each on its own layer, each free to move. Most design problems are really ordering problems: what comes forward, what steps back, and what quietly holds everything up.',
+    note: '— the sun sets behind the sea, not on it.',
+    hint: 'The postcard on the back wall is all sky — that layer is covering everything. Use the Layers panel beside it: the words on top, the sky at the very back, and the sun should sink behind the sea.',
+  },
+  tone: {
+    title: 'Fix the light first',
+    text: 'Before I touch a single detail, I fix the light. A photo that is too cold or too bright lies about the moment it came from. Temperature and exposure are how I make a picture honest — and only then do I let it be beautiful.',
+    note: '— the reference was pinned there all along.',
+    hint: 'The photo on the right wall came out cold and blown out. Turn the two knobs under it until it matches the little polaroid pinned beside it.',
+  },
+  stamp: {
+    title: 'The best edit is invisible',
+    text: 'Retouching isn’t about faking. It’s about taking away what distracts — a scratch, a speck, a stray cable — so the eye goes where it should. If anyone can see my edit, I’m not finished yet.',
+    note: '— sample first, then stamp.',
+    hint: 'The print on the left wall has a scratch across it. Take the clone stamp from the table by the door, press it on the clean sky to sample it, then stamp over the scratch.',
+  },
+};
+
+/** Order in which the studio's puzzles are hinted. */
+export const STUDIO_PUZZLES = ['layers', 'tone', 'stamp'];
+
+/** Spoken by little Mitra inside the studio. */
+export const STUDIO_LINES = {
+  welcome:
+    'Welcome to the Noise Studio — my graphics room. Everything in here is almost a finished picture: wrong layers, wrong light, a scratch. Help me get them out of draft?',
+  progress: (found, total) => `${found} of ${total} fixed. The file still says unsaved changes…`,
+  done: 'Exported! Every picture in here is finally finished. Thank you for having such a careful eye.',
+};
+
+/** The title bar above the studio's big artboard. */
+export const STUDIO_SCREEN = {
+  neon: 'Ctrl + Z',
+  file: 'postcard.psd @ 100%',
+  editing: (left) => `${left} edit${left === 1 ? '' : 's'} left`,
+  saved: 'exported ✓',
+  title: 'hello, sea', // the words on the postcard's top layer
+  layers: { title: 'Words', sun: 'Sun', sea: 'Sea', sky: 'Sky' }, // names in the Layers panel
+};
+
+/** Shown when every thought in the studio has been found. */
+export const STUDIO_MANIFESTO = {
+  title: 'Why I make images',
+  paragraphs: [
+    'I started with Photoshop long before I knew what a design system was. Layers, masks and curves were my first lessons in patience: change one thing, look again, change it back.',
+    'I still make pictures that way — slowly, in layers, with the light fixed first and every trace of the work removed at the end. A good image shouldn’t show its effort. It should just feel right.',
   ],
   signoff: 'Mitra',
 };

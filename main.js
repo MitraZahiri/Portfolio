@@ -18,6 +18,7 @@ import { buildHall } from './world3d/hall.js';
 import { buildLife } from './world3d/life.js';
 import { buildDreamStair, STAIR_BASE } from './world3d/dreamStair.js';
 import { buildWorkshop } from './world3d/workshop.js';
+import { buildStudio } from './world3d/studio.js';
 import { createInteractions } from './world3d/interact.js';
 import { createRooms } from './world3d/rooms.js';
 import { mountHorizon } from './world3d/puzzles/horizon.js';
@@ -27,6 +28,9 @@ import { mountGrid } from './world3d/puzzles/grid.js';
 import { mountBug } from './world3d/puzzles/bug.js';
 import { mountCircuit } from './world3d/puzzles/circuit.js';
 import { mountSort } from './world3d/puzzles/sort.js';
+import { mountLayers } from './world3d/puzzles/layers.js';
+import { mountTone } from './world3d/puzzles/tone.js';
+import { mountStamp } from './world3d/puzzles/stamp.js';
 import { createPlayer } from './world3d/player.js';
 import { START, BOUNDS, BOOKS, HALL, footprint, hallColliders, hollowColliders } from './world3d/layout.js';
 import { createProgress } from './world/progress.js';
@@ -42,12 +46,17 @@ import {
   WORKSHOP_LINES,
   WORKSHOP_MANIFESTO,
   WORKSHOP_SCREEN,
+  STUDIO_PUZZLES,
+  STUDIO_THOUGHTS,
+  STUDIO_LINES,
+  STUDIO_MANIFESTO,
+  STUDIO_SCREEN,
 } from './world/data/mind.js';
 import { mountSketchbook } from './world/thoughts.js';
 import { createSound } from './world/audio.js';
-import { announce, toast } from './world/ui.js';
+import { announce, toast, reducedMotion } from './world/ui.js';
 
-const progress = createProgress({ 'sunlit-hall': HALL_PUZZLES, 'night-workshop': WORKSHOP_PUZZLES });
+const progress = createProgress({ 'sunlit-hall': HALL_PUZZLES, 'night-workshop': WORKSHOP_PUZZLES, 'noise-studio': STUDIO_PUZZLES });
 const sound = createSound();
 
 // --- World --------------------------------------------------------------------------
@@ -67,18 +76,21 @@ const stair = buildDreamStair(engine.scene);
 // Walk-in books (rooms that are open) get an interior instead of a solid footprint
 const workshopBook = books.find((b) => b.id === 'night-workshop' && b.hollow);
 const workshop = workshopBook ? buildWorkshop(workshopBook, WORKSHOP_SCREEN) : null;
+const studioBook = books.find((b) => b.id === 'noise-studio' && b.hollow);
+const studio = studioBook ? buildStudio(studioBook, STUDIO_SCREEN) : null;
 const hollowIds = new Set(books.filter((b) => b.hollow).map((b) => b.id));
 
 const colliders = [
   ...BOOKS.filter((b) => !hollowIds.has(b.id)).map(footprint),
   ...BOOKS.filter((b) => hollowIds.has(b.id)).flatMap((b) => hollowColliders(b)),
   ...(workshop ? workshop.colliders : []),
+  ...(studio ? studio.colliders : []),
   ...hallColliders(),
   ...hall.colliders,
   hall.stairsCollider,
   ...life.colliders,
 ];
-// Deep links: ?at=hall (in front of the Sunlit Hall) or ?at=inside (in the hall)
+// Deep links: ?at=hall (in front of the Sunlit Hall), ?at=inside (in the hall), ?at=studio …
 const SPAWNS = {
   hall: { x: 0, z: -48, yaw: 0 },
   inside: { x: 0, z: -60.5, yaw: 0 },
@@ -87,11 +99,13 @@ const SPAWNS = {
   stair: { x: 14, z: -75, yaw: 0.3 },
   workshop: { x: -5.2, z: -10, yaw: Math.PI / 2 },
   lab: { x: -11, z: -10, yaw: Math.PI / 2 },
+  studio: { x: 5.2, z: 14, yaw: -Math.PI / 2 },
+  atelier: { x: 11, z: 14, yaw: -Math.PI / 2 },
 };
 const spawn = SPAWNS[new URLSearchParams(window.location.search).get('at')] || START;
 const player = createPlayer(engine, { start: spawn, colliders, bounds: BOUNDS });
 // Developer hook for automated tests only (?debug)
-if (new URLSearchParams(window.location.search).has('debug')) window.__mz = { player, progress, stair, workshop };
+if (new URLSearchParams(window.location.search).has('debug')) window.__mz = { player, progress, stair, workshop, studio };
 
 const interactions = createInteractions(engine, player, {
   prompt: document.getElementById('prompt'),
@@ -130,6 +144,24 @@ if (workshop) {
   drawScreen();
   progress.subscribe((event) => event.building === 'night-workshop' && drawScreen());
 }
+if (studio) {
+  rooms.add({
+    id: 'noise-studio',
+    name: 'The Noise Studio',
+    model: studio,
+    guide: studio.mitra,
+    contains: studio.contains,
+    order: STUDIO_PUZZLES,
+    thoughts: STUDIO_THOUGHTS,
+    lines: STUDIO_LINES,
+    manifesto: STUDIO_MANIFESTO,
+    puzzles: { layers: mountLayers, tone: mountTone, stamp: mountStamp },
+  });
+  // The artboard's title bar counts the edits left until the postcard is exported
+  const drawTitle = () => studio.titleBar.draw(progress.total('noise-studio') - progress.solvedCount('noise-studio'));
+  drawTitle();
+  progress.subscribe((event) => event.building === 'noise-studio' && drawTitle());
+}
 if (window.__mz) window.__mz.hands = rooms.hands;
 
 engine.onUpdate((dt, t) => {
@@ -138,6 +170,7 @@ engine.onUpdate((dt, t) => {
   life.update(dt, t);
   stair.update(dt, t);
   rooms.update(dt, t);
+  if (studio) studio.update(dt, t, reducedMotion.matches);
   interactions.update(dt);
 });
 
@@ -183,12 +216,14 @@ interactions.register({
 
 // --- Where am I ---------------------------------------------------------------------
 const WORKSHOP_INFO = BUILDINGS.find((b) => b.id === 'night-workshop');
+const STUDIO_INFO = BUILDINGS.find((b) => b.id === 'noise-studio');
 const placeName = document.getElementById('place-name');
 const placePart = document.getElementById('place-part');
 let lastPlace = '';
 
 function placeAt(p) {
   if (workshop && workshop.contains(p)) return [WORKSHOP_INFO.name, WORKSHOP_INFO.part];
+  if (studio && studio.contains(p)) return [STUDIO_INFO.name, STUDIO_INFO.part];
   if (p.z > 28) return ['The Plaza', 'a city inside my head'];
   if (p.z > -50) return ['Main Street', 'walk toward the sea'];
   if (p.z > -58 || Math.abs(p.x) > 9) return ['The Promenade', 'the sea is right there'];
@@ -239,8 +274,8 @@ document.querySelectorAll('.walk-btn').forEach((btn) => {
 mountSketchbook({
   progress,
   buildings: BUILDINGS,
-  thoughts: { 'sunlit-hall': HALL_THOUGHTS, 'night-workshop': WORKSHOP_THOUGHTS },
-  order: { 'sunlit-hall': HALL_PUZZLES, 'night-workshop': WORKSHOP_PUZZLES },
+  thoughts: { 'sunlit-hall': HALL_THOUGHTS, 'night-workshop': WORKSHOP_THOUGHTS, 'noise-studio': STUDIO_THOUGHTS },
+  order: { 'sunlit-hall': HALL_PUZZLES, 'night-workshop': WORKSHOP_PUZZLES, 'noise-studio': STUDIO_PUZZLES },
   onReset: () => {
     announce('Every thought is hidden again. Reloading the town…');
     window.location.reload();
