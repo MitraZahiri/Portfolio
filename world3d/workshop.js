@@ -25,7 +25,7 @@ export const ROOM = { minX: -5.68, maxX: 5.68, minZ: -8.62, maxZ: -0.37, height:
 export const SORT_START = [3, 1, 5, 2, 4];
 const BLOCK_COLORS = ['#f2553c', '#ffc93c', '#8ccf4d', '#2ec4b6', '#9b8cf7'];
 
-function canvasTexture(w, h, draw) {
+export function canvasTexture(w, h, draw) {
   const c = document.createElement('canvas');
   c.width = w;
   c.height = h;
