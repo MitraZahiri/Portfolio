@@ -64,6 +64,21 @@ const sound = createSound();
 // Mounted before the 3D world, so it works while the town loads (or if WebGL can't)
 mountWork(WORK);
 
+// Intro shortcuts: one button per open room, switched on once the town is built
+const ROOM_SPAWNS = { 'sunlit-hall': 'inside', 'night-workshop': 'lab', 'noise-studio': 'atelier' };
+const roomButtons = BUILDINGS.filter((b) => b.open && ROOM_SPAWNS[b.id]).map((b) => {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = 'action-btn';
+  button.dataset.room = b.id;
+  button.disabled = true;
+  const part = document.createElement('small');
+  part.textContent = b.part;
+  button.append(b.name, part);
+  return button;
+});
+document.getElementById('intro-rooms').append(...roomButtons);
+
 // --- World --------------------------------------------------------------------------
 const container = document.getElementById('world-canvas');
 const engine = createEngine(container);
@@ -251,15 +266,32 @@ const loadingNote = document.getElementById('loading-note');
 player.setEnabled(false);
 engine.start();
 loadingNote.textContent = '';
+[startBtn, ...roomButtons].forEach((button) => {
+  button.disabled = false;
+});
 startBtn.focus();
 
-startBtn.addEventListener('click', () => {
+function beginWalk(message) {
   intro.classList.add('is-gone');
   intro.setAttribute('aria-hidden', 'true');
   player.setEnabled(true);
   document.getElementById('actions').focus({ preventScroll: true });
-  announce('You are standing in the plaza. The main street leads down to the sea and the Sunlit Hall.');
-});
+  if (message) announce(message);
+}
+
+startBtn.addEventListener('click', () =>
+  beginWalk(
+    spawn === START ? 'You are standing in the plaza. The main street leads down to the sea and the Sunlit Hall.' : ''
+  )
+);
+// The room itself announces where you are and little Mitra says hello
+roomButtons.forEach((button) =>
+  button.addEventListener('click', () => {
+    const { x, z, yaw } = SPAWNS[ROOM_SPAWNS[button.dataset.room]];
+    player.teleport(x, z, yaw);
+    beginWalk();
+  })
+);
 
 // --- Touch walk pad -------------------------------------------------------------------
 document.querySelectorAll('.walk-btn').forEach((btn) => {

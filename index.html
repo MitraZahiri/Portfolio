@@ -85,19 +85,30 @@
       <!-- Welcome -->
       <section id="intro" class="intro" aria-labelledby="intro-title">
         <div class="intro-card">
-          <span class="eyebrow">MITRA ZAHIRI</span>
+          <p class="intro-who">
+            <strong>Mitra Zahiri</strong>
+            <span>Product Designer &amp; Developer</span>
+          </p>
           <h2 id="intro-title" class="hand-title">A city inside my head</h2>
           <p>
-            This isn’t a list of my projects. It’s a walk through how I think: a sunny town by the sea where every
-            building is one part of my mind. The yellow hall by the water is open — that’s where my love for design lives.
+            This is a walk through how I think: a sunny town by the sea where every building is one part of my mind,
+            and small puzzles open it up. Short on time? My projects are under <strong>Work &amp; contact</strong>, up top.
           </p>
-          <ul class="intro-controls">
+          <button type="button" id="start-btn" class="sticker-btn is-primary" disabled>Start walking</button>
+          <div id="intro-rooms" class="intro-rooms" role="group" aria-labelledby="intro-rooms-title">
+            <p id="intro-rooms-title" class="intro-rooms-title">or step straight into a room</p>
+          </div>
+          <ul class="intro-controls for-keys">
             <li><kbd>Scroll</kbd> or <kbd>W</kbd>/<kbd>S</kbd> to walk</li>
             <li><kbd>Drag</kbd> to look around</li>
             <li><kbd>E</kbd> or click to interact</li>
             <li><kbd>Tab</kbd> lists everything nearby</li>
           </ul>
-          <button type="button" id="start-btn" class="sticker-btn is-primary">Start walking</button>
+          <ul class="intro-controls for-touch">
+            <li><strong>Swipe</strong> or hold <strong>▲ ▼</strong> to walk</li>
+            <li><strong>Swipe sideways</strong> to look around</li>
+            <li><strong>Tap</strong> things, or pick them from Nearby</li>
+          </ul>
           <p id="loading-note" class="loading-note" aria-live="polite">Building the town…</p>
         </div>
       </section>

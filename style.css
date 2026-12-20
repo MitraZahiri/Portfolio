@@ -551,7 +551,8 @@ kbd {
   z-index: 50;
   display: grid;
   place-items: center;
-  padding: 24px;
+  overflow-y: auto;
+  padding: calc(var(--topbar-h) + 12px) 24px 24px;
   background: linear-gradient(180deg, rgba(143, 211, 255, 0.35), rgba(255, 241, 214, 0.55));
   transition: opacity 0.6s ease, visibility 0.6s;
 }
@@ -580,12 +581,66 @@ kbd {
   line-height: 1.6;
 }
 
+.intro-who {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 10px;
+  font-family: var(--font-display);
+}
+
+.intro-who strong {
+  font-size: 20px;
+}
+
+.intro-who span {
+  font-weight: 600;
+  color: var(--ink-soft);
+}
+
+.intro-card .sticker-btn:disabled,
+.intro-rooms .action-btn:disabled {
+  opacity: 0.55;
+  cursor: progress;
+}
+
+.intro-rooms {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  width: 100%;
+}
+
+.intro-rooms .action-btn {
+  min-height: var(--tap-min);
+}
+
+.intro-card .intro-rooms-title {
+  grid-column: 1 / -1;
+  font-family: var(--font-hand);
+  font-size: 22px;
+  line-height: 1;
+}
+
 .intro-controls {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px 18px;
   font-size: 14px;
   list-style: none;
+}
+
+.intro-controls.for-touch {
+  display: none;
+}
+
+@media (pointer: coarse) {
+  .intro-controls.for-keys {
+    display: none;
+  }
+  .intro-controls.for-touch {
+    display: grid;
+  }
 }
 
 .loading-note {
@@ -911,6 +966,14 @@ kbd {
   .hand-title {
     font-size: 34px;
   }
+  .intro-card {
+    gap: 12px;
+  }
+  .intro-card p {
+    font-size: 15px;
+    line-height: 1.5;
+  }
+  .intro-rooms,
   .intro-controls {
     grid-template-columns: 1fr;
   }
