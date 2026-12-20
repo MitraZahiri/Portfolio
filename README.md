@@ -89,6 +89,10 @@ Stuck? Talk to little Mitra (or press **Hint**). Every thought you find goes int
 | **M** | Sea sounds on / off |
 | Touch | Swipe to turn and walk, or hold the ▲ ▼ pad |
 
+## 💼 Work & contact
+
+In a hurry? **Work & contact** in the top bar is always there: selected projects, CV, email and LinkedIn, without solving anything.
+
 ## ✎ Editing my thoughts
 
 Every word a visitor reads lives in **[`world/data/mind.js`](./world/data/mind.js)** — buildings and their signs, each room’s thoughts, hints, little Mitra’s lines, the workshop’s screen, the studio’s artboard and every manifesto. They are drafts: rewrite them in your own words; no other file needs to change.
@@ -111,6 +115,7 @@ portfolio/
 │   ├── data/mind.js        # ✎ All visitor-facing words
 │   ├── progress.js         # Solved puzzles per building (localStorage)
 │   ├── thoughts.js         # Thought cards & sketchbook
+│   ├── work.js             # Work & contact card
 │   ├── audio.js            # Generative sea + chimes (no audio files)
 │   └── ui.js               # Toast, announcer, reduced-motion
 └── world3d/                # The walkable town (three.js)

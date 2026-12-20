@@ -225,3 +225,37 @@ export const STUDIO_MANIFESTO = {
   ],
   signoff: 'Mitra',
 };
+
+/** The "Work & contact" card: real projects and how to reach me. */
+export const WORK = {
+  intro:
+    'I’m Mitra, a product designer and developer in İzmir, Türkiye. I design the screen, build it, and connect it to the machine.',
+  projects: [
+    {
+      title: 'Vending machine interface',
+      text: 'A working prototype for Android vending machines at Elektral, on four screen sizes, talking to the machine controller over USB.',
+      tools: 'Flutter · Android · case study',
+      link: 'https://mitrazahiri.github.io/elektral/',
+    },
+    {
+      title: 'LCD Mockup Studio',
+      text: 'A browser editor for small displays. Drop in an image and get C code for it, or paste the code and see the image again.',
+      tools: 'JavaScript · open the tool',
+      link: 'https://mitrazahiri.github.io/lcd-mockup-studio/',
+    },
+    {
+      title: 'MeetRa',
+      text: 'A mobile action-adventure game with old Persian legends: seven realms and 140 places. Playable prototype.',
+      tools: 'Flutter · Flame · source code',
+      link: 'https://github.com/MitraZahiri/MeetRa',
+    },
+  ],
+  more: { label: 'See all my work', href: 'https://mitrazahiri.github.io/' },
+  contactTitle: 'Say hello',
+  contact: [
+    { label: 'Email me', href: 'mailto:mitraazahiri@gmail.com' },
+    { label: 'LinkedIn', href: 'https://www.linkedin.com/in/mitra-zahiri/' },
+    { label: 'Read my CV', href: 'https://mitrazahiri.github.io/cv/' },
+    { label: 'GitHub', href: 'https://github.com/MitraZahiri' },
+  ],
+};

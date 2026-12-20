@@ -51,13 +51,18 @@ import {
   STUDIO_LINES,
   STUDIO_MANIFESTO,
   STUDIO_SCREEN,
+  WORK,
 } from './world/data/mind.js';
 import { mountSketchbook } from './world/thoughts.js';
+import { mountWork } from './world/work.js';
 import { createSound } from './world/audio.js';
 import { announce, toast, reducedMotion } from './world/ui.js';
 
 const progress = createProgress({ 'sunlit-hall': HALL_PUZZLES, 'night-workshop': WORKSHOP_PUZZLES, 'noise-studio': STUDIO_PUZZLES });
 const sound = createSound();
+
+// Mounted before the 3D world, so it works while the town loads (or if WebGL can't)
+mountWork(WORK);
 
 // --- World --------------------------------------------------------------------------
 const container = document.getElementById('world-canvas');

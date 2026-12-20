@@ -32,8 +32,9 @@
         </span>
       </div>
       <nav class="topbar-actions" aria-label="Game controls">
+        <button type="button" id="work-btn" class="sticker-btn is-primary" aria-haspopup="dialog">Work &amp; contact</button>
         <button type="button" id="sketchbook-btn" class="sticker-btn" aria-haspopup="dialog">
-          <span aria-hidden="true">✎</span> Sketchbook <span id="sketchbook-count" class="pill">0</span>
+          <span aria-hidden="true">✎</span> <span class="sketchbook-label">Sketchbook</span> <span id="sketchbook-count" class="pill">0</span>
         </button>
         <button type="button" id="sound-btn" class="sticker-btn icon-btn" aria-pressed="false" title="Sea sounds (M)">
           <span class="sound-on" aria-hidden="true">♪</span>
@@ -122,6 +123,17 @@
         </div>
         <div id="sketchbook-body" class="sketchbook-body"></div>
         <button type="button" id="sketchbook-reset" class="link-btn">Hide my thoughts again &amp; start over</button>
+      </form>
+    </dialog>
+
+    <!-- Real projects & how to reach me -->
+    <dialog id="work-dialog" class="paper-dialog is-wide" aria-labelledby="work-title">
+      <form method="dialog" class="paper-inner">
+        <div class="dialog-head">
+          <h2 id="work-title" class="hand-title">Work &amp; contact</h2>
+          <button type="submit" class="close-btn" aria-label="Close work and contact">✕</button>
+        </div>
+        <div id="work-body" class="work-body"></div>
       </form>
     </dialog>
 
