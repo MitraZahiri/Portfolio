@@ -123,7 +123,7 @@ const SPAWNS = {
   atelier: { x: 11, z: 14, yaw: -Math.PI / 2 },
 };
 const spawn = SPAWNS[new URLSearchParams(window.location.search).get('at')] || START;
-const player = createPlayer(engine, { start: spawn, colliders, bounds: BOUNDS });
+const player = createPlayer(engine, { start: spawn, colliders, bounds: BOUNDS, onStep: (pace) => sound.footstep(pace) });
 // Developer hook for automated tests only (?debug)
 if (new URLSearchParams(window.location.search).has('debug')) window.__mz = { player, progress, stair, workshop, studio };
 

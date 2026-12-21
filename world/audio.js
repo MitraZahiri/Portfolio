@@ -90,6 +90,39 @@ export function createSound() {
     osc.stop(t + 1.3);
   }
 
+  /** A soft footstep on sun-warm stone: a short, low thud of filtered noise. */
+  let stepBuffer = null;
+  let foot = 0;
+  function footstep(strength = 1) {
+    if (!on || !ctx) return;
+    if (!stepBuffer) {
+      const length = Math.floor(ctx.sampleRate * 0.12);
+      stepBuffer = ctx.createBuffer(1, length, ctx.sampleRate);
+      const data = stepBuffer.getChannelData(0);
+      for (let i = 0; i < length; i++) data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / length, 3);
+    }
+    const t = ctx.currentTime;
+    const src = ctx.createBufferSource();
+    src.buffer = stepBuffer;
+    // Left and right feet land a little differently
+    foot = 1 - foot;
+    src.playbackRate.value = 0.85 + foot * 0.12 + Math.random() * 0.08;
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.frequency.value = 520 + Math.random() * 160;
+    const gain = ctx.createGain();
+    gain.gain.value = 0.55 * Math.max(0.4, strength);
+    src.connect(filter);
+    filter.connect(gain);
+    gain.connect(master);
+    src.start(t);
+    src.onended = () => {
+      src.disconnect();
+      filter.disconnect();
+      gain.disconnect();
+    };
+  }
+
   /** A little rising phrase for big moments. */
   function phrase(steps) {
     steps.forEach((s, i) => chime(s, i * 0.13));
@@ -100,5 +133,6 @@ export function createSound() {
     isOn: () => on,
     chime,
     phrase,
+    footstep,
   };
 }
