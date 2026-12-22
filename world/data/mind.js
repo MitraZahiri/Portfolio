@@ -40,7 +40,7 @@ export const BUILDINGS = [
     sign: 'DRAFTS', // the glowing blade sign by the door
     name: 'Paper House',
     part: 'how I design posters & type',
-    open: false,
+    open: true,
     blurb: 'A print shop full of drafts. Letters, curves and ink — where a poster becomes something you can read from across the street.',
   },
   {

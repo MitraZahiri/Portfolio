@@ -10,6 +10,7 @@
  *   Night Wkshop │   (x −6 … 6)         │ Memory Archive
  *   Curiosity Tw │                      │ Noise Studio
  *   ───────────── plaza (z 28 … 60) — you start here ─────────────
+ *   Post Office (closed) faces the plaza on the left, the Paper House on the right
  *
  * Copyright © 2026 Mitra Zahiri. All Rights Reserved.
  * ==============================================================================
@@ -51,7 +52,7 @@ export const BOOKS = [
   { id: 'memory-archive', mind: true, front: '-x', anchor: { x: 8.5, z: -11 }, W: 18, D: 11, H: 17, color: '#f28fb5', spine: '#d9719b' },
   { id: 'margin-cafe', name: 'Margin Café', part: 'closed for thinking', sign: 'CAFÉ', front: '-x', anchor: { x: 8.5, z: -37 }, W: 14, D: 9, H: 8, color: '#2ec4b6', spine: '#1a8f9f' },
   { id: 'post-office', name: 'Post Office', part: 'letters I never sent', sign: 'POST', front: '+z', anchor: { x: -17, z: 28 }, W: 14, D: 7.5, H: 10, color: '#f4b02a', spine: '#c98b14' },
-  { id: 'paper-house', name: 'Paper House', part: 'drafts live here', sign: 'DRAFTS', front: '+z', anchor: { x: 17, z: 28 }, W: 14, D: 7.5, H: 12, color: '#9b8cf7', spine: '#7262d9' },
+  { id: 'paper-house', mind: true, hollow: true, front: '+z', anchor: { x: 17, z: 28 }, W: 14, D: 7.5, H: 12, color: '#9b8cf7', spine: '#7262d9' },
 ];
 
 /** Doorway cut through the cover of a hollow (walk-in) book, in its local frame. */
