@@ -128,9 +128,10 @@ portfolio/
 │   ├── interact.js            # Point / E / Nearby-list interaction system
 │   ├── hall.js · workshop.js  # The Sunlit Hall · the Night Workshop (walk-in book)
 │   ├── studio.js              # The Noise Studio: Photoshop & graphics (walk-in book)
+│   ├── paperHouse.js          # The Paper House: posters & type (walk-in book)
 │   ├── rooms.js               # One controller for every open room: Mitra, hands, thoughts
 │   ├── dreamStair.js          # Staircase of books at sea, grows with hall progress
-│   └── puzzles/               # horizon · glass · frame · grid · bug · circuit · sort · layers · tone · stamp
+│   └── puzzles/               # horizon · glass · frame · grid · bug · circuit · sort · layers · tone · stamp · kern · anchors · ink
 ├── style.css                  # Master CSS stylesheet & design tokens (sticker/ink palette)
 ├── vite.config.js             # Vite bundler configuration
 └── package.json               # Dependencies & build scripts

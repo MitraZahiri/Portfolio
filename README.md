@@ -15,9 +15,10 @@
 [![JavaScript](https://img.shields.io/badge/JavaScript-ES2022-f7df1e?logo=javascript&logoColor=black)](https://developer.mozilla.org/docs/Web/JavaScript)
 [![Oxlint](https://img.shields.io/badge/lint-oxlint-0ea5e9?logo=rust&logoColor=white)](https://oxc.rs/docs/guide/usage/linter)
 [![WCAG 2.2 AA](https://img.shields.io/badge/a11y-WCAG%202.2%20AA-2e7d32?logo=accessibility&logoColor=white)](https://www.w3.org/TR/WCAG22/)
-[![Rooms open](https://img.shields.io/badge/rooms%20open-3%20of%206-2ec4b6)](./world/data/mind.js)
+[![Rooms open](https://img.shields.io/badge/rooms%20open-4%20of%207-2ec4b6)](./world/data/mind.js)
 [![Night Workshop](https://img.shields.io/badge/night%20workshop-tests%20passing-1f9d55)](./world3d/workshop.js)
 [![Noise Studio](https://img.shields.io/badge/noise%20studio-postcard.psd%20exported-31a8ff)](./world3d/studio.js)
+[![Paper House](https://img.shields.io/badge/paper%20house-approved%20for%20print-9b8cf7)](./world3d/paperHouse.js)
 [![Staircase of books](https://img.shields.io/badge/staircase-72%20books-c8321f)](./world3d/dreamStair.js)
 [![No image assets](https://img.shields.io/badge/image%20assets-0-f59ac0)](./world3d/textures.js)
 [![License: Proprietary](https://img.shields.io/badge/license-proprietary-6e0f1c)](./LICENSE)
@@ -27,7 +28,7 @@
 > A sunny seaside town on a cliff, where every building is a giant book — and every book is one part of my mind.
 > Walk the streets in first person, step inside, and the thoughts that live there come out through play.
 
-**▶ Walk in:** [mitrazahiri.github.io/Portfolio](https://mitrazahiri.github.io/Portfolio/) · straight to the hall: [`?at=hall`](https://mitrazahiri.github.io/Portfolio/?at=hall) · the Night Workshop: [`?at=workshop`](https://mitrazahiri.github.io/Portfolio/?at=workshop) · the Noise Studio: [`?at=studio`](https://mitrazahiri.github.io/Portfolio/?at=studio) · the staircase of books: [`?at=stair`](https://mitrazahiri.github.io/Portfolio/?at=stair)
+**▶ Walk in:** [mitrazahiri.github.io/Portfolio](https://mitrazahiri.github.io/Portfolio/) · straight to the hall: [`?at=hall`](https://mitrazahiri.github.io/Portfolio/?at=hall) · the Night Workshop: [`?at=workshop`](https://mitrazahiri.github.io/Portfolio/?at=workshop) · the Noise Studio: [`?at=studio`](https://mitrazahiri.github.io/Portfolio/?at=studio) · the Paper House: [`?at=paper`](https://mitrazahiri.github.io/Portfolio/?at=paper) · the staircase of books: [`?at=stair`](https://mitrazahiri.github.io/Portfolio/?at=stair)
 
 ---
 
@@ -39,6 +40,7 @@
 | 🔧 **Night Workshop** (red book, left side of Main Street) | how I build software | **open** — walk in, 3 puzzles, 3 thoughts |
 | 🌿 Curiosity Tower | the questions I can’t stop asking | coming soon — knock on the door |
 | 🎨 **The Noise Studio** (blue book, right side of Main Street) | how I make images | **open** — walk in, 3 puzzles, 3 thoughts |
+| 📰 **Paper House** (purple book on the plaza) | how I design posters & type | **open** — walk in, 3 puzzles, 3 thoughts |
 | 🌸 Memory Archive | the places that made me | coming soon |
 | 🌳 Quiet Garden | how I rest and care | coming soon |
 
@@ -73,6 +75,14 @@ Named after the Photoshop filter, not the volume. Step through the blue book’s
 2. **Fix the light first** — a harbour photo on the right wall came out cold and blown out. Turn the temperature and exposure knobs under it until it matches the polaroid pinned beside it.
 3. **The best edit is invisible** — a print on the left wall has a scratch across its sky. Take the clone stamp from the table by the door, press it on clean sky to sample it (the Alt-click), then stamp over the scratch.
 
+## 📰 The Paper House — how to play
+
+The purple book on the plaza is a little print shop: a green cutting-mat floor, cream dot-grid walls, paper planes under the skylight and an **Aa** neon. The headline poster’s title bar reads `poster_FINAL_final2.indd` and counts **3 corrections left**. Fix all three and it’s approved for print.
+
+1. **Space is part of the letter** — the headline *WAVES* stutters: some letters huddle, some drift apart. Each pink pin under a gap steps its spacing tight → even → loose; make every gap even.
+2. **Fewer points, better curves** — a pen-tool wave on the right wall wobbles because it was traced with too many anchor points. Delete the ones off the faint guide sketch; the ones on it hold the shape and refuse to go.
+3. **Pretty isn’t enough — it has to be readable** — the yellow poster on the press was printed in pale ink. Carry an ink tin from the table by the door to the press and print again; the proof tag shows the real WCAG contrast ratio, and only **4.5 : 1** or more is approved.
+
 Stuck? Talk to little Mitra (or press **Hint**). Every thought you find goes into the **sketchbook**, and progress is saved in your browser.
 
 ### Controls
@@ -95,7 +105,7 @@ In a hurry? **Work & contact** in the top bar is always there: selected projects
 
 ## ✎ Editing my thoughts
 
-Every word a visitor reads lives in **[`world/data/mind.js`](./world/data/mind.js)** — buildings and their signs, each room’s thoughts, hints, little Mitra’s lines, the workshop’s screen, the studio’s artboard and every manifesto. They are drafts: rewrite them in your own words; no other file needs to change.
+Every word a visitor reads lives in **[`world/data/mind.js`](./world/data/mind.js)** — buildings and their signs, each room’s thoughts, hints, little Mitra’s lines, the workshop’s screen, the studio’s artboard, the print shop’s posters and every manifesto. They are drafts: rewrite them in your own words; no other file needs to change.
 
 ## ♿ Accessibility
 
@@ -130,9 +140,10 @@ portfolio/
     ├── hall.js             # The Sunlit Hall, inside and out
     ├── workshop.js         # The Night Workshop interior (walk-in book)
     ├── studio.js           # The Noise Studio interior (walk-in book)
+    ├── paperHouse.js       # The Paper House print shop (walk-in book)
     ├── rooms.js            # One controller for every open room: Mitra, hands, thoughts
     ├── dreamStair.js       # The staircase of books that grows with progress
-    └── puzzles/            # hall: horizon · glass · frame · grid — workshop: bug · circuit · sort — studio: layers · tone · stamp
+    └── puzzles/            # hall: horizon · glass · frame · grid — workshop: bug · circuit · sort — studio: layers · tone · stamp — paper house: kern · anchors · ink
 ```
 
 ```bash
