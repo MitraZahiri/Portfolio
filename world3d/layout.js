@@ -83,18 +83,29 @@ export function hallColliders() {
 
 /**
  * Collision rectangles for a hollow book: covers and page walls, with the
- * doorway left open. `t` is wall thickness, in metres.
+ * doorway left open. `t` is wall thickness, in metres. Works for books on
+ * either side of the street (±x) and for books facing the plaza (+z).
  */
 export function hollowColliders(b, t = 0.4) {
   const f = footprint(b);
-  const sign = b.front === '+x' ? 1 : -1; // only side-street books can be hollow
+  const dw = BOOK_DOOR.halfWidth;
+  if (b.front === '+z') {
+    // Cover along the plaza edge (z = maxZ), spine on −x
+    return [
+      { minX: f.minX, maxX: b.anchor.x - dw, minZ: f.maxZ - t, maxZ: f.maxZ },
+      { minX: b.anchor.x + dw, maxX: f.maxX, minZ: f.maxZ - t, maxZ: f.maxZ },
+      { minX: f.minX, maxX: f.maxX, minZ: f.minZ, maxZ: f.minZ + t },
+      { minX: f.minX - 0.6, maxX: f.minX + t, minZ: f.minZ, maxZ: f.maxZ },
+      { minX: f.maxX - t, maxX: f.maxX + 0.6, minZ: f.minZ, maxZ: f.maxZ },
+    ];
+  }
+  const sign = b.front === '+x' ? 1 : -1;
   const frontX = sign > 0 ? f.maxX : f.minX;
   const backX = sign > 0 ? f.minX : f.maxX;
-  const dz = BOOK_DOOR.halfWidth;
   const slab = (x) => ({ minX: Math.min(x, x - sign * t), maxX: Math.max(x, x - sign * t) });
   return [
-    { ...slab(frontX), minZ: f.minZ, maxZ: b.anchor.z - dz },
-    { ...slab(frontX), minZ: b.anchor.z + dz, maxZ: f.maxZ },
+    { ...slab(frontX), minZ: f.minZ, maxZ: b.anchor.z - dw },
+    { ...slab(frontX), minZ: b.anchor.z + dw, maxZ: f.maxZ },
     { minX: Math.min(backX, backX + sign * t), maxX: Math.max(backX, backX + sign * t), minZ: f.minZ, maxZ: f.maxZ },
     { minX: f.minX, maxX: f.maxX, minZ: f.minZ - 0.6, maxZ: f.minZ + t },
     { minX: f.minX, maxX: f.maxX, minZ: f.maxZ - t, maxZ: f.maxZ + 0.6 },
