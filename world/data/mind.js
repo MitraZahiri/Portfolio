@@ -36,6 +36,14 @@ export const BUILDINGS = [
     blurb: 'Named after the Photoshop filter, not the volume. Layers, light and a clone stamp — where my pictures get finished.',
   },
   {
+    id: 'paper-house',
+    sign: 'DRAFTS', // the glowing blade sign by the door
+    name: 'Paper House',
+    part: 'how I design posters & type',
+    open: false,
+    blurb: 'A print shop full of drafts. Letters, curves and ink — where a poster becomes something you can read from across the street.',
+  },
+  {
     id: 'memory-archive',
     sign: 'PLACES', // the glowing blade sign by the door
     name: 'Memory Archive',
@@ -222,6 +230,62 @@ export const STUDIO_MANIFESTO = {
   paragraphs: [
     'I started with Photoshop long before I knew what a design system was. Layers, masks and curves were my first lessons in patience: change one thing, look again, change it back.',
     'I still make pictures that way — slowly, in layers, with the light fixed first and every trace of the work removed at the end. A good image shouldn’t show its effort. It should just feel right.',
+  ],
+  signoff: 'Mitra',
+};
+
+/** The thoughts hidden in the Paper House, one per puzzle. */
+export const PAPER_THOUGHTS = {
+  kern: {
+    title: 'Space is part of the letter',
+    text: 'Type isn’t only black shapes — it’s the white between them. When two letters huddle and two drift apart, the whole word stutters. I nudge the gaps until they feel even to the eye, not the ruler, and suddenly the word reads like one breath.',
+    note: '— even to the eye, not to the ruler.',
+    hint: 'The headline on the back wall stutters: some letters huddle, some drift apart. Use the little spacing pins under it until every gap feels the same.',
+  },
+  anchors: {
+    title: 'Fewer points, better curves',
+    text: 'The pen tool taught me that a curve with ten anchor points always looks nervous. A good curve needs only the points that hold its shape — everything else is noise. Most of my design work is deleting things until only what matters is left.',
+    note: '— the guide sketch was underneath all along.',
+    hint: 'The wave on the right wall wobbles because it has too many anchor points. Delete the ones that sit off the faint guide sketch — keep the ones that hold the shape.',
+  },
+  ink: {
+    title: 'Pretty isn’t enough — it has to be readable',
+    text: 'A poster is a promise to someone across the street. If the words disappear into the paper, the promise is broken, however beautiful the colours are. I check contrast before I fall in love with a palette — 4.5 to 1 is my quiet minimum.',
+    note: '— 4.5 : 1, at least.',
+    hint: 'The yellow poster on the left wall was printed in ink you can barely read. Pick up an ink tin by the door and print it again until the contrast reads 4.5 : 1 or more.',
+  },
+};
+
+/** Order in which the Paper House's puzzles are hinted. */
+export const PAPER_PUZZLES = ['kern', 'anchors', 'ink'];
+
+/** Spoken by little Mitra inside the Paper House. */
+export const PAPER_LINES = {
+  welcome:
+    'Welcome to the Paper House — my print shop. Every poster in here is still a draft: a stuttering headline, a nervous curve, ink you can’t read. Help me get them approved for print?',
+  progress: (found, total) => `${found} of ${total} approved. The printer is still waiting…`,
+  done: 'Approved for print! Every poster in here finally reads from across the street. Thank you, sharp eye.',
+};
+
+/** What the Paper House's walls say. */
+export const PAPER_SCREEN = {
+  neon: 'Aa',
+  file: 'poster_FINAL_final2.indd',
+  editing: (left) => `${left} correction${left === 1 ? '' : 's'} left`,
+  saved: 'approved for print ✓',
+  headline: 'WAVES', // the word on the kerning poster
+  subline: 'a summer type fair · by the sea',
+  print: 'OPEN STUDIO', // the words on the screen-printed poster
+  printSub: 'drafts · posters · tea',
+  inks: { pink: 'pink', sky: 'sky blue', navy: 'navy' }, // the ink tins by the door
+};
+
+/** Shown when every thought in the Paper House has been found. */
+export const PAPER_MANIFESTO = {
+  title: 'Why I make posters',
+  paragraphs: [
+    'A poster has about two seconds. Someone walks past, glances, and either it speaks or it doesn’t. That pressure is why I love it: every letter, curve and colour has to earn its place.',
+    'So I work like a printer: draft, proof, correct, proof again. Even gaps, few points, readable ink. When it’s finally right, nobody notices the work — they just read it.',
   ],
   signoff: 'Mitra',
 };
