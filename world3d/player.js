@@ -40,14 +40,19 @@ const FOLLOW_MIN = 0.7;
 const SHOULDER = 0.45;
 const HEAD = 1.55;
 const CAM_PAD = 0.25;
+const STEP_UP = 0.6; // the tallest step you climb without noticing
+const GRAVITY = 22;
 
 /**
  * @param {ReturnType<import('./engine.js').createEngine>} engine
- * @param {{ start: {x:number,z:number,yaw:number}, colliders: {minX:number,maxX:number,minZ:number,maxZ:number}[], bounds: {minX:number,maxX:number,minZ:number,maxZ:number}, onStep?: () => void }} options
+ * Colliders may carry minY/maxY: a wall only stops you when it stands across
+ * your body, so you step onto a stair once its top is within STEP_UP and walk
+ * under a loft. Surfaces are flat rectangles at a height y that hold you up.
+ * @param {{ start: {x:number,z:number,yaw:number}, colliders: {minX:number,maxX:number,minZ:number,maxZ:number,minY?:number,maxY?:number}[], surfaces?: {minX:number,maxX:number,minZ:number,maxZ:number,y:number}[], bounds: {minX:number,maxX:number,minZ:number,maxZ:number}, onStep?: () => void }} options
  */
-export function createPlayer(engine, { start, colliders, bounds, onStep }) {
+export function createPlayer(engine, { start, colliders, surfaces = [], bounds, onStep }) {
   const { camera, canvas } = engine;
-  const position = new THREE.Vector3(start.x, 0, start.z);
+  const position = new THREE.Vector3(start.x, start.y || 0, start.z);
   let yaw = start.yaw;
   let pitch = -0.02;
   let enabled = true;
@@ -62,6 +67,8 @@ export function createPlayer(engine, { start, colliders, bounds, onStep }) {
   let lastDragDistance = 0;
   let thirdPerson = true;
   let followDist = FOLLOW;
+  let fall = 0; // downward speed while dropping off a ledge
+  let camY = position.y; // the camera's height, eased so stairs feel smooth
 
   // You, as seen from behind: a visitor in the city's yellow
   const avatar = makeHuman({ top: '#e9d64a', bottom: '#3a3f58', hair: '#2a1d16', hairStyle: 'ponytail', skin: '#f1c7a5', height: 1.7 });
@@ -156,10 +163,22 @@ export function createPlayer(engine, { start, colliders, bounds, onStep }) {
   });
 
   // --- Collision ------------------------------------------------------------------
+  /** Does this wall stand across a body whose feet are at height y? */
+  const across = (r, y) => !(r.maxY !== undefined && y + STEP_UP >= r.maxY) && !(r.minY !== undefined && y + 1.7 <= r.minY);
+
+  /** The floor under (x, z) for feet at height y: the highest surface you can reach. */
+  function floorAt(x, z, y) {
+    let h = 0;
+    for (const s of surfaces) {
+      if (x >= s.minX && x <= s.maxX && z >= s.minZ && z <= s.maxZ && s.y <= y + STEP_UP && s.y > h) h = s.y;
+    }
+    return h;
+  }
+
   function resolve(p) {
     for (let pass = 0; pass < 2; pass++) {
       colliders.forEach((r) => {
-        if (r.disabled) return;
+        if (r.disabled || !across(r, p.y)) return;
         const cx = THREE.MathUtils.clamp(p.x, r.minX, r.maxX);
         const cz = THREE.MathUtils.clamp(p.z, r.minZ, r.maxZ);
         const dx = p.x - cx;
@@ -189,10 +208,10 @@ export function createPlayer(engine, { start, colliders, bounds, onStep }) {
   }
 
   /** How far the camera can back away from (x, z) along (dx, dz) before a wall. */
-  function clearDistance(x, z, dx, dz, max) {
+  function clearDistance(x, z, dx, dz, max, y = 0) {
     let best = max;
     colliders.forEach((r) => {
-      if (r.disabled) return;
+      if (r.disabled || (r.maxY !== undefined && r.maxY < y) || (r.minY !== undefined && r.minY > y + 2)) return;
       // Ray vs. rectangle grown by a little padding (slab method)
       const minX = r.minX - CAM_PAD;
       const maxX = r.maxX + CAM_PAD;
@@ -257,6 +276,16 @@ export function createPlayer(engine, { start, colliders, bounds, onStep }) {
     const beforeZ = position.z;
     position.add(step);
     resolve(position);
+    // Up the stairs at once, down a ledge with a little drop
+    const floor = floorAt(position.x, position.z, position.y);
+    if (floor >= position.y) {
+      position.y = floor;
+      fall = 0;
+    } else {
+      fall += GRAVITY * dt;
+      position.y = Math.max(floor, position.y - fall * dt);
+    }
+    camY += (position.y - camY) * (reducedMotion.matches ? 1 : Math.min(1, dt * 12));
     const travelled = Math.hypot(position.x - beforeX, position.z - beforeZ);
     const moving = travelled > 1e-4;
 
@@ -274,7 +303,7 @@ export function createPlayer(engine, { start, colliders, bounds, onStep }) {
       sway = Math.sin(bobPhase) * SWAY * bobAmount;
     }
     // --- You, walking ---
-    avatar.position.set(position.x, 0, position.z);
+    avatar.position.set(position.x, position.y, position.z);
     // Face where you mean to go, not where a wall pushed you
     const meant = velocity.clone().addScaledVector(forward, dt > 0 ? glide / dt : 0);
     if (moving && meant.lengthSq() > 0.05) avatarYaw = Math.atan2(meant.x, meant.z);
@@ -292,13 +321,13 @@ export function createPlayer(engine, { start, colliders, bounds, onStep }) {
       const sx = position.x + right.x * SHOULDER;
       const sz = position.z + right.z * SHOULDER;
       const flat = Math.hypot(back.x, back.z) || 1;
-      const want = clearDistance(sx, sz, back.x / flat, back.z / flat, FOLLOW * flat) / flat;
+      const want = clearDistance(sx, sz, back.x / flat, back.z / flat, FOLLOW * flat, camY) / flat;
       // Pull in fast, ease back out slowly so the view never pumps
       followDist += (want - followDist) * Math.min(1, dt * (want < followDist ? 18 : 3));
-      camera.position.set(sx + back.x * followDist, Math.max(0.4, HEAD + 0.25 + back.y * followDist), sz + back.z * followDist);
+      camera.position.set(sx + back.x * followDist, camY + Math.max(0.4, HEAD + 0.25 + back.y * followDist), sz + back.z * followDist);
       camera.rotation.set(pitch, yaw, 0);
     } else {
-      camera.position.set(position.x + right.x * sway, EYE + bob, position.z + right.z * sway);
+      camera.position.set(position.x + right.x * sway, camY + EYE + bob, position.z + right.z * sway);
       camera.rotation.set(pitch, yaw, reducedMotion.matches ? 0 : -sway * 0.08);
     }
     return moving;
@@ -331,8 +360,10 @@ export function createPlayer(engine, { start, colliders, bounds, onStep }) {
       thirdPerson = Boolean(v);
     },
     avatar,
-    teleport(x, z, newYaw) {
-      position.set(x, 0, z);
+    teleport(x, z, newYaw, y = 0) {
+      position.set(x, y, z);
+      camY = y;
+      fall = 0;
       if (typeof newYaw === 'number') {
         yaw = newYaw;
         avatarYaw = newYaw + Math.PI;
