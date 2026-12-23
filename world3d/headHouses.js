@@ -143,6 +143,14 @@ function figure() {
   return g;
 }
 
+/** A piece of furniture by name: couch, bed, tv, plant or a small yellow figure. */
+export function furnish(kind) {
+  return { couch, bed, tv, plant, figure }[kind]();
+}
+
+/** The materials rooms are drawn with, for other builders to share. */
+export const ROOM_MATS = mats;
+
 /**
  * One cut-away room: chequered floor, two or three walls (some with windows),
  * and whatever furniture it is given.
