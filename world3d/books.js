@@ -82,6 +82,18 @@ function stripeTexture(a, b) {
   return t;
 }
 
+/**
+ * Sun-faded cloth: the town's crayon colours, softened toward warm stone the
+ * way painted plaster fades by the sea (and in the reference painting).
+ */
+function weathered(hex) {
+  const c = new THREE.Color(hex);
+  const hsl = {};
+  c.getHSL(hsl);
+  c.setHSL(hsl.h, hsl.s * 0.62, THREE.MathUtils.lerp(hsl.l, 0.62, 0.25));
+  return '#' + c.lerp(new THREE.Color('#a89c8a'), 0.12).getHexString();
+}
+
 function spineTitle(text, color) {
   const c = document.createElement('canvas');
   c.width = 128;
@@ -149,7 +161,9 @@ function shade(hex, f) {
  * x ∈ [−W/2, W/2], spine on −X.
  */
 function buildBook(b, info) {
-  const { W, D, H, color, spine } = b;
+  const { W, D, H } = b;
+  const color = weathered(b.color);
+  const spine = weathered(b.spine);
   const group = new THREE.Group();
   group.name = `book:${b.id}`;
   group.position.set(b.anchor.x, 0, b.anchor.z);
