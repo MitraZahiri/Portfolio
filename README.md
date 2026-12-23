@@ -25,7 +25,7 @@
 
 > This isn’t a portfolio of projects. It’s a walk through how I think.
 >
-> A sunny seaside town on a cliff, where every building is a giant book — and every book is one part of my mind.
+> A sunny town on an island floating above a sea of clouds, where every building is a giant book — and every book is one part of my mind.
 > Walk the streets in first person, step inside, and the thoughts that live there come out through play.
 
 **▶ Walk in:** [mitrazahiri.github.io/Portfolio](https://mitrazahiri.github.io/Portfolio/) · straight to the hall: [`?at=hall`](https://mitrazahiri.github.io/Portfolio/?at=hall) · the Night Workshop: [`?at=workshop`](https://mitrazahiri.github.io/Portfolio/?at=workshop) · the Noise Studio: [`?at=studio`](https://mitrazahiri.github.io/Portfolio/?at=studio) · the Paper House: [`?at=paper`](https://mitrazahiri.github.io/Portfolio/?at=paper) · the staircase of books: [`?at=stair`](https://mitrazahiri.github.io/Portfolio/?at=stair)
@@ -36,7 +36,7 @@
 
 | Building | Part of my mind | Status |
 | :--- | :--- | :--- |
-| ☀️ **The Sunlit Hall** (by the sea) | my love for design | **open** — walk in, 4 puzzles, 4 thoughts |
+| ☀️ **The Sunlit Hall** (at the cliff edge) | my love for design | **open** — walk in, 4 puzzles, 4 thoughts |
 | 🔧 **Night Workshop** (red book, left side of Main Street) | how I build software | **open** — walk in, 3 puzzles, 3 thoughts |
 | 🌿 Curiosity Tower | the questions I can’t stop asking | coming soon — knock on the door |
 | 🎨 **The Noise Studio** (blue book, right side of Main Street) | how I make images | **open** — walk in, 3 puzzles, 3 thoughts |
@@ -44,11 +44,17 @@
 | 🌸 Memory Archive | the places that made me | coming soon |
 | 🌳 Quiet Garden | how I rest and care | coming soon |
 
-Every book-building wears strings of fairy lights, a glowing blade sign by its door and warm lamplight in some of its windows, with a book stall and a chalk board out front. Around them: a plaza with a fountain, bunting and lights slung over the main street, trees and street lamps, neighbours (and a child or two) strolling, benches facing the sea, gulls and sailboats.
+Every book-building wears strings of fairy lights, a glowing blade sign by its door and warm lamplight in some of its windows, with a book stall and a chalk board out front. Around them: a plaza with a fountain, bunting and lights slung over the main street, trees and street lamps, neighbours (and a child or two) strolling, benches facing the view.
+
+## ☁️ The sky
+
+The whole town stands on a floating island: a grassy top with a rocky, tapering underside and roots hanging over the lip. Below, a **sea of clouds**; around it, **stacked sky towers** — weathered apartment blocks piled on each other, perched on stilts, hung with balconies and air-conditioners, clouds caught between the floors — **hot-air balloons** drifting on the breeze and **flocks of swifts** wheeling overhead. The sky is a painted gouache dome in dusty teal, with a paper grain over the whole view.
+
+The people are life-size and jointed — hips, knees, shoulders, elbows — each with their own skin tone, hair, clothes, height and build, walking with a natural gait and pausing to look around.
 
 ## 📚 The staircase of books
 
-Out at sea, behind the Sunlit Hall, a crooked pile of giant books turns into a staircase that spirals up into the clouds toward a floating island with a stone arch. Most of it is only **sketched in pencil** at first — every thought you find in the hall builds another flight of real books. Find all four and the arch at the top opens onto a sunlit meadow, with someone already standing in the doorway. It can be seen from the plaza, the street and through the hall’s arches; on the promenade, **Look up at the staircase of books** describes it.
+Out on the sea of clouds, behind the Sunlit Hall, a crooked pile of giant books turns into a staircase that spirals up into the clouds toward a floating island with a stone arch. Most of it is only **sketched in pencil** at first — every thought you find in the hall builds another flight of real books. Find all four and the arch at the top opens onto a sunlit meadow, with someone already standing in the doorway. It can be seen from the plaza, the street and through the hall’s arches; on the promenade, **Look up at the staircase of books** describes it.
 
 ## ☀️ The Sunlit Hall — how to play
 
@@ -126,15 +132,20 @@ portfolio/
 │   ├── progress.js         # Solved puzzles per building (localStorage)
 │   ├── thoughts.js         # Thought cards & sketchbook
 │   ├── work.js             # Work & contact card
-│   ├── audio.js            # Generative sea + chimes (no audio files)
+│   ├── audio.js            # Generative ambient sound + chimes (no audio files)
 │   └── ui.js               # Toast, announcer, reduced-motion
 └── world3d/                # The walkable town (three.js)
     ├── engine.js           # Renderer, camera, loop, disposal
-    ├── environment.js      # Sky, sun & shadows, sea
+    ├── environment.js      # Painted sky dome, sun & shadows
+    ├── clouds.js           # Sea of clouds & drifting cumulus
+    ├── island.js           # The floating island under the town
+    ├── skyTower.js         # Stacked apartment towers in the clouds
+    ├── balloons.js         # Hot-air balloons
+    ├── people.js           # Life-size jointed people & their gait
     ├── textures.js         # Procedural materials (zero image files)
     ├── layout.js           # Town plan, footprints, colliders
     ├── town.js · books.js  # Streets & coast · book-buildings
-    ├── life.js             # Trees, lamps, bunting, people, gulls, boats
+    ├── life.js             # Trees, lamps, bunting, neighbours, bird flocks
     ├── player.js           # First-person walking & collision
     ├── interact.js         # Point / E / Nearby interaction system
     ├── hall.js             # The Sunlit Hall, inside and out
