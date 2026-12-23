@@ -83,15 +83,15 @@ function stripeTexture(a, b) {
 }
 
 /**
- * Sun-faded cloth: the town's crayon colours, softened toward warm stone the
- * way painted plaster fades by the sea (and in the reference painting).
+ * Gouache cloth: the illustration's pinks, oranges and yellows, a touch
+ * softened so they sit on the mint paper like flat washes of paint.
  */
 function weathered(hex) {
   const c = new THREE.Color(hex);
   const hsl = {};
   c.getHSL(hsl);
-  c.setHSL(hsl.h, hsl.s * 0.62, THREE.MathUtils.lerp(hsl.l, 0.62, 0.25));
-  return '#' + c.lerp(new THREE.Color('#a89c8a'), 0.12).getHexString();
+  c.setHSL(hsl.h, hsl.s * 0.85, THREE.MathUtils.lerp(hsl.l, 0.66, 0.15));
+  return '#' + c.getHexString();
 }
 
 function spineTitle(text, color) {

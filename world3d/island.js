@@ -49,7 +49,8 @@ function grassTop() {
 }
 
 /** Strata colours, top to bottom. */
-const STRATA = ['#5e8a3a', '#6b4f36', '#8a6a4a', '#a4876a', '#7d7469', '#6a645e', '#57524e'];
+// The island's underside is cut like the illustration's walls: orange edge, pinks, then chequer-dark
+const STRATA = ['#e8613f', '#eaa7a9', '#f3c6c2', '#eaa7a9', '#e2b13c', '#f08a3c', '#2a2230'];
 function strataColour(v, jitter) {
   const f = THREE.MathUtils.clamp(v + jitter, 0, 0.999) * (STRATA.length - 1);
   const i = Math.floor(f);

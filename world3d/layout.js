@@ -45,14 +45,14 @@ export const HALL = {
  * `mind` links to world/data/mind.js; buildings without it are just town.
  */
 export const BOOKS = [
-  { id: 'curiosity-tower', mind: true, front: '+x', anchor: { x: -8.5, z: 14 }, W: 12, D: 10, H: 24, color: '#7fbf4d', spine: '#5a9a35' },
-  { id: 'night-workshop', mind: true, hollow: true, front: '+x', anchor: { x: -8.5, z: -10 }, W: 12, D: 9, H: 11, color: '#e8553e', spine: '#b93a26' },
-  { id: 'quiet-garden', mind: true, front: '+x', anchor: { x: -8.5, z: -35 }, W: 18, D: 10.5, H: 7, color: '#4fae5b', spine: '#2f7d3b' },
-  { id: 'noise-studio', mind: true, hollow: true, front: '-x', anchor: { x: 8.5, z: 14 }, W: 12, D: 10, H: 15, color: '#4f8be6', spine: '#2f63b5' },
-  { id: 'memory-archive', mind: true, front: '-x', anchor: { x: 8.5, z: -11 }, W: 18, D: 11, H: 17, color: '#f28fb5', spine: '#d9719b' },
-  { id: 'margin-cafe', name: 'Margin Café', part: 'closed for thinking', sign: 'CAFÉ', front: '-x', anchor: { x: 8.5, z: -37 }, W: 14, D: 9, H: 8, color: '#2ec4b6', spine: '#1a8f9f' },
-  { id: 'post-office', name: 'Post Office', part: 'letters I never sent', sign: 'POST', front: '+z', anchor: { x: -17, z: 28 }, W: 14, D: 7.5, H: 10, color: '#f4b02a', spine: '#c98b14' },
-  { id: 'paper-house', mind: true, hollow: true, front: '+z', anchor: { x: 17, z: 28 }, W: 14, D: 7.5, H: 12, color: '#9b8cf7', spine: '#7262d9' },
+  { id: 'curiosity-tower', mind: true, front: '+x', anchor: { x: -8.5, z: 14 }, W: 12, D: 10, H: 24, color: '#e9e04a', spine: '#c4b92c' },
+  { id: 'night-workshop', mind: true, hollow: true, front: '+x', anchor: { x: -8.5, z: -10 }, W: 12, D: 9, H: 11, color: '#e8613f', spine: '#b9452a' },
+  { id: 'quiet-garden', mind: true, front: '+x', anchor: { x: -8.5, z: -35 }, W: 18, D: 10.5, H: 7, color: '#8fd36a', spine: '#68a84a' },
+  { id: 'noise-studio', mind: true, hollow: true, front: '-x', anchor: { x: 8.5, z: 14 }, W: 12, D: 10, H: 15, color: '#5fc6d6', spine: '#3a9fb0' },
+  { id: 'memory-archive', mind: true, front: '-x', anchor: { x: 8.5, z: -11 }, W: 18, D: 11, H: 17, color: '#eaa7a9', spine: '#c98184' },
+  { id: 'margin-cafe', name: 'Margin Café', part: 'closed for thinking', sign: 'CAFÉ', front: '-x', anchor: { x: 8.5, z: -37 }, W: 14, D: 9, H: 8, color: '#f3c6c2', spine: '#d79f9a' },
+  { id: 'post-office', name: 'Post Office', part: 'letters I never sent', sign: 'POST', front: '+z', anchor: { x: -17, z: 28 }, W: 14, D: 7.5, H: 10, color: '#e2b13c', spine: '#b98a1f' },
+  { id: 'paper-house', mind: true, hollow: true, front: '+z', anchor: { x: 17, z: 28 }, W: 14, D: 7.5, H: 12, color: '#f08a3c', spine: '#c96a22' },
 ];
 
 /** Doorway cut through the cover of a hollow (walk-in) book, in its local frame. */
