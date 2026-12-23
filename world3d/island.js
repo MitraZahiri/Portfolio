@@ -14,7 +14,7 @@
 import * as THREE from 'three';
 import { grass } from './textures.js';
 
-export const ISLAND = { cx: 0, cz: 6, rx: 80, rz: 90, power: 6, depth: 95 };
+export const ISLAND = { cx: 0, cz: 11, rx: 80, rz: 90, power: 6, depth: 95 };
 
 /** A point on the island's outline (superellipse) at angle a, scaled by s. */
 function outline(a, s = 1) {

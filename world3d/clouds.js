@@ -111,7 +111,7 @@ function cloudFloorTexture() {
 }
 
 /** Is this spot under the floating island (where no cloud should poke through)? */
-const underIsland = (x, z, pad = 0) => Math.abs(x) < 84 + pad && z > -86 - pad && z < 100 + pad;
+const underIsland = (x, z, pad = 0) => Math.abs(x) < 84 + pad && z > -82 - pad && z < 104 + pad;
 
 export function buildClouds(scene) {
   const updaters = [];
