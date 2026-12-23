@@ -273,7 +273,9 @@ export function createPlayer(engine, { start, colliders, bounds, onStep }) {
     }
     // --- You, walking ---
     avatar.position.set(position.x, 0, position.z);
-    if (moving) avatarYaw = Math.atan2(step.x, step.z);
+    // Face where you mean to go, not where a wall pushed you
+    const meant = velocity.clone().addScaledVector(forward, dt > 0 ? glide / dt : 0);
+    if (moving && meant.lengthSq() > 0.05) avatarYaw = Math.atan2(meant.x, meant.z);
     const turn = Math.atan2(Math.sin(avatarYaw - avatar.rotation.y), Math.cos(avatarYaw - avatar.rotation.y));
     avatar.rotation.y += turn * Math.min(1, dt * 10);
     walkPhase += (travelled / 1.4) * Math.PI * 2;
