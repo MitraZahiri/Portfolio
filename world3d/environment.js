@@ -93,7 +93,7 @@ export function createEnvironment(engine) {
   envSky.material.dispose();
   pmrem.dispose();
 
-  scene.fog = new THREE.Fog(HORIZON, 180, 900);
+  scene.fog = new THREE.Fog(HORIZON, 260, 1300);
 
   // --- Lights ------------------------------------------------------------------
   const hemi = new THREE.HemisphereLight(0xfff4ea, 0xf0c4b4, 1.15);
