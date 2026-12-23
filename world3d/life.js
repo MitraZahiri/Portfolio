@@ -16,7 +16,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { wood } from './textures.js';
 import { BOOKS, STREET, COAST_Z } from './layout.js';
 import { SEA_LEVEL } from './environment.js';
-import { makePerson } from './hall.js';
+import { makeHuman, walk, idle, SKIN_TONES, HAIR_COLOURS } from './people.js';
 import { reducedMotion } from '../world/ui.js';
 
 const _m = new THREE.Matrix4();
@@ -24,6 +24,18 @@ const _q = new THREE.Quaternion();
 const _p = new THREE.Vector3();
 const _s = new THREE.Vector3();
 const _e = new THREE.Euler();
+
+/** Real clothes are rarely crayon-bright: soften a colour toward fabric. */
+const muted = (hex) => '#' + new THREE.Color(hex).lerp(new THREE.Color('#6b6660'), 0.35).getHexString();
+
+const WARDROBE = [
+  { bottom: '#2d3142', shoes: '#2b2522', hairStyle: 'short' },
+  { bottom: '#3f5b7a', shoes: '#e8e4dc', hairStyle: 'long', skirt: true, shortSleeves: true },
+  { bottom: '#5a4a3a', shoes: '#3a2a20', hairStyle: 'short', shortSleeves: true },
+  { bottom: '#1f2a3a', shoes: '#1d1d1d', hairStyle: 'bun' },
+  { bottom: '#8a7a64', shoes: '#5a3e2b', hairStyle: 'bald' },
+  { bottom: '#2f3f5f', shoes: '#f1efe9', hairStyle: 'short', shortSleeves: true },
+];
 
 function nearADoor(x, z) {
   return BOOKS.some((b) => {
@@ -303,27 +315,46 @@ export function buildLife(scene) {
     { path: [[30, -60], [56, -72]], shirt: '#9b8cf7', speed: 1.05 },
     { path: [[-56, -70], [-36, -62]], shirt: '#2ec4b6', speed: 0.95, scale: 0.7 },
   ].map((w, i) => {
-    const person = makePerson({ shirt: w.shirt, pants: i % 2 ? '#4a4360' : '#2f5ea8', ponytail: w.ponytail, hair: i % 3 ? '#3a2a20' : '#1f1a2e', scale: w.scale || 1 });
+    // Every neighbour is someone different: skin, hair, clothes, height and build
+    const child = (w.scale || 1) < 0.8;
+    const look = WARDROBE[i % WARDROBE.length];
+    const person = makeHuman({
+      ...look,
+      top: w.shirt ? muted(w.shirt) : look.top,
+      skin: SKIN_TONES[(i * 5 + 2) % SKIN_TONES.length],
+      hair: HAIR_COLOURS[(i * 3) % (HAIR_COLOURS.length - (child ? 1 : 0))],
+      hairStyle: w.ponytail ? (i % 2 ? 'ponytail' : 'long') : look.hairStyle,
+      height: child ? 1.18 : 1.6 + ((i * 7) % 6) * 0.045,
+      build: child ? 0.9 : 0.94 + ((i * 3) % 5) * 0.045,
+    });
     scene.add(person);
     const [a, b] = w.path.map(([x, z]) => new THREE.Vector3(x, 0, z));
-    return { person, a, b, len: a.distanceTo(b), speed: w.speed, t: (i * 0.37) % 1, dir: 1 };
+    const stride = child ? 0.9 : 1.35; // metres per full gait cycle
+    return { person, a, b, len: a.distanceTo(b), speed: w.speed, t: (i * 0.37) % 1, dir: 1, stride, phase: i, pause: 0 };
   });
   updaters.push((dt, t) => {
     walkers.forEach((w) => {
+      // Now and then someone stops at the end of their path, looks around, turns back
+      if (w.pause > 0) {
+        w.pause -= dt;
+        idle(w.person, t + w.phase);
+        walk(w.person, w.phase, 0);
+        return;
+      }
       w.t += (w.dir * w.speed * dt) / w.len;
       if (w.t > 1 || w.t < 0) {
         w.dir *= -1;
         w.t = THREE.MathUtils.clamp(w.t, 0, 1);
+        w.pause = 1.2 + (w.phase % 3);
       }
       w.person.position.lerpVectors(w.a, w.b, w.t);
       const to = w.dir > 0 ? w.b : w.a;
-      w.person.rotation.y = Math.atan2(to.x - w.person.position.x, to.z - w.person.position.z);
-      const swing = reducedMotion.matches ? 0 : Math.sin(t * 7 * w.speed) * 0.45;
-      const { legs, arms } = w.person.userData;
-      legs[0].rotation.x = swing;
-      legs[1].rotation.x = -swing;
-      arms[0].rotation.x = -swing * 0.8;
-      arms[1].rotation.x = swing * 0.8;
+      const want = Math.atan2(to.x - w.person.position.x, to.z - w.person.position.z);
+      // Turn smoothly instead of snapping round
+      const turn = Math.atan2(Math.sin(want - w.person.rotation.y), Math.cos(want - w.person.rotation.y));
+      w.person.rotation.y += turn * Math.min(1, dt * 4);
+      w.phase += ((w.speed * dt) / w.stride) * Math.PI * 2;
+      walk(w.person, w.phase, reducedMotion.matches ? 0 : Math.min(1, w.speed / 1.2));
     });
   });
 
