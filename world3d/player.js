@@ -71,7 +71,9 @@ export function createPlayer(engine, { start, colliders, bounds, onStep }) {
     o.raycast = () => {};
   });
   engine.scene.add(avatar);
-  let avatarYaw = yaw;
+  // The avatar faces +Z; turn it to walk away from the camera at the start
+  let avatarYaw = yaw + Math.PI;
+  avatar.rotation.y = avatarYaw;
   let walkPhase = 0;
   let idleT = 0;
 
