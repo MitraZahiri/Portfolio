@@ -2,7 +2,7 @@
  * ==============================================================================
  * MITRA ZAHIRI — A CITY INSIDE MY HEAD · TOWN GROUND & COAST
  * ==============================================================================
- * Cobbled plaza and main street, raised sidewalks, a stone seafront promenade
+ * Chequered plaza and main street, raised sidewalks, a stone seafront promenade
  * with a sea wall and railing, all on a grassy island floating over the clouds.
  *
  * Copyright © 2026 Mitra Zahiri. All Rights Reserved.
@@ -10,7 +10,8 @@
  */
 
 import * as THREE from 'three';
-import { cobblestone, plaster } from './textures.js';
+import { plaster } from './textures.js';
+import { checker, PALETTE } from './headHouses.js';
 import { buildIsland } from './island.js';
 import { STREET, PLAZA, PROMENADE, COAST_Z } from './layout.js';
 import { SEA_LEVEL } from './environment.js';
@@ -29,26 +30,27 @@ function texturedPlane(tex, w, h, repeatPerMetre, mat = {}) {
 }
 
 export function buildGround(scene) {
-  const cobble = cobblestone();
-  const paving = plaster('#d9cbb2', 13);
+  // The illustration's floors: orange-and-black chequer (one square per metre)
+  const cobble = checker;
+  const paving = plaster(PALETTE.pinkLight, 13);
 
   // Grass all around, on an island that floats above the clouds
   buildIsland(scene);
 
   // Plaza
-  const plaza = texturedPlane(cobble, PLAZA.maxX - PLAZA.minX, PLAZA.maxZ - PLAZA.minZ, 1 / 4);
+  const plaza = texturedPlane(cobble, PLAZA.maxX - PLAZA.minX, PLAZA.maxZ - PLAZA.minZ, 1 / 8);
   plaza.position.set(0, 0.0, (PLAZA.minZ + PLAZA.maxZ) / 2);
   scene.add(plaza);
 
   // Main street
   const streetLen = STREET.zMax - STREET.zMin;
-  const street = texturedPlane(cobble, STREET.halfWidth * 2, streetLen, 1 / 4);
+  const street = texturedPlane(cobble, STREET.halfWidth * 2, streetLen, 1 / 8);
   street.position.set(0, 0.0, (STREET.zMin + STREET.zMax) / 2);
   scene.add(street);
 
   // Raised sidewalks with kerbs
   const walkMat = new THREE.MeshStandardMaterial({ map: paving, roughness: 0.85 });
-  const kerbMat = new THREE.MeshStandardMaterial({ color: 0xbfb4a2, roughness: 0.7 });
+  const kerbMat = new THREE.MeshStandardMaterial({ color: PALETTE.cut, roughness: 0.7 });
   [-1, 1].forEach((side) => {
     const x = side * (STREET.halfWidth + STREET.sidewalk / 2);
     const walk = new THREE.Mesh(new THREE.BoxGeometry(STREET.sidewalk, 0.14, streetLen), walkMat);
@@ -69,7 +71,7 @@ export function buildGround(scene) {
   scene.add(prom);
 
   // Sea wall dropping to the water
-  const wallMat = new THREE.MeshStandardMaterial({ map: plaster('#cdbb9a', 17), roughness: 0.9 });
+  const wallMat = new THREE.MeshStandardMaterial({ map: plaster(PALETTE.pink, 17), roughness: 0.9 });
   const seaWall = new THREE.Mesh(new THREE.BoxGeometry(promW, -SEA_LEVEL + 3, 1.2), wallMat);
   seaWall.position.set(0, (SEA_LEVEL - 3) / 2, COAST_Z - 0.3);
   seaWall.receiveShadow = true;
