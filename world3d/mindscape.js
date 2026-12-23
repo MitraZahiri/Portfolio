@@ -27,13 +27,13 @@ const R = {
 
 const HEADS = [
   // The dreamer: behind the Sunlit Hall, looking back down the street at you
-  { pos: [-62, 24, -200], rotY: 0.3, rotZ: 0.05, scale: 36, tears: [-1, 1], lids: 0.15, rooms: [R.forehead, R.temple, R.cheek, R.crown], stairs: [{ at: [-0.2, 0.86, 0.5], rot: 0.3, steps: 16 }] },
+  { pos: [-52, 12, -150], rotY: 0.35, rotZ: 0.05, scale: 44, tears: [-1, 1], lids: 0.15, rooms: [R.forehead, R.temple, R.cheek, R.crown], stairs: [{ at: [-0.2, 0.86, 0.5], rot: 0.3, steps: 16 }] },
   // A profile on the left, mouth open
-  { pos: [-118, 6, -70], rotY: Math.PI / 2 - 0.25, rotZ: 0, scale: 28, lids: 0.05, mouthOpen: true, spill: true, iris: '#6fb7c0', rooms: [R.crown, R.temple], stairs: [] },
+  { pos: [-110, 2, -22], rotY: Math.PI / 2 - 0.2, rotZ: 0, scale: 34, lids: 0.05, mouthOpen: true, spill: true, iris: '#6fb7c0', rooms: [R.crown, R.temple], stairs: [] },
   // A listener on the right, tilted, one storey on its cheek
-  { pos: [120, 14, -40], rotY: -Math.PI / 2 + 0.3, rotZ: -0.12, scale: 30, lids: 0.25, tears: [1], rooms: [R.cheek, R.forehead], stairs: [{ at: [0.4, 0.45, 0.55], rot: -0.4, steps: 12 }] },
+  { pos: [106, 6, 8], rotY: -Math.PI / 2 + 0.25, rotZ: -0.12, scale: 36, lids: 0.25, tears: [1], rooms: [R.cheek, R.forehead], stairs: [{ at: [0.4, 0.45, 0.55], rot: -0.4, steps: 12 }] },
   // Upside down over the plaza, behind you as you start
-  { pos: [10, 70, 175], rotY: Math.PI, rotZ: Math.PI - 0.15, scale: 32, lids: 0.35, rooms: [R.forehead, R.cheek], stairs: [] },
+  { pos: [0, 44, 152], rotY: Math.PI, rotZ: Math.PI - 0.15, scale: 40, lids: 0.35, rooms: [R.forehead, R.cheek], stairs: [] },
 ];
 
 export function buildMindscape(scene) {
