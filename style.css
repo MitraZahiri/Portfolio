@@ -1,42 +1,49 @@
 /* ==============================================================================
    MITRA ZAHIRI — A CITY INSIDE MY HEAD · STYLESHEET
-   A sunny 3D town; the HUD keeps the sticker/ink look of the sketchbook.
+   A city drawn in ink; the HUD is cut from the same pink paper, outlined in
+   ink, with the orange of every sliced edge showing underneath.
    Copyright © 2026 Mitra Zahiri. All Rights Reserved.
 ============================================================================== */
 
 :root {
-  /* Ink & paper */
-  --ink: #1f1a2e;
-  --ink-soft: #4a4360;
-  --paper: #fff8e8;
-  --cream: #fff1d6;
-  --white: #ffffff;
+  /* Ink & paper, straight from the illustration */
+  --ink: #2a2230;
+  --ink-soft: #4d3f4f;
+  --paper: #fdf1ea;
+  --cream: #f6dcd6;
+  --white: #fff9f5;
 
-  /* Crayon palette */
-  --sun: #f0c15a;
-  --mustard: #e7b13c;
-  --tomato: #f2553c;
-  --pink: #f59ac0;
-  --leaf: #8ccf4d;
-  --sea: #2ec4b6;
-  --sky: #86b8cb;
+  /* The illustration's palette */
+  --mint: #a9e6d6;
+  --pink: #eaa7a9;
+  --pink-light: #f6dcd6;
+  --cut: #e8613f; /* the orange of every sliced edge (decoration only, not text) */
+  --sun: #e9e04a; /* pipe yellow */
+  --mustard: #e2b13c;
+  --tomato: #b23a1c; /* a deeper cut orange, dark enough for small text */
+  --leaf: #8fd36a;
+  --sea: #5fc6d6;
+  --sky: var(--mint);
   --violet: #7b6cf6;
+  --check: repeating-conic-gradient(var(--ink) 0 25%, #e98a2e 0 50%) 0 0 / 12px 12px;
 
-  /* Type */
-  --font-display: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  /* Type: hand-inked headings, rounded display, plain body */
+  --font-display: 'Fredoka', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --font-hand: 'Caveat', 'Comic Sans MS', cursive;
   --font-body: 'Inter', system-ui, sans-serif;
 
-  /* Surfaces: frosted glass over the sky, hairline edges, soft real shadows */
-  --surface: rgba(250, 252, 252, 0.78);
-  --surface-solid: #f7f9f9;
-  --edge-ink: rgba(31, 26, 46, 0.14);
-  --glass-blur: blur(14px) saturate(1.25);
+  /* Surfaces: flat pink card, an inked outline, the orange cut showing underneath */
+  --surface: var(--pink-light);
+  --surface-solid: var(--pink-light);
+  --edge-ink: var(--ink);
+  --glass-blur: none;
 
   /* Shape */
-  --line: 1px;
-  --radius: 12px;
-  --sticker-shadow: 0 10px 30px rgba(24, 48, 66, 0.16), 0 1px 2px rgba(24, 48, 66, 0.12);
+  --line: 2.5px;
+  --radius: 6px;
+  --sticker-shadow: 5px 5px 0 var(--cut);
+  --sticker-shadow-up: 7px 7px 0 var(--cut);
+  --sticker-shadow-down: 2px 2px 0 var(--cut);
   --tap-min: 44px;
   --topbar-h: 68px;
   --edge: max(16px, env(safe-area-inset-left));
@@ -1050,5 +1057,165 @@ kbd {
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   :root {
     --surface: var(--surface-solid);
+  }
+}
+
+/* =========================================================
+   INK & CUT PAPER — every panel is a slice of the illustration
+========================================================= */
+.sticker-btn:hover {
+  transform: translate3d(-2px, -2px, 0);
+  box-shadow: var(--sticker-shadow-up);
+}
+
+.sticker-btn:active {
+  transform: translate3d(3px, 3px, 0);
+  box-shadow: var(--sticker-shadow-down);
+}
+
+.sticker-btn.is-primary,
+.icon-btn[aria-pressed='true'] {
+  background: var(--sun);
+}
+
+.brand-mark {
+  background: var(--sun);
+  font-family: var(--font-display);
+}
+
+.brand-name,
+.place-chip strong,
+.intro-who strong {
+  font-family: var(--font-display);
+  font-weight: 700;
+  letter-spacing: 0.01em;
+}
+
+.place-chip {
+  padding-top: 14px;
+  overflow: hidden;
+}
+
+/* A strip of the chequered floor along the top of the big panels */
+.place-chip::before,
+.actions-panel::before,
+.intro-card::before,
+.paper-inner::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 6px;
+  background: var(--check);
+  border-bottom: var(--line) solid var(--ink);
+  pointer-events: none;
+}
+
+.actions-panel {
+  padding-top: 16px;
+  overflow: hidden;
+}
+
+.actions-panel h2 {
+  font-family: var(--font-hand);
+  font-size: 26px;
+}
+
+.action-btn {
+  background: var(--white);
+  border: 2px solid var(--ink);
+  border-radius: 4px;
+  box-shadow: 3px 3px 0 var(--pink);
+  transition: transform 0.12s ease, box-shadow 0.12s ease, background-color 0.12s ease;
+}
+
+.action-btn:hover,
+.action-btn:focus-visible {
+  background: var(--sun);
+  transform: translate3d(-1px, -1px, 0);
+  box-shadow: 4px 4px 0 var(--cut);
+}
+
+.prompt {
+  background: var(--sun);
+  border-radius: 4px;
+}
+
+.crosshair {
+  background: var(--sun);
+}
+
+.controls-hint {
+  background: var(--paper);
+  border: 2px solid var(--ink);
+  border-radius: 4px;
+  box-shadow: 3px 3px 0 var(--pink);
+}
+
+kbd {
+  background: var(--white);
+  border-color: var(--ink);
+}
+
+.dialogue {
+  border-radius: 6px;
+}
+
+.dialogue-face,
+.walk-btn:active {
+  background: var(--sun);
+}
+
+.intro {
+  background:
+    radial-gradient(ellipse at 50% 40%, rgba(169, 230, 214, 0.15), rgba(169, 230, 214, 0.6));
+}
+
+.intro-card {
+  position: relative;
+  padding-top: 38px;
+  overflow: hidden;
+  border-radius: 6px;
+  box-shadow: 10px 10px 0 var(--cut);
+}
+
+.paper-inner {
+  border-radius: 6px;
+  background-color: var(--paper);
+  background-image: none;
+  padding-top: 38px;
+  box-shadow: 10px 10px 0 var(--cut);
+}
+
+.paper-dialog::backdrop {
+  background: rgba(42, 34, 48, 0.55);
+}
+
+.hand-title {
+  font-family: var(--font-hand);
+}
+
+.pill {
+  background: var(--cut);
+  color: var(--ink);
+  border: 2px solid var(--ink);
+  font-weight: 700;
+}
+
+.toast {
+  border-radius: 6px;
+}
+
+.world-canvas::after {
+  /* Only the paper's tooth over the drawing; the illustration has no vignette */
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.35 0 0 0 0 0.32 0 0 0 0 0.28 0 0 0 0.55 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  opacity: 0.22;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sticker-btn:hover,
+  .sticker-btn:active,
+  .action-btn:hover,
+  .action-btn:focus-visible {
+    transform: none;
   }
 }
