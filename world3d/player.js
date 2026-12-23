@@ -1,15 +1,17 @@
 /**
  * ==============================================================================
- * MITRA ZAHIRI — A CITY INSIDE MY HEAD · FIRST-PERSON WALKING
+ * MITRA ZAHIRI — A CITY INSIDE MY HEAD · WALKING (THIRD PERSON)
  * ==============================================================================
- * You are inside the city, at eye height:
+ * You see yourself walking through the city, the camera just over your
+ * shoulder (press V for your own eyes instead):
  *   - Scroll (wheel / trackpad) walks forward or back where you are looking.
  *   - W/S or ↑/↓ walk, A/D strafe, ←/→ turn, Shift jogs.
  *   - Walking eases in and out, the head bobs with each footfall and (sound on)
  *     every step is a soft footstep; reduced motion keeps the camera steady.
  *   - Drag anywhere to look around (no pointer lock, the cursor stays free).
  *   - Touch: swipe sideways to turn, up/down to walk; hold the on-screen arrows.
- * Collision is circle-vs-rectangle against building footprints and walls.
+ * Collision is circle-vs-rectangle against building footprints and walls;
+ * the camera slides in along the same walls so it never ends up inside one.
  *
  * Copyright © 2026 Mitra Zahiri. All Rights Reserved.
  * ==============================================================================
@@ -17,6 +19,7 @@
 
 import * as THREE from 'three';
 import { reducedMotion } from '../world/ui.js';
+import { makeHuman, walk, idle } from './people.js';
 
 const EYE = 1.68;
 const RADIUS = 0.38;
@@ -31,6 +34,12 @@ const BOB = 0.05;
 const SWAY = 0.035;
 const TURN = 1.9;
 const DRAG_LOOK = 0.0032;
+// Third-person camera: behind and a little above the shoulder
+const FOLLOW = 3.4;
+const FOLLOW_MIN = 0.7;
+const SHOULDER = 0.45;
+const HEAD = 1.55;
+const CAM_PAD = 0.25;
 
 /**
  * @param {ReturnType<import('./engine.js').createEngine>} engine
@@ -51,6 +60,20 @@ export function createPlayer(engine, { start, colliders, bounds, onStep }) {
   const cleanups = [];
   let drag = null;
   let lastDragDistance = 0;
+  let thirdPerson = true;
+  let followDist = FOLLOW;
+
+  // You, as seen from behind: a visitor in the city's yellow
+  const avatar = makeHuman({ top: '#e9d64a', bottom: '#3a3f58', hair: '#2a1d16', hairStyle: 'ponytail', skin: '#f1c7a5', height: 1.7 });
+  avatar.name = 'visitor';
+  // The avatar never blocks pointing at things
+  avatar.traverse((o) => {
+    o.raycast = () => {};
+  });
+  engine.scene.add(avatar);
+  let avatarYaw = yaw;
+  let walkPhase = 0;
+  let idleT = 0;
 
   const typing = (e) => e.target && e.target.closest && e.target.closest('input, textarea, select');
   const dialogOpen = () => Boolean(document.querySelector('dialog[open]'));
@@ -71,6 +94,10 @@ export function createPlayer(engine, { start, colliders, bounds, onStep }) {
   const MOVE_KEYS = ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'ShiftLeft', 'ShiftRight'];
   const onKeyDown = (e) => {
     if (!enabled || typing(e) || dialogOpen() || e.metaKey || e.ctrlKey || e.altKey) return;
+    if (e.code === 'KeyV' && !e.repeat) {
+      thirdPerson = !thirdPerson;
+      return;
+    }
     if (!MOVE_KEYS.includes(e.code)) return;
     // Arrow keys on a focused HUD button should still walk, not scroll the page
     if (e.code.startsWith('Arrow')) e.preventDefault();
@@ -159,6 +186,35 @@ export function createPlayer(engine, { start, colliders, bounds, onStep }) {
     p.z = THREE.MathUtils.clamp(p.z, bounds.minZ, bounds.maxZ);
   }
 
+  /** How far the camera can back away from (x, z) along (dx, dz) before a wall. */
+  function clearDistance(x, z, dx, dz, max) {
+    let best = max;
+    colliders.forEach((r) => {
+      if (r.disabled) return;
+      // Ray vs. rectangle grown by a little padding (slab method)
+      const minX = r.minX - CAM_PAD;
+      const maxX = r.maxX + CAM_PAD;
+      const minZ = r.minZ - CAM_PAD;
+      const maxZ = r.maxZ + CAM_PAD;
+      let t0 = 0;
+      let t1 = best;
+      for (const [o, d, lo, hi] of [[x, dx, minX, maxX], [z, dz, minZ, maxZ]]) {
+        if (Math.abs(d) < 1e-6) {
+          if (o < lo || o > hi) return;
+        } else {
+          let a = (lo - o) / d;
+          let b = (hi - o) / d;
+          if (a > b) [a, b] = [b, a];
+          t0 = Math.max(t0, a);
+          t1 = Math.min(t1, b);
+          if (t0 > t1) return;
+        }
+      }
+      if (t0 > 0 && t0 < best) best = t0;
+    });
+    return Math.max(FOLLOW_MIN, best);
+  }
+
   // --- Per-frame movement ---------------------------------------------------------------
   const forward = new THREE.Vector3();
   const right = new THREE.Vector3();
@@ -215,8 +271,32 @@ export function createPlayer(engine, { start, colliders, bounds, onStep }) {
       bob = -Math.cos(bobPhase * 2) * BOB * bobAmount;
       sway = Math.sin(bobPhase) * SWAY * bobAmount;
     }
-    camera.position.set(position.x + right.x * sway, EYE + bob, position.z + right.z * sway);
-    camera.rotation.set(pitch, yaw, reducedMotion.matches ? 0 : -sway * 0.08);
+    // --- You, walking ---
+    avatar.position.set(position.x, 0, position.z);
+    if (moving) avatarYaw = Math.atan2(step.x, step.z);
+    const turn = Math.atan2(Math.sin(avatarYaw - avatar.rotation.y), Math.cos(avatarYaw - avatar.rotation.y));
+    avatar.rotation.y += turn * Math.min(1, dt * 10);
+    walkPhase += (travelled / 1.4) * Math.PI * 2;
+    idleT += dt;
+    walk(avatar, walkPhase, reducedMotion.matches ? 0 : Math.min(1, bobAmount));
+    if (bobAmount < 0.05) idle(avatar, idleT);
+    avatar.visible = thirdPerson;
+
+    if (thirdPerson) {
+      // Orbit behind the head, over the right shoulder; slide in when a wall is behind
+      const back = new THREE.Vector3(Math.sin(yaw) * Math.cos(pitch), -Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch));
+      const sx = position.x + right.x * SHOULDER;
+      const sz = position.z + right.z * SHOULDER;
+      const flat = Math.hypot(back.x, back.z) || 1;
+      const want = clearDistance(sx, sz, back.x / flat, back.z / flat, FOLLOW * flat) / flat;
+      // Pull in fast, ease back out slowly so the view never pumps
+      followDist += (want - followDist) * Math.min(1, dt * (want < followDist ? 18 : 3));
+      camera.position.set(sx + back.x * followDist, Math.max(0.4, HEAD + 0.25 + back.y * followDist), sz + back.z * followDist);
+      camera.rotation.set(pitch, yaw, 0);
+    } else {
+      camera.position.set(position.x + right.x * sway, EYE + bob, position.z + right.z * sway);
+      camera.rotation.set(pitch, yaw, reducedMotion.matches ? 0 : -sway * 0.08);
+    }
     return moving;
   }
 
@@ -239,9 +319,22 @@ export function createPlayer(engine, { start, colliders, bounds, onStep }) {
     faceTowards(x, z) {
       yaw = Math.atan2(-(x - position.x), -(z - position.z));
     },
+    /** Third person (see yourself) or first person (your own eyes). */
+    get thirdPerson() {
+      return thirdPerson;
+    },
+    setThirdPerson(v) {
+      thirdPerson = Boolean(v);
+    },
+    avatar,
     teleport(x, z, newYaw) {
       position.set(x, 0, z);
-      if (typeof newYaw === 'number') yaw = newYaw;
+      if (typeof newYaw === 'number') {
+        yaw = newYaw;
+        avatarYaw = newYaw + Math.PI;
+        avatar.rotation.y = avatarYaw;
+      }
+      followDist = FOLLOW;
       scrollQueue = 0;
       velocity.set(0, 0, 0);
     },
