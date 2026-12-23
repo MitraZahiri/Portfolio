@@ -13,6 +13,7 @@
 import { createEngine } from './world3d/engine.js';
 import { createEnvironment } from './world3d/environment.js';
 import { buildGround } from './world3d/town.js';
+import { buildClouds } from './world3d/clouds.js';
 import { buildBooks } from './world3d/books.js';
 import { buildHall } from './world3d/hall.js';
 import { buildLife } from './world3d/life.js';
@@ -98,6 +99,7 @@ const container = document.getElementById('world-canvas');
 const engine = createEngine(container);
 const environment = createEnvironment(engine);
 buildGround(engine.scene);
+const clouds = buildClouds(engine.scene);
 
 // Signs are painted with the brand fonts, so wait for them first
 await Promise.all(
@@ -225,6 +227,7 @@ engine.onUpdate((dt, t) => {
   player.update(dt);
   environment.update(dt, t, player.position);
   life.update(dt, t);
+  clouds.update(dt, t);
   stair.update(dt, t);
   rooms.update(dt, t);
   if (studio) studio.update(dt, t, reducedMotion.matches);

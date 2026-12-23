@@ -4,14 +4,13 @@
  * ==============================================================================
  * A painted sky dome (dusty teal, gouache-mottled) with a warm sun casting
  * soft shadows that follow the visitor, sky-lit image based lighting for
- * reflections, atmospheric haze and an animated, reflective sea.
+ * reflections and atmospheric haze over the sea of clouds.
  *
  * Copyright © 2026 Mitra Zahiri. All Rights Reserved.
  * ==============================================================================
  */
 
 import * as THREE from 'three';
-import { waterNormals } from './textures.js';
 
 // The sun hangs east over the coast, slanting into the hall without blinding its sea view
 export const SUN_DIRECTION = new THREE.Vector3(0.78, 0.5, -0.36).normalize();
@@ -114,27 +113,10 @@ export function createEnvironment(engine) {
   sc.far = 260;
   scene.add(sun, sun.target);
 
-  // --- Sea -----------------------------------------------------------------------
-  const normals = waterNormals();
-  const sea = new THREE.Mesh(
-    new THREE.PlaneGeometry(3000, 1400),
-    new THREE.MeshStandardMaterial({
-      color: 0x0f6a8c,
-      roughness: 0.42,
-      metalness: 0.05,
-      normalMap: normals,
-      normalScale: new THREE.Vector2(0.7, 0.7),
-      envMapIntensity: 0.55,
-    })
-  );
-  sea.rotation.x = -Math.PI / 2;
-  sea.position.set(0, SEA_LEVEL, -780);
-  sea.receiveShadow = true;
-  scene.add(sea);
+  // The sea below is a sea of clouds now: see clouds.js
 
   const follow = new THREE.Vector3();
   function update(dt, t, playerPosition) {
-    normals.offset.set(t * 0.004, t * 0.0065);
     // Keep the shadow frustum centred on the visitor for crisp, cheap shadows
     follow.copy(playerPosition);
     follow.y = 0;
@@ -142,5 +124,5 @@ export function createEnvironment(engine) {
     sun.position.copy(follow).addScaledVector(SUN_DIRECTION, 140);
   }
 
-  return { sky, sun, hemi, sea, update };
+  return { sky, sun, hemi, update };
 }
