@@ -13,24 +13,30 @@
   --white: #ffffff;
 
   /* Crayon palette */
-  --sun: #ffc93c;
-  --mustard: #f4b02a;
+  --sun: #f0c15a;
+  --mustard: #e7b13c;
   --tomato: #f2553c;
   --pink: #f59ac0;
   --leaf: #8ccf4d;
   --sea: #2ec4b6;
-  --sky: #bfe9ff;
+  --sky: #86b8cb;
   --violet: #7b6cf6;
 
   /* Type */
-  --font-display: 'Fredoka', 'Trebuchet MS', system-ui, sans-serif;
+  --font-display: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --font-hand: 'Caveat', 'Comic Sans MS', cursive;
   --font-body: 'Inter', system-ui, sans-serif;
 
+  /* Surfaces: frosted glass over the sky, hairline edges, soft real shadows */
+  --surface: rgba(250, 252, 252, 0.78);
+  --surface-solid: #f7f9f9;
+  --edge-ink: rgba(31, 26, 46, 0.14);
+  --glass-blur: blur(14px) saturate(1.25);
+
   /* Shape */
-  --line: 2.5px;
-  --radius: 14px;
-  --sticker-shadow: 0 4px 0 var(--ink);
+  --line: 1px;
+  --radius: 12px;
+  --sticker-shadow: 0 10px 30px rgba(24, 48, 66, 0.16), 0 1px 2px rgba(24, 48, 66, 0.12);
   --tap-min: 44px;
   --topbar-h: 68px;
   --edge: max(16px, env(safe-area-inset-left));
@@ -87,10 +93,10 @@ kbd {
   font-size: 0.85em;
   font-weight: 600;
   text-align: center;
-  background: var(--paper);
-  border: 2px solid var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--edge-ink);
   border-radius: 6px;
-  box-shadow: 0 2px 0 var(--ink);
+  box-shadow: 0 1px 0 var(--edge-ink);
 }
 
 .skip-link {
@@ -101,7 +107,7 @@ kbd {
   padding: 10px 16px;
   font-family: var(--font-display);
   background: var(--sun);
-  border: var(--line) solid var(--ink);
+  border: var(--line) solid var(--edge-ink);
   border-radius: var(--radius);
 }
 
@@ -122,8 +128,8 @@ kbd {
   font-size: 16px;
   font-weight: 600;
   color: var(--ink);
-  background: var(--paper);
-  border: var(--line) solid var(--ink);
+  background: var(--surface);
+  border: var(--line) solid var(--edge-ink);
   border-radius: var(--radius);
   box-shadow: var(--sticker-shadow);
   cursor: pointer;
@@ -131,13 +137,13 @@ kbd {
 }
 
 .sticker-btn:hover {
-  transform: translate3d(0, -2px, 0);
-  box-shadow: 0 6px 0 var(--ink);
+  transform: translate3d(0, -1px, 0);
+  box-shadow: 0 14px 34px rgba(24, 48, 66, 0.2), 0 1px 2px rgba(24, 48, 66, 0.12);
 }
 
 .sticker-btn:active {
-  transform: translate3d(0, 3px, 0);
-  box-shadow: 0 1px 0 var(--ink);
+  transform: translate3d(0, 1px, 0);
+  box-shadow: 0 4px 12px rgba(24, 48, 66, 0.16);
 }
 
 .sticker-btn.is-primary {
@@ -173,7 +179,7 @@ kbd {
   font-size: 13px;
   color: var(--paper);
   background: var(--tomato);
-  border: 2px solid var(--ink);
+  border: 1px solid var(--edge-ink);
   border-radius: 999px;
 }
 
@@ -232,10 +238,9 @@ kbd {
   font-family: var(--font-display);
   font-weight: 700;
   background: var(--sun);
-  border: var(--line) solid var(--ink);
+  border: var(--line) solid var(--edge-ink);
   border-radius: 50%;
   box-shadow: var(--sticker-shadow);
-  transform: rotate(-6deg);
 }
 
 .brand-text {
@@ -243,8 +248,8 @@ kbd {
   flex-direction: column;
   padding: 4px 12px;
   line-height: 1.05;
-  background: var(--paper);
-  border: var(--line) solid var(--ink);
+  background: var(--surface);
+  border: var(--line) solid var(--edge-ink);
   border-radius: 12px;
   box-shadow: var(--sticker-shadow);
 }
@@ -307,11 +312,10 @@ kbd {
   display: flex;
   flex-direction: column;
   padding: 8px 16px;
-  background: var(--paper);
-  border: var(--line) solid var(--ink);
+  background: var(--surface);
+  border: var(--line) solid var(--edge-ink);
   border-radius: var(--radius);
   box-shadow: var(--sticker-shadow);
-  transform: rotate(-1.5deg);
   pointer-events: none;
 }
 
@@ -333,7 +337,7 @@ kbd {
   z-index: 5;
   width: 8px;
   height: 8px;
-  background: var(--paper);
+  background: var(--surface);
   border: 2px solid var(--ink);
   border-radius: 50%;
   transform: translate3d(-50%, -50%, 0);
@@ -351,8 +355,8 @@ kbd {
   font-size: 16px;
   font-weight: 600;
   white-space: nowrap;
-  background: var(--paper);
-  border: var(--line) solid var(--ink);
+  background: var(--surface);
+  border: var(--line) solid var(--edge-ink);
   border-radius: 999px;
   box-shadow: var(--sticker-shadow);
   transform: translate3d(-50%, 0, 0);
@@ -374,8 +378,8 @@ kbd {
   z-index: 10;
   width: min(300px, calc(100vw - 32px));
   padding: 10px 12px;
-  background: var(--paper);
-  border: var(--line) solid var(--ink);
+  background: var(--surface);
+  border: var(--line) solid var(--edge-ink);
   border-radius: var(--radius);
   box-shadow: var(--sticker-shadow);
   outline: none;
@@ -409,7 +413,7 @@ kbd {
   font-weight: 600;
   text-align: left;
   background: var(--white);
-  border: 2px solid var(--ink);
+  border: 1px solid var(--edge-ink);
   border-radius: 10px;
   cursor: pointer;
 }
@@ -441,7 +445,7 @@ kbd {
   padding: 6px 12px;
   font-size: 13px;
   background: rgba(255, 248, 232, 0.92);
-  border: 2px solid var(--ink);
+  border: 1px solid var(--edge-ink);
   border-radius: 12px;
   pointer-events: none;
 }
@@ -461,8 +465,8 @@ kbd {
   gap: 12px;
   max-width: min(560px, calc(100vw - 32px));
   padding: 10px 12px 10px 10px;
-  background: var(--paper);
-  border: var(--line) solid var(--ink);
+  background: var(--surface);
+  border: var(--line) solid var(--edge-ink);
   border-radius: 18px;
   box-shadow: var(--sticker-shadow);
 }
@@ -480,7 +484,7 @@ kbd {
   font-family: var(--font-display);
   font-weight: 700;
   background: var(--mustard);
-  border: var(--line) solid var(--ink);
+  border: var(--line) solid var(--edge-ink);
   border-radius: 50%;
   cursor: pointer;
 }
@@ -520,8 +524,8 @@ kbd {
   width: 58px;
   height: 58px;
   font-size: 22px;
-  background: var(--paper);
-  border: var(--line) solid var(--ink);
+  background: var(--surface);
+  border: var(--line) solid var(--edge-ink);
   border-radius: 50%;
   box-shadow: var(--sticker-shadow);
   touch-action: none;
@@ -569,11 +573,10 @@ kbd {
   gap: 14px;
   max-width: 560px;
   padding: 30px 32px;
-  background: var(--paper);
-  border: var(--line) solid var(--ink);
+  background: var(--surface);
+  border: var(--line) solid var(--edge-ink);
   border-radius: 20px;
-  box-shadow: 0 8px 0 var(--ink);
-  transform: rotate(-0.6deg);
+  box-shadow: 0 30px 80px rgba(24, 48, 66, 0.28), 0 2px 6px rgba(24, 48, 66, 0.12);
 }
 
 .intro-card p {
@@ -695,9 +698,9 @@ kbd {
   padding: 30px 32px;
   background-color: var(--paper);
   background-image: repeating-linear-gradient(transparent 0 31px, rgba(47, 94, 168, 0.14) 31px 32px);
-  border: var(--line) solid var(--ink);
+  border: var(--line) solid var(--edge-ink);
   border-radius: 18px;
-  box-shadow: 0 8px 0 var(--ink);
+  box-shadow: 0 30px 80px rgba(24, 48, 66, 0.28), 0 2px 6px rgba(24, 48, 66, 0.12);
 }
 
 .eyebrow {
@@ -743,8 +746,8 @@ kbd {
   width: var(--tap-min);
   height: var(--tap-min);
   font-size: 18px;
-  background: var(--paper);
-  border: var(--line) solid var(--ink);
+  background: var(--surface);
+  border: var(--line) solid var(--edge-ink);
   border-radius: 50%;
   cursor: pointer;
 }
@@ -784,7 +787,7 @@ kbd {
 .sketchbook-list li {
   padding: 10px 14px;
   background: var(--white);
-  border: 2px solid var(--ink);
+  border: 1px solid var(--edge-ink);
   border-radius: 12px;
 }
 
@@ -836,7 +839,7 @@ kbd {
   position: relative;
   padding: 12px 16px;
   background: var(--white);
-  border: 2px solid var(--ink);
+  border: 1px solid var(--edge-ink);
   border-radius: 12px;
 }
 
@@ -903,8 +906,8 @@ kbd {
   padding: 10px 18px;
   font-family: var(--font-hand);
   font-size: 24px;
-  background: var(--paper);
-  border: var(--line) solid var(--ink);
+  background: var(--surface);
+  border: var(--line) solid var(--edge-ink);
   border-radius: var(--radius);
   box-shadow: var(--sticker-shadow);
   opacity: 0;
@@ -986,5 +989,53 @@ kbd {
     animation-duration: 0.001ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.001ms !important;
+  }
+}
+
+/* =========================================================
+   SKY GLASS — frosted panels over the painted sky
+   (falls back to an opaque surface where backdrop-filter is missing)
+========================================================= */
+.sticker-btn,
+.brand-text,
+.place-chip,
+.prompt,
+.actions-panel,
+.dialogue,
+.walk-btn,
+.toast,
+.close-btn {
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+}
+
+.intro-card,
+.paper-inner {
+  background: var(--surface-solid);
+}
+
+.brand-mark {
+  border-color: transparent;
+}
+
+.place-chip span,
+.actions-panel h2 {
+  font-family: var(--font-body);
+  font-size: 13px;
+  letter-spacing: 0.02em;
+}
+
+.actions-panel h2,
+.place-chip span {
+  color: var(--ink-soft); /* 7:1 on the glass; tomato was under 4.5:1 at this size */
+}
+
+.actions-panel h2 {
+  text-transform: uppercase;
+}
+
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  :root {
+    --surface: var(--surface-solid);
   }
 }
