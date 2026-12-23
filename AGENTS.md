@@ -9,7 +9,7 @@
 
 ## 1. Executive Overview & Mission
 
-This repository contains **A City Inside My Head**, the playable portfolio of **Mitra Zahiri**: a sunny, first-person 3D town on an island floating above a sea of clouds (three.js) where every building is a giant book and each book is one part of how Mitra thinks. Inside the Sunlit Hall, Leila/Gorogoa-inspired puzzles reveal her thoughts (all visitor-facing words live in `world/data/mind.js`). Every interaction must stay reachable through the Nearby panel for keyboard and screen-reader users.
+This repository contains **A City Inside My Head**, the playable portfolio of **Mitra Zahiri**: a third-person 3D city drawn like a pen-and-ink illustration on mint paper, its rooms cut into giant heads (three.js) where every building is a giant book and each book is one part of how Mitra thinks. Inside the Sunlit Hall, Leila/Gorogoa-inspired puzzles reveal her thoughts (all visitor-facing words live in `world/data/mind.js`). Every interaction must stay reachable through the Nearby panel for keyboard and screen-reader users.
 
 All AI agents operating within this repository must adhere to the **ECC Autonomous Protocol**:
 1. **Plan Before Execution**: Analyze impact before touching files.
@@ -120,14 +120,15 @@ portfolio/
 │   └── audio.js               # Generative sea + chimes (Web Audio)
 ├── world3d/                   # The walkable first-person town (three.js)
 │   ├── engine.js              # Renderer, camera, loop, full GPU disposal
-│   ├── environment.js         # Painted sky dome, sun & shadows
-│   ├── clouds.js · island.js  # Sea of clouds & cumulus · the floating island
-│   ├── skyTower.js · balloons.js # Stacked sky towers · hot-air balloons
+│   ├── environment.js         # Mint paper void, sun & shadows (engine.js holds the ink pass)
+│   ├── island.js              # The island under the town
+│   ├── face.js · headHouses.js # Giant stippled faces · rooms cut into them
+│   ├── mindscape.js · streams.js # Where the heads stand · water, frames, cubes
 │   ├── people.js              # Life-size jointed people & walk cycle
 │   ├── layout.js              # Town plan, footprints, colliders
 │   ├── town.js · books.js     # Streets & coast · book-buildings
 │   ├── life.js                # Trees, lamps, bunting, neighbours, bird flocks
-│   ├── player.js              # First-person walking (scroll/WASD/drag/touch)
+│   ├── player.js              # Third-person walking, V for first person (scroll/WASD/drag/touch)
 │   ├── interact.js            # Point / E / Nearby-list interaction system
 │   ├── hall.js · workshop.js  # The Sunlit Hall · the Night Workshop (walk-in book)
 │   ├── studio.js              # The Noise Studio: Photoshop & graphics (walk-in book)

@@ -25,7 +25,7 @@
 
 > This isn’t a portfolio of projects. It’s a walk through how I think.
 >
-> A sunny town on an island floating above a sea of clouds, where every building is a giant book — and every book is one part of my mind.
+> A city drawn in ink, with rooms cut into giant heads, where every building is a giant book — and every book is one part of my mind.
 > Walk the streets in first person, step inside, and the thoughts that live there come out through play.
 
 **▶ Walk in:** [mitrazahiri.github.io/Portfolio](https://mitrazahiri.github.io/Portfolio/) · straight to the hall: [`?at=hall`](https://mitrazahiri.github.io/Portfolio/?at=hall) · the Night Workshop: [`?at=workshop`](https://mitrazahiri.github.io/Portfolio/?at=workshop) · the Noise Studio: [`?at=studio`](https://mitrazahiri.github.io/Portfolio/?at=studio) · the Paper House: [`?at=paper`](https://mitrazahiri.github.io/Portfolio/?at=paper) · the staircase of books: [`?at=stair`](https://mitrazahiri.github.io/Portfolio/?at=stair)
@@ -46,15 +46,15 @@
 
 Every book-building wears strings of fairy lights, a glowing blade sign by its door and warm lamplight in some of its windows, with a book stall and a chalk board out front. Around them: a plaza with a fountain, bunting and lights slung over the main street, trees and street lamps, neighbours (and a child or two) strolling, benches facing the view.
 
-## ☁️ The sky
+## 🖋️ The look
 
-The whole town stands on a floating island: a grassy top with a rocky, tapering underside and roots hanging over the lip. Below, a **sea of clouds**; around it, **stacked sky towers** — weathered apartment blocks piled on each other, perched on stilts, hung with balconies and air-conditioners, clouds caught between the floors — **hot-air balloons** drifting on the breeze and **flocks of swifts** wheeling overhead. The sky is a painted gouache dome in dusty teal, with a paper grain over the whole view.
+The city is drawn like a pen-and-ink illustration on mint paper: every frame is traced with ink contours and the deepest shadows are stippled. Around the town stand **giant heads with rooms cut into them** — pink walls with thick orange cut edges, orange-and-black chequered floors, yellow stairs, couches, beds, televisions and small yellow figures at the windows. Water pours from the eyes of the dreamer behind the Sunlit Hall, cubes tumble out of an open mouth, and yellow pipe frames hang in the air. The town itself takes the same palette: chequered streets, pink pavements, book covers in lemon, vermilion, blush and orange, on an island cut like a wall.
 
-The people are life-size and jointed — hips, knees, shoulders, elbows — each with their own skin tone, hair, clothes, height and build, walking with a natural gait and pausing to look around.
+**You see yourself.** The camera follows just over your shoulder and slides in along walls so it never ends up inside one; press **V** to see through your own eyes instead. The people are life-size and jointed, each with their own skin tone, hair, clothes, height and build, walking with a natural gait.
 
 ## 📚 The staircase of books
 
-Out on the sea of clouds, behind the Sunlit Hall, a crooked pile of giant books turns into a staircase that spirals up into the clouds toward a floating island with a stone arch. Most of it is only **sketched in pencil** at first — every thought you find in the hall builds another flight of real books. Find all four and the arch at the top opens onto a sunlit meadow, with someone already standing in the doorway. It can be seen from the plaza, the street and through the hall’s arches; on the promenade, **Look up at the staircase of books** describes it.
+Out past the edge of the town, behind the Sunlit Hall, a crooked pile of giant books turns into a staircase that spirals up into the clouds toward a floating island with a stone arch. Most of it is only **sketched in pencil** at first — every thought you find in the hall builds another flight of real books. Find all four and the arch at the top opens onto a sunlit meadow, with someone already standing in the doorway. It can be seen from the plaza, the street and through the hall’s arches; on the promenade, **Look up at the staircase of books** describes it.
 
 ## ☀️ The Sunlit Hall — how to play
 
@@ -102,7 +102,8 @@ Stuck? Talk to little Mitra (or press **Hint**). Every thought you find goes int
 | **Click** or **E** | Use what you’re pointing at / facing |
 | **Tab** → **Nearby** list | Every usable thing around you, as buttons |
 | **Esc** | Close a card |
-| **M** | Sea sounds on / off |
+| **M** | Ambient sound on / off |
+| **V** | See yourself / your own eyes |
 | Touch | Swipe to turn and walk, or hold the ▲ ▼ pad |
 
 ## 💼 Work & contact
@@ -136,17 +137,19 @@ portfolio/
 │   └── ui.js               # Toast, announcer, reduced-motion
 └── world3d/                # The walkable town (three.js)
     ├── engine.js           # Renderer, camera, loop, disposal
-    ├── environment.js      # Painted sky dome, sun & shadows
-    ├── clouds.js           # Sea of clouds & drifting cumulus
-    ├── island.js           # The floating island under the town
-    ├── skyTower.js         # Stacked apartment towers in the clouds
-    ├── balloons.js         # Hot-air balloons
+    ├── engine.js           # (also) the ink pass: contours + stipple
+    ├── environment.js      # Mint paper void, sun & shadows
+    ├── island.js           # The island under the town
+    ├── face.js             # Giant sculpted, stippled faces
+    ├── headHouses.js       # Rooms, stairs & furniture cut into heads
+    ├── mindscape.js        # Where the heads stand around the town
+    ├── streams.js          # Water from the eyes, frames, cubes
     ├── people.js           # Life-size jointed people & their gait
     ├── textures.js         # Procedural materials (zero image files)
     ├── layout.js           # Town plan, footprints, colliders
     ├── town.js · books.js  # Streets & coast · book-buildings
     ├── life.js             # Trees, lamps, bunting, neighbours, bird flocks
-    ├── player.js           # First-person walking & collision
+    ├── player.js           # Third-person walking (V: first person), collision
     ├── interact.js         # Point / E / Nearby interaction system
     ├── hall.js             # The Sunlit Hall, inside and out
     ├── workshop.js         # The Night Workshop interior (walk-in book)
