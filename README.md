@@ -28,7 +28,7 @@
 > A city drawn in ink, with rooms cut into giant heads, where every building is a giant book — and every book is one part of my mind.
 > Walk the streets in first person, step inside, and the thoughts that live there come out through play.
 
-**▶ Walk in:** [mitrazahiri.github.io/Portfolio](https://mitrazahiri.github.io/Portfolio/) · straight to the hall: [`?at=hall`](https://mitrazahiri.github.io/Portfolio/?at=hall) · the Night Workshop: [`?at=workshop`](https://mitrazahiri.github.io/Portfolio/?at=workshop) · the Noise Studio: [`?at=studio`](https://mitrazahiri.github.io/Portfolio/?at=studio) · the Paper House: [`?at=paper`](https://mitrazahiri.github.io/Portfolio/?at=paper) · the staircase of books: [`?at=stair`](https://mitrazahiri.github.io/Portfolio/?at=stair)
+**▶ Walk in:** [mitrazahiri.github.io/Portfolio](https://mitrazahiri.github.io/Portfolio/) · straight to the hall: [`?at=hall`](https://mitrazahiri.github.io/Portfolio/?at=hall) · the Night Workshop: [`?at=workshop`](https://mitrazahiri.github.io/Portfolio/?at=workshop) · the Noise Studio: [`?at=studio`](https://mitrazahiri.github.io/Portfolio/?at=studio) · the Paper House: [`?at=paper`](https://mitrazahiri.github.io/Portfolio/?at=paper) · the staircase of books: [`?at=stair`](https://mitrazahiri.github.io/Portfolio/?at=stair) · up on the Lookout: [`?at=lookout`](https://mitrazahiri.github.io/Portfolio/?at=lookout)
 
 ---
 
@@ -147,8 +147,9 @@ portfolio/
     ├── people.js           # Life-size jointed people & their gait
     ├── textures.js         # Procedural materials (zero image files)
     ├── layout.js           # Town plan, footprints, colliders
+    ├── levels.js           # Lofts up yellow stairs you can climb
     ├── town.js · books.js  # Streets & coast · book-buildings
-    ├── life.js             # Trees, lamps, bunting, neighbours, bird flocks
+    ├── life.js             # Living-room furniture, low cut walls, neighbours
     ├── player.js           # Third-person walking (V: first person), collision
     ├── interact.js         # Point / E / Nearby interaction system
     ├── hall.js             # The Sunlit Hall, inside and out

@@ -126,8 +126,9 @@ portfolio/
 │   ├── mindscape.js · streams.js # Where the heads stand · water, frames, cubes
 │   ├── people.js              # Life-size jointed people & walk cycle
 │   ├── layout.js              # Town plan, footprints, colliders
+│   ├── levels.js              # Lofts up yellow stairs: surfaces & height-aware colliders
 │   ├── town.js · books.js     # Streets & coast · book-buildings
-│   ├── life.js                # Trees, lamps, bunting, neighbours, bird flocks
+│   ├── life.js                # Living-room furniture, low cut walls, neighbours
 │   ├── player.js              # Third-person walking, V for first person (scroll/WASD/drag/touch)
 │   ├── interact.js            # Point / E / Nearby-list interaction system
 │   ├── hall.js · workshop.js  # The Sunlit Hall · the Night Workshop (walk-in book)
