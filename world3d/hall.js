@@ -14,6 +14,7 @@
  */
 
 import * as THREE from 'three';
+import { makeHuman } from './people.js';
 import { bookCloth, pageEdges, plaster, terracottaTiles, wood, signTexture } from './textures.js';
 import { HALL } from './layout.js';
 
@@ -276,65 +277,20 @@ function wallWithHoles(width, height, holes, depth, material) {
 }
 
 /** A simple, friendly low-poly person. Feet at the origin, facing +Z. */
-export function makePerson({ shirt = '#f4b02a', pants = '#2f5ea8', hair = '#2a2030', skin = '#f2c29b', ponytail = false, scale = 1 } = {}) {
-  const g = new THREE.Group();
-  const m = (color, rough = 0.8) => new THREE.MeshStandardMaterial({ color, roughness: rough });
-  const legGeo = new THREE.CapsuleGeometry(0.09, 0.62, 4, 8);
-  const legs = [-0.11, 0.11].map((x) => {
-    const leg = new THREE.Mesh(legGeo, m(pants));
-    leg.position.set(x, 0.42, 0);
-    g.add(leg);
-    return leg;
+/**
+ * A person, life-size. Kept as the old signature so rooms and the street can
+ * keep calling it; the body itself is built by people.js.
+ */
+export function makePerson({ shirt = '#f4b02a', pants = '#2f5ea8', hair = '#2a2030', skin = '#f2c29b', ponytail = false, scale = 1, ...rest } = {}) {
+  return makeHuman({
+    top: shirt,
+    bottom: pants,
+    hair,
+    skin,
+    hairStyle: ponytail ? 'ponytail' : 'short',
+    height: 1.7 * scale,
+    ...rest,
   });
-  const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.22, 0.42, 4, 12), m(shirt));
-  body.position.y = 1.08;
-  body.scale.set(1, 1, 0.75);
-  g.add(body);
-  const armGeo = new THREE.CapsuleGeometry(0.06, 0.5, 4, 8);
-  const arms = [-0.3, 0.3].map((x) => {
-    const arm = new THREE.Mesh(armGeo, m(shirt));
-    arm.position.set(x, 1.08, 0);
-    arm.rotation.z = x > 0 ? 0.12 : -0.12;
-    g.add(arm);
-    return arm;
-  });
-  const head = new THREE.Mesh(new THREE.SphereGeometry(0.17, 20, 16), m(skin, 0.6));
-  head.position.y = 1.58;
-  g.add(head);
-  // A friendly face: two eyes and a smile, looking along +Z
-  const eyeMat = m('#1f1a2e', 0.4);
-  [-0.06, 0.06].forEach((x) => {
-    const eye = new THREE.Mesh(new THREE.SphereGeometry(0.022, 8, 6), eyeMat);
-    eye.position.set(x, 1.6, 0.155);
-    g.add(eye);
-  });
-  const smile = new THREE.Mesh(new THREE.TorusGeometry(0.05, 0.011, 6, 16, Math.PI), eyeMat);
-  smile.position.set(0, 1.535, 0.158);
-  smile.rotation.z = Math.PI;
-  g.add(smile);
-  const blush = m('#f59ac0', 0.7);
-  [-0.1, 0.1].forEach((x) => {
-    const cheek = new THREE.Mesh(new THREE.CircleGeometry(0.025, 12), blush);
-    cheek.position.set(x, 1.55, 0.155);
-    cheek.rotation.y = x * 2;
-    g.add(cheek);
-  });
-  const hairCap = new THREE.Mesh(new THREE.SphereGeometry(0.18, 20, 16, 0, Math.PI * 2, 0, Math.PI * 0.55), m(hair, 0.5));
-  hairCap.position.set(0, 1.6, -0.01);
-  hairCap.rotation.x = -0.25;
-  g.add(hairCap);
-  if (ponytail) {
-    const tail = new THREE.Mesh(new THREE.CapsuleGeometry(0.06, 0.22, 4, 8), m(hair, 0.5));
-    tail.position.set(0, 1.5, -0.2);
-    tail.rotation.x = 0.4;
-    g.add(tail);
-  }
-  g.traverse((o) => {
-    if (o.isMesh) o.castShadow = true;
-  });
-  g.scale.setScalar(scale);
-  g.userData = { legs, arms };
-  return g;
 }
 
 function plantInPot(potColor) {
