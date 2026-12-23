@@ -3,14 +3,15 @@
  * MITRA ZAHIRI — A CITY INSIDE MY HEAD · TOWN GROUND & COAST
  * ==============================================================================
  * Cobbled plaza and main street, raised sidewalks, a stone seafront promenade
- * with a sea wall and railing, and grass around the town.
+ * with a sea wall and railing, all on a grassy island floating over the clouds.
  *
  * Copyright © 2026 Mitra Zahiri. All Rights Reserved.
  * ==============================================================================
  */
 
 import * as THREE from 'three';
-import { cobblestone, grass, plaster } from './textures.js';
+import { cobblestone, plaster } from './textures.js';
+import { buildIsland } from './island.js';
 import { STREET, PLAZA, PROMENADE, COAST_Z } from './layout.js';
 import { SEA_LEVEL } from './environment.js';
 
@@ -31,10 +32,8 @@ export function buildGround(scene) {
   const cobble = cobblestone();
   const paving = plaster('#d9cbb2', 13);
 
-  // Grass all around, ending at the coast
-  const grassPlane = texturedPlane(grass(), 640, 380, 1 / 10, { roughness: 1 });
-  grassPlane.position.set(0, -0.03, COAST_Z + 190);
-  scene.add(grassPlane);
+  // Grass all around, on an island that floats above the clouds
+  buildIsland(scene);
 
   // Plaza
   const plaza = texturedPlane(cobble, PLAZA.maxX - PLAZA.minX, PLAZA.maxZ - PLAZA.minZ, 1 / 4);
