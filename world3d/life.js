@@ -4,8 +4,7 @@
  * ==============================================================================
  * Everything that makes the town feel lived in: trees, street lamps, benches,
  * flower planters, bunting fluttering across the street, a fountain in the
- * plaza, neighbours strolling the sidewalks, and flocks of swifts wheeling
- * over the clouds. Repeated things are instanced.
+ * plaza and neighbours strolling the sidewalks. Repeated things are instanced.
  *
  * Copyright © 2026 Mitra Zahiri. All Rights Reserved.
  * ==============================================================================
@@ -365,51 +364,6 @@ export function buildLife(scene) {
       w.phase += ((w.speed * dt) / w.stride) * Math.PI * 2;
       walk(w.person, w.phase, reducedMotion.matches ? 0 : Math.min(1, w.speed / 1.2));
     });
-  });
-
-  // --- Flocks of small dark birds wheeling over the clouds ------------------------------
-  // Like the painting's swifts: silhouettes, not detail. Three instanced meshes in all.
-  const birdMat = new THREE.MeshStandardMaterial({ color: '#2a2a2e', roughness: 0.9, side: THREE.DoubleSide });
-  const wingGeo = new THREE.BufferGeometry();
-  // A swept, pointed wing reaching out along +x
-  wingGeo.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0.09, 0, 0, -0.09, 0.62, 0, -0.26, 0.62, 0, -0.26, 0.3, 0, 0.02, 0, 0, 0.09], 3));
-  wingGeo.computeVertexNormals();
-  const bodyGeo = new THREE.CapsuleGeometry(0.05, 0.22, 3, 6).rotateX(Math.PI / 2);
-  const FLOCKS = [
-    { cx: -20, cz: COAST_Z - 40, r: 26, h: 16, speed: 0.12, n: 9 },
-    { cx: 40, cz: COAST_Z - 90, r: 40, h: 30, speed: -0.09, n: 8 },
-    { cx: -60, cz: COAST_Z - 150, r: 55, h: 45, speed: 0.07, n: 10 },
-  ];
-  const total = FLOCKS.reduce((sum, f) => sum + f.n, 0);
-  const leftWings = new THREE.InstancedMesh(wingGeo, birdMat, total);
-  const rightWings = new THREE.InstancedMesh(wingGeo, birdMat, total);
-  const bodies = new THREE.InstancedMesh(bodyGeo, birdMat, total);
-  scene.add(leftWings, rightWings, bodies);
-  const birds = [];
-  FLOCKS.forEach((f, fi) => {
-    for (let k = 0; k < f.n; k++) {
-      // Loose formation: everyone a little behind and beside the one ahead
-      birds.push({ f, lag: k * 0.035 + ((k * 7) % 3) * 0.01, dy: ((k * 5) % 4) * 0.7, dr: ((k * 3) % 5) * 1.3 - 2.6, phase: fi * 2 + k * 0.9, s: 0.8 + ((k * 13) % 5) * 0.1 });
-    }
-  });
-  const _wq = new THREE.Quaternion();
-  const _we = new THREE.Euler(0, 0, 0, 'YXZ');
-  const _ws = new THREE.Vector3();
-  updaters.push((dt, t) => {
-    birds.forEach((bd, i) => {
-      const { f } = bd;
-      const a = (t - bd.lag * 20) * f.speed + bd.phase * 0.05;
-      const r = f.r + bd.dr;
-      _p.set(f.cx + Math.cos(a) * r, f.h + bd.dy + Math.sin(a * 3 + bd.phase) * 1.2, f.cz + Math.sin(a) * r * 0.6);
-      const heading = Math.atan2(-Math.sin(a) * Math.sign(f.speed), Math.cos(a) * 0.6 * Math.sign(f.speed));
-      const glide = Math.sin(t * 0.7 + bd.phase) > 0.3; // swifts flap in bursts, then glide
-      const flap = reducedMotion.matches || glide ? 0.12 : Math.sin(t * 16 + bd.phase) * 0.6;
-      _ws.setScalar(bd.s);
-      bodies.setMatrixAt(i, _m.compose(_p, _wq.setFromEuler(_we.set(0, heading, -Math.sign(f.speed) * 0.3)), _ws));
-      leftWings.setMatrixAt(i, _m.compose(_p, _wq.setFromEuler(_we.set(0, heading, flap)), _ws));
-      rightWings.setMatrixAt(i, _m.compose(_p, _wq.setFromEuler(_we.set(0, heading + Math.PI, flap)), _ws.set(bd.s, bd.s, -bd.s)));
-    });
-    bodies.instanceMatrix.needsUpdate = leftWings.instanceMatrix.needsUpdate = rightWings.instanceMatrix.needsUpdate = true;
   });
 
   return {

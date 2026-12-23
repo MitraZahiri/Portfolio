@@ -2,9 +2,9 @@
  * ==============================================================================
  * MITRA ZAHIRI — A CITY INSIDE MY HEAD · SUNNY COASTAL ENVIRONMENT
  * ==============================================================================
- * A painted sky dome (dusty teal, gouache-mottled) with a warm sun casting
+ * A flat mint void, like the paper of an ink illustration, with a warm sun casting
  * soft shadows that follow the visitor, sky-lit image based lighting for
- * reflections and atmospheric haze over the sea of clouds.
+ * reflections, and haze that fades the far city back into the paper.
  *
  * Copyright © 2026 Mitra Zahiri. All Rights Reserved.
  * ==============================================================================
@@ -14,8 +14,8 @@ import * as THREE from 'three';
 
 // The sun hangs east over the coast, slanting into the hall without blinding its sea view
 export const SUN_DIRECTION = new THREE.Vector3(0.78, 0.5, -0.36).normalize();
-export const SEA_LEVEL = -6; // the top of the sea of clouds the town floats on
-export const HORIZON = 0xd3e1e4;
+export const SEA_LEVEL = -6; // a reference height below the town's edge
+export const HORIZON = 0xa9e6d6; // the illustration's mint ground
 
 /** The painted sky dome: zenith → horizon gradient, sun glow and paper mottling. */
 function skyMaterial() {
@@ -24,10 +24,10 @@ function skyMaterial() {
     depthWrite: false,
     fog: false,
     uniforms: {
-      zenith: { value: new THREE.Color('#5b9ab6') },
-      mid: { value: new THREE.Color('#86b8cb') },
+      zenith: { value: new THREE.Color('#93dcc8') },
+      mid: { value: new THREE.Color('#a2e2d0') },
       horizon: { value: new THREE.Color(HORIZON) },
-      below: { value: new THREE.Color('#e6ecec') },
+      below: { value: new THREE.Color('#9ddfcc') },
       sunDir: { value: new THREE.Vector3() },
     },
     vertexShader: /* glsl */ `
@@ -57,10 +57,10 @@ function skyMaterial() {
         // Gouache mottling: broad patches plus fine paper tooth
         float m = fbm(d * 3.5) - 0.5;
         float tooth = noise(d * 260.0) - 0.5;
-        col += m * 0.09 * smoothstep(-0.05, 0.4, h) + tooth * 0.025;
+        col += m * 0.05 + tooth * 0.03;
         // Warm glow around the sun, no hard disc
         float s = max(dot(d, normalize(sunDir)), 0.0);
-        col += vec3(1.0, 0.93, 0.8) * (pow(s, 8.0) * 0.18 + pow(s, 64.0) * 0.35);
+        col += vec3(1.0, 0.97, 0.9) * pow(s, 8.0) * 0.04;
         gl_FragColor = vec4(col, 1.0);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
@@ -72,8 +72,8 @@ export function createEnvironment(engine) {
   const { scene, renderer } = engine;
 
   // --- Sky ---------------------------------------------------------------------
-  // A painted dome, not a physical sky: dusty teal overhead fading to a pale,
-  // hazy horizon, mottled like gouache on rough paper.
+  // Not a sky at all: the mint paper the whole city is drawn on, with a
+  // little tooth and mottling so it reads as paper rather than a fill.
   const sky = new THREE.Mesh(new THREE.SphereGeometry(2200, 48, 24), skyMaterial());
   sky.material.uniforms.sunDir.value.copy(SUN_DIRECTION);
   sky.renderOrder = -1;
@@ -93,10 +93,10 @@ export function createEnvironment(engine) {
   envSky.material.dispose();
   pmrem.dispose();
 
-  scene.fog = new THREE.Fog(HORIZON, 260, 1700);
+  scene.fog = new THREE.Fog(HORIZON, 180, 900);
 
   // --- Lights ------------------------------------------------------------------
-  const hemi = new THREE.HemisphereLight(0xcfe3ee, 0xcbb894, 0.95);
+  const hemi = new THREE.HemisphereLight(0xdaf5ec, 0xe8b8a8, 1.0);
   scene.add(hemi);
 
   const sun = new THREE.DirectionalLight(0xfff1d6, 3.2);
