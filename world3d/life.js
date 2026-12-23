@@ -5,7 +5,7 @@
  * Everything that makes the town feel lived in: trees, street lamps, benches,
  * flower planters, bunting fluttering across the street, a fountain in the
  * plaza, neighbours strolling the sidewalks, gulls over the promenade and
- * sailboats bobbing on the sea. Repeated things are instanced.
+ * a flock over the clouds. Repeated things are instanced.
  *
  * Copyright © 2026 Mitra Zahiri. All Rights Reserved.
  * ==============================================================================
@@ -15,7 +15,6 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { wood } from './textures.js';
 import { BOOKS, STREET, COAST_Z } from './layout.js';
-import { SEA_LEVEL } from './environment.js';
 import { makeHuman, walk, idle, SKIN_TONES, HAIR_COLOURS } from './people.js';
 import { reducedMotion } from '../world/ui.js';
 
@@ -381,34 +380,6 @@ export function buildLife(scene) {
       const flap = reducedMotion.matches ? 0.1 : Math.sin(t * 7 + gl.phase) * 0.5;
       gl.left.rotation.z = flap;
       gl.right.rotation.z = -flap;
-    });
-  });
-
-  // --- Sailboats on the sea ---------------------------------------------------------------------
-  const hullMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.5 });
-  const sailMats = ['#f2553c', '#ffc93c', '#fff8e8'].map((c) => new THREE.MeshStandardMaterial({ color: c, side: THREE.DoubleSide, roughness: 0.7 }));
-  const sailGeo = new THREE.BufferGeometry();
-  sailGeo.setAttribute('position', new THREE.Float32BufferAttribute([0, 0.6, 0, 0, 6, 0, 0, 0.6, 3.2], 3));
-  sailGeo.computeVertexNormals();
-  const boats = [[-70, -170], [40, -230], [110, -320], [-150, -280]].map(([x, z], i) => {
-    const boat = new THREE.Group();
-    const hull = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.8, 4.4), hullMat);
-    hull.position.y = 0.2;
-    const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 6.4), hullMat);
-    mast.position.y = 3.6;
-    const sail = new THREE.Mesh(sailGeo, sailMats[i % sailMats.length]);
-    sail.position.set(0, 0.4, -1.4);
-    boat.add(hull, mast, sail);
-    boat.position.set(x, SEA_LEVEL, z);
-    boat.rotation.y = i * 1.3;
-    scene.add(boat);
-    return { boat, phase: i * 2.1 };
-  });
-  updaters.push((dt, t) => {
-    if (reducedMotion.matches) return;
-    boats.forEach(({ boat, phase }) => {
-      boat.position.y = SEA_LEVEL + Math.sin(t * 0.9 + phase) * 0.18;
-      boat.rotation.z = Math.sin(t * 0.7 + phase) * 0.06;
     });
   });
 
