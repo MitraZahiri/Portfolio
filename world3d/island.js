@@ -2,17 +2,17 @@
  * ==============================================================================
  * MITRA ZAHIRI — A CITY INSIDE MY HEAD · THE FLOATING ISLAND
  * ==============================================================================
- * The whole town stands on a chunk of land adrift above the clouds: a grassy
- * top with a rounded-square outline (so the promenade's corners fit), and a
- * rocky underside that tapers to a point far below, strata of earth, clay and
- * stone, with roots and grass hanging over the lip.
+ * The whole town stands on one great slab adrift in the mint: a pink floor
+ * with a rounded-square outline (so the promenade's corners fit), and an
+ * underside that tapers to a point far below, cut in orange, pinks and ink
+ * like the walls of the rooms.
  *
  * Copyright © 2026 Mitra Zahiri. All Rights Reserved.
  * ==============================================================================
  */
 
 import * as THREE from 'three';
-import { grass } from './textures.js';
+import { PALETTE } from './headHouses.js';
 
 export const ISLAND = { cx: 0, cz: 11, rx: 80, rz: 90, power: 6, depth: 95 };
 
@@ -30,7 +30,7 @@ function hash(x, y) {
   return s - Math.floor(s);
 }
 
-function grassTop() {
+function floorTop() {
   const shape = new THREE.Shape();
   const N = 160;
   for (let i = 0; i <= N; i++) {
@@ -40,9 +40,7 @@ function grassTop() {
   }
   const geo = new THREE.ShapeGeometry(shape, 4);
   geo.rotateX(-Math.PI / 2); // shape y → −z, so z comes back the right way round
-  const tex = grass();
-  tex.repeat.set(1 / 10, 1 / 10);
-  const mesh = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ map: tex, roughness: 1 }));
+  const mesh = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: PALETTE.pinkLight, roughness: 0.95 }));
   mesh.position.y = -0.03;
   mesh.receiveShadow = true;
   return mesh;
@@ -102,26 +100,9 @@ function rockUnderside() {
   return mesh;
 }
 
-/** Roots and tufts of grass hanging over the edge, one instanced mesh. */
-function hangingRoots() {
-  const geo = new THREE.ConeGeometry(0.18, 1, 5).rotateX(Math.PI).translate(0, -0.5, 0);
-  const roots = new THREE.InstancedMesh(geo, new THREE.MeshStandardMaterial({ color: '#4d3a2a', roughness: 1 }), 220);
-  const m = new THREE.Matrix4();
-  const q = new THREE.Quaternion();
-  const e = new THREE.Euler();
-  for (let i = 0; i < 220; i++) {
-    const a = (i / 220) * Math.PI * 2 + hash(i, 1) * 0.05;
-    const [x, z] = outline(a, 1.003);
-    const len = 1.5 + hash(i, 2) * 6;
-    m.compose(new THREE.Vector3(x, -0.6, z), q.setFromEuler(e.set((hash(i, 3) - 0.5) * 0.3, 0, (hash(i, 4) - 0.5) * 0.3)), new THREE.Vector3(1, len, 1));
-    roots.setMatrixAt(i, m);
-  }
-  return roots;
-}
-
 export function buildIsland(scene) {
   const group = new THREE.Group();
-  group.add(grassTop(), rockUnderside(), hangingRoots());
+  group.add(floorTop(), rockUnderside());
   scene.add(group);
   return group;
 }

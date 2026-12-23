@@ -3,7 +3,7 @@
  * MITRA ZAHIRI — A CITY INSIDE MY HEAD · TOWN GROUND & COAST
  * ==============================================================================
  * Chequered plaza and main street, raised sidewalks, a stone seafront promenade
- * with a sea wall and railing, all on a grassy island floating over the clouds.
+ * with a low wall and a yellow pipe rail, all on a pink slab adrift in the mint.
  *
  * Copyright © 2026 Mitra Zahiri. All Rights Reserved.
  * ==============================================================================
@@ -34,7 +34,7 @@ export function buildGround(scene) {
   const cobble = checker;
   const paving = plaster(PALETTE.pinkLight, 13);
 
-  // Grass all around, on an island that floats above the clouds
+  // A pink floor all around, on a slab adrift in the mint
   buildIsland(scene);
 
   // Plaza
@@ -81,9 +81,9 @@ export function buildGround(scene) {
   coping.receiveShadow = true;
   scene.add(coping);
 
-  // Painted railing along the coast (one draw call per part)
-  const railMat = new THREE.MeshStandardMaterial({ color: 0xf7f3ea, roughness: 0.4, metalness: 0.3 });
-  const postGeo = new THREE.CylinderGeometry(0.05, 0.06, 1.05, 8);
+  // A yellow pipe rail along the edge, like the illustration's frames (one draw call per part)
+  const railMat = new THREE.MeshStandardMaterial({ color: PALETTE.yellow, roughness: 0.6 });
+  const postGeo = new THREE.CylinderGeometry(0.09, 0.09, 1.05, 10);
   const count = Math.floor(promW / 2);
   const posts = new THREE.InstancedMesh(postGeo, railMat, count);
   const m = new THREE.Matrix4();
@@ -94,7 +94,7 @@ export function buildGround(scene) {
   posts.castShadow = true;
   scene.add(posts);
   [1.25, 0.75].forEach((y) => {
-    const rail = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, promW, 8), railMat);
+    const rail = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, promW, 10), railMat);
     rail.rotation.z = Math.PI / 2;
     rail.position.set(0, y, COAST_Z + 0.05);
     rail.castShadow = true;
