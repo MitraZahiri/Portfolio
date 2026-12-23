@@ -313,10 +313,10 @@ export const WORK = {
       link: 'https://mitrazahiri.github.io/elektral/',
     },
     {
-      title: 'LCD Mockup Studio',
+      title: 'OLED2C',
       text: 'A browser editor for small displays. Drop in an image and get C code for it, or paste the code and see the image again.',
       tools: 'JavaScript · open the tool',
-      link: 'https://mitrazahiri.github.io/lcd-mockup-studio/',
+      link: 'https://mitrazahiri.github.io/oled2c/',
     },
     {
       title: 'MeetRa',
