@@ -88,7 +88,7 @@ export function createEnvironment(engine) {
   envScene.add(envSky);
   const envTarget = pmrem.fromScene(envScene, 0.04, 0.1, 500);
   scene.environment = envTarget.texture;
-  scene.environmentIntensity = 0.6;
+  scene.environmentIntensity = 0.22; // the mint paper only tints reflections a little
   envSky.geometry.dispose();
   envSky.material.dispose();
   pmrem.dispose();
@@ -96,7 +96,7 @@ export function createEnvironment(engine) {
   scene.fog = new THREE.Fog(HORIZON, 180, 900);
 
   // --- Lights ------------------------------------------------------------------
-  const hemi = new THREE.HemisphereLight(0xdaf5ec, 0xe8b8a8, 1.0);
+  const hemi = new THREE.HemisphereLight(0xfff4ea, 0xf0c4b4, 1.15);
   scene.add(hemi);
 
   const sun = new THREE.DirectionalLight(0xfff1d6, 3.2);
