@@ -14,6 +14,7 @@ import { createEngine } from './world3d/engine.js';
 import { createEnvironment } from './world3d/environment.js';
 import { buildGround } from './world3d/town.js';
 import { buildClouds } from './world3d/clouds.js';
+import { buildSkyTower } from './world3d/skyTower.js';
 import { buildBooks } from './world3d/books.js';
 import { buildHall } from './world3d/hall.js';
 import { buildLife } from './world3d/life.js';
@@ -100,6 +101,11 @@ const engine = createEngine(container);
 const environment = createEnvironment(engine);
 buildGround(engine.scene);
 const clouds = buildClouds(engine.scene);
+// Stacked cities rise out of the clouds: one over the left shoulder of the hall, one far off right
+const skyTowers = [
+  buildSkyTower(engine.scene, { x: -95, z: -235 }, 7, 15),
+  buildSkyTower(engine.scene, { x: 210, z: -400 }, 21, 11),
+];
 
 // Signs are painted with the brand fonts, so wait for them first
 await Promise.all(
@@ -228,6 +234,7 @@ engine.onUpdate((dt, t) => {
   environment.update(dt, t, player.position);
   life.update(dt, t);
   clouds.update(dt, t);
+  skyTowers.forEach((tower) => tower.update(dt, t));
   stair.update(dt, t);
   rooms.update(dt, t);
   if (studio) studio.update(dt, t, reducedMotion.matches);
