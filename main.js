@@ -2,8 +2,8 @@
  * ==============================================================================
  * MITRA ZAHIRI — A CITY INSIDE MY HEAD
  * ==============================================================================
- * A walkable, sunny seaside town in first person. Every book-shaped building
- * is one part of how Mitra thinks; the Sunlit Hall by the sea is open, and its
+ * A walkable, sunny town floating on a sea of clouds, in first person. Every book-shaped building
+ * is one part of how Mitra thinks; the Sunlit Hall at the cliff edge is open, and its
  * puzzles reveal her thoughts about design.
  *
  * Copyright © 2026 Mitra Zahiri. All Rights Reserved.
@@ -298,8 +298,8 @@ function placeAt(p) {
   if (studio && studio.contains(p)) return [STUDIO_INFO.name, STUDIO_INFO.part];
   if (paper && paper.contains(p)) return [PAPER_INFO.name, PAPER_INFO.part];
   if (p.z > 28) return ['The Plaza', 'a city inside my head'];
-  if (p.z > -50) return ['Main Street', 'walk toward the sea'];
-  if (p.z > -58 || Math.abs(p.x) > 9) return ['The Promenade', 'the sea is right there'];
+  if (p.z > -50) return ['Main Street', 'walk toward the edge of the sky'];
+  if (p.z > -58 || Math.abs(p.x) > 9) return ['The Promenade', 'a sea of clouds below'];
   return ['The Sunlit Hall', 'my love for design'];
 }
 
@@ -334,7 +334,7 @@ function beginWalk(message) {
 
 startBtn.addEventListener('click', () =>
   beginWalk(
-    spawn === START ? 'You are standing in the plaza. The main street leads down to the sea and the Sunlit Hall.' : ''
+    spawn === START ? 'You are standing in the plaza. The main street leads to the cliff edge, the sea of clouds and the Sunlit Hall.' : ''
   )
 );
 // The room itself announces where you are and little Mitra says hello
@@ -376,7 +376,7 @@ const soundBtn = document.getElementById('sound-btn');
 function toggleSound() {
   const on = sound.toggle();
   soundBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
-  announce(on ? 'Sea sounds on.' : 'Sea sounds off.');
+  announce(on ? 'Ambient sound on.' : 'Ambient sound off.');
   if (on) sound.phrase([0, 2, 4]);
 }
 soundBtn.addEventListener('click', toggleSound);
