@@ -38,6 +38,7 @@ import { mountKern } from './world3d/puzzles/kern.js';
 import { mountAnchors } from './world3d/puzzles/anchors.js';
 import { mountInk } from './world3d/puzzles/ink.js';
 import { createPlayer } from './world3d/player.js';
+import { buildLevels } from './world3d/levels.js';
 import { START, BOUNDS, BOOKS, HALL, footprint, hallColliders, hollowColliders } from './world3d/layout.js';
 import { createProgress } from './world/progress.js';
 import {
@@ -63,6 +64,7 @@ import {
   PAPER_MANIFESTO,
   PAPER_SCREEN,
   WORK,
+  PLACES,
 } from './world/data/mind.js';
 import { mountSketchbook } from './world/thoughts.js';
 import { mountWork } from './world/work.js';
@@ -109,6 +111,7 @@ await Promise.all(
 const books = buildBooks(engine.scene, BOOKS, BUILDINGS);
 const hall = buildHall(engine.scene);
 const life = buildLife(engine.scene);
+const levels = buildLevels(engine.scene);
 const stair = buildDreamStair(engine.scene);
 // Walk-in books (rooms that are open) get an interior instead of a solid footprint
 const workshopBook = books.find((b) => b.id === 'night-workshop' && b.hollow);
@@ -129,6 +132,7 @@ const colliders = [
   ...hall.colliders,
   hall.stairsCollider,
   ...life.colliders,
+  ...levels.colliders,
 ];
 // Deep links: ?at=hall (in front of the Sunlit Hall), ?at=inside (in the hall), ?at=studio, ?at=paper …
 const SPAWNS = {
@@ -142,10 +146,13 @@ const SPAWNS = {
   studio: { x: 5.2, z: 14, yaw: -Math.PI / 2 },
   atelier: { x: 11, z: 14, yaw: -Math.PI / 2 },
   paper: { x: 17, z: 31.5, yaw: 0 },
+  loft: { x: -18, z: 54, yaw: Math.PI / 2, y: 4.2 },
+  lookout: { x: 19, z: 55, yaw: 0, y: 7.6 },
+  balcony: { x: 45, z: -68, yaw: 0, y: 5 },
   press: { x: 17, z: 25.6, yaw: 0 },
 };
 const spawn = SPAWNS[new URLSearchParams(window.location.search).get('at')] || START;
-const player = createPlayer(engine, { start: spawn, colliders, bounds: BOUNDS, onStep: (pace) => sound.footstep(pace) });
+const player = createPlayer(engine, { start: spawn, colliders, surfaces: levels.surfaces, bounds: BOUNDS, onStep: (pace) => sound.footstep(pace) });
 // Developer hook for automated tests only (?debug)
 if (new URLSearchParams(window.location.search).has('debug')) window.__mz = { player, progress, stair, workshop, studio, paper, engine };
 
@@ -288,10 +295,12 @@ function placeAt(p) {
   if (workshop && workshop.contains(p)) return [WORKSHOP_INFO.name, WORKSHOP_INFO.part];
   if (studio && studio.contains(p)) return [STUDIO_INFO.name, STUDIO_INFO.part];
   if (paper && paper.contains(p)) return [PAPER_INFO.name, PAPER_INFO.part];
-  if (p.z > 28) return ['The Plaza', 'a city inside my head'];
-  if (p.z > -50) return ['Main Street', 'walk toward the dreamer'];
-  if (p.z > -58 || Math.abs(p.x) > 9) return ['The Promenade', 'the heads are listening'];
-  return ['The Sunlit Hall', 'my love for design'];
+  const loft = p.y > 2 && levels.lofts.find((l) => p.x >= l.minX - 1 && p.x <= l.maxX + 1 && p.z >= l.minZ - 1 && p.z <= l.maxZ + 1);
+  if (loft) return PLACES[loft.id];
+  if (p.z > 28) return PLACES.plaza;
+  if (p.z > -50) return PLACES.street;
+  if (p.z > -58 || Math.abs(p.x) > 9) return PLACES.promenade;
+  return PLACES.hall;
 }
 
 engine.onUpdate(() => {
