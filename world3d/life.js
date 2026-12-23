@@ -57,21 +57,31 @@ export function buildLife(scene) {
   }
   [[-22, 34], [-22, 50], [22, 34], [22, 50], [-10, 58], [10, 58], [-30, -58], [30, -58], [-46, -64], [46, -64]].forEach((p) => treeSpots.push(p));
 
-  const trunkGeo = new THREE.CylinderGeometry(0.14, 0.2, 2.6, 8);
-  const crownGeo = new THREE.IcosahedronGeometry(1.5, 1);
-  const trunks = new THREE.InstancedMesh(trunkGeo, new THREE.MeshStandardMaterial({ map: wood('#7a5132'), roughness: 0.9 }), treeSpots.length);
-  const crowns = new THREE.InstancedMesh(crownGeo, new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.85, flatShading: true }), treeSpots.length * 2);
-  const greens = ['#4f9a3f', '#5fae4a', '#3f8a3a', '#6cb84f'];
+  const trunkGeo = new THREE.CylinderGeometry(0.11, 0.22, 2.8, 10);
+  // Smooth, lumpy crowns: five overlapping clumps of leaves per tree, not one faceted gem
+  const crownGeo = new THREE.IcosahedronGeometry(1, 3);
+  const CLUMPS = [
+    [0, 3.5, 0, 1.45],
+    [0.75, 3.05, 0.3, 1.05],
+    [-0.7, 3.15, -0.25, 1.1],
+    [0.2, 4.25, -0.35, 1.0],
+    [-0.3, 3.0, 0.7, 0.95],
+  ];
+  const trunks = new THREE.InstancedMesh(trunkGeo, new THREE.MeshStandardMaterial({ map: wood('#5e4330'), roughness: 0.95 }), treeSpots.length);
+  const crowns = new THREE.InstancedMesh(crownGeo, new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.9 }), treeSpots.length * CLUMPS.length);
+  const greens = ['#4d7a3a', '#5b8a43', '#43703a', '#668f4a', '#3f6634'];
   treeSpots.forEach(([x, z], i) => {
     const s = 0.85 + ((i * 37) % 10) / 25;
-    _m.compose(_p.set(x, 1.3 * s, z), _q.identity(), _s.set(s, s, s));
+    _m.compose(_p.set(x, 1.4 * s, z), _q.identity(), _s.set(s, s, s));
     trunks.setMatrixAt(i, _m);
-    _m.compose(_p.set(x, 3.2 * s, z), _q.setFromEuler(_e.set(0, i, 0)), _s.set(s, s * 0.95, s));
-    crowns.setMatrixAt(i * 2, _m);
-    _m.compose(_p.set(x + 0.4 * s, 3.9 * s, z - 0.3 * s), _q.setFromEuler(_e.set(0.4, i * 2, 0)), _s.set(s * 0.7, s * 0.7, s * 0.7));
-    crowns.setMatrixAt(i * 2 + 1, _m);
-    crowns.setColorAt(i * 2, new THREE.Color(greens[i % greens.length]));
-    crowns.setColorAt(i * 2 + 1, new THREE.Color(greens[(i + 1) % greens.length]));
+    CLUMPS.forEach(([cx, cy, cz, r], k) => {
+      const turn = i * 1.7;
+      const rx = cx * Math.cos(turn) - cz * Math.sin(turn);
+      const rz = cx * Math.sin(turn) + cz * Math.cos(turn);
+      _m.compose(_p.set(x + rx * s, cy * s, z + rz * s), _q.setFromEuler(_e.set(0, turn + k, 0)), _s.set(r * s, r * s * 0.88, r * s));
+      crowns.setMatrixAt(i * CLUMPS.length + k, _m);
+      crowns.setColorAt(i * CLUMPS.length + k, new THREE.Color(greens[(i + k) % greens.length]).offsetHSL(0, 0, k === 3 ? 0.05 : 0));
+    });
     colliders.push({ minX: x - 0.3, maxX: x + 0.3, minZ: z - 0.3, maxZ: z + 0.3 });
   });
   trunks.castShadow = crowns.castShadow = true;
