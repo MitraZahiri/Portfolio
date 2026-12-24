@@ -22,6 +22,7 @@ export function createEngine(container) {
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.NeutralToneMapping; // keeps the illustration's flat colours true
   renderer.toneMappingExposure = 0.85;
+  renderer.localClippingEnabled = true; // rooms are sliced out of the giant heads
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.domElement.setAttribute('aria-hidden', 'true');
@@ -84,7 +85,7 @@ export function createEngine(container) {
         // Stipple the shadows: dot density follows darkness
         vec2 cell = floor(gl_FragCoord.xy / 2.0);
         float dark = clamp((0.09 - l) * 9.0, 0.0, 1.0); // only the real shadows (linear light)
-        float dots = step(hash(cell), dark * 0.7) * fade * 0.4 * strength;
+        float dots = step(0.001, dark) * step(hash(cell), dark * 0.7) * fade * 0.4 * strength;
         col = mix(col, inkColor * 0.25, dots);
         col = mix(col, inkColor * 0.18, edge * 0.85);
         gl_FragColor = vec4(col, 1.0);
