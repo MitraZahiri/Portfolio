@@ -8,6 +8,7 @@
  * The frame is drawn like an ink illustration: the scene renders into an
  * offscreen target, then one full-screen pass traces contour lines where depth
  * or colour jumps, and stipples the shadows with dots, before tone mapping.
+ * Mitra's realistic heads opt out by writing alpha 0 (see face.js).
  *
  * Copyright © 2026 Mitra Zahiri. All Rights Reserved.
  * ==============================================================================
@@ -63,7 +64,8 @@ export function createEngine(container) {
       float luma(vec3 c) { return dot(c, vec3(0.299, 0.587, 0.114)); }
       float hash(vec2 p) { return fract(sin(dot(p, vec2(41.3, 289.1))) * 45758.5453); }
       void main() {
-        vec3 col = texture2D(tColor, vUv).rgb;
+        vec4 here = texture2D(tColor, vUv);
+        vec3 col = here.rgb;
         float z = viewZ(vUv);
         // Depth edges, relative to distance so lines stay even near and far
         float zl = viewZ(vUv - vec2(texel.x, 0.0));
@@ -81,11 +83,12 @@ export function createEngine(container) {
         float colourEdge = smoothstep(0.3, 0.6, cl / max(l, 0.08));
         // Fade lines into the paper with distance, like a lighter pen far away
         float fade = 1.0 - smoothstep(120.0, 700.0, z);
-        float edge = max(depthEdge, colourEdge * 0.7) * fade * strength;
+        float inked = step(0.5, here.a); // Mitra's heads are flesh, not drawing: they write alpha 0
+        float edge = max(depthEdge, colourEdge * 0.7) * fade * strength * inked;
         // Stipple the shadows: dot density follows darkness
         vec2 cell = floor(gl_FragCoord.xy / 2.0);
         float dark = clamp((0.09 - l) * 9.0, 0.0, 1.0); // only the real shadows (linear light)
-        float dots = step(0.001, dark) * step(hash(cell), dark * 0.7) * fade * 0.4 * strength;
+        float dots = step(0.001, dark) * step(hash(cell), dark * 0.7) * fade * 0.4 * strength * inked;
         col = mix(col, inkColor * 0.25, dots);
         col = mix(col, inkColor * 0.18, edge * 0.85);
         gl_FragColor = vec4(col, 1.0);
