@@ -28,18 +28,6 @@ function uninked(material) {
   return material;
 }
 
-/** Both sides of a lock are lit the same, so the hair shades as one soft shape. */
-function softHair(material) {
-  uninked(material);
-  const base = material.onBeforeCompile;
-  material.onBeforeCompile = (shader) => {
-    base(shader);
-    shader.fragmentShader = shader.fragmentShader.replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\n normal = normalize(vNormal);');
-  };
-  material.customProgramCacheKey = () => 'uninked-hair';
-  return material;
-}
-
 let shared = null;
 
 /** Load the head once, before any makeFace(). Without it the tower simply has no heads. */
@@ -58,9 +46,9 @@ export async function loadFace() {
       load('skin', true), load('skin-closed', true), load('normal'), load('rough'), load('eye', true), load('hair', true),
     ]);
     const skinMaterial = (map) => uninked(new THREE.MeshStandardMaterial({
-      map, color: '#dfe6f2', normalMap: normal, normalScale: new THREE.Vector2(0.3, 0.3), roughnessMap: rough, roughness: 1,
+      map, color: '#f3f8ff', normalMap: normal, normalScale: new THREE.Vector2(0.45, 0.45), roughnessMap: rough, roughness: 1,
       // A little light from within, so the shadows on skin stay warm
-      emissive: '#ffe3dc', emissiveMap: map, emissiveIntensity: 0.3,
+      emissive: '#ff9d80', emissiveMap: map, emissiveIntensity: 0.1,
     }));
     const meshes = {};
     gltf.scene.updateMatrixWorld(true);
@@ -71,10 +59,10 @@ export async function loadFace() {
       meshes,
       skin: skinMaterial(skin),
       skinClosed: skinMaterial(skinClosed),
-      eye: uninked(new THREE.MeshStandardMaterial({ map: eye, roughness: 0.3, emissive: '#ffffff', emissiveMap: eye, emissiveIntensity: 0.3 })),
+      eye: uninked(new THREE.MeshStandardMaterial({ map: eye, roughness: 0.12 })),
       lash: uninked(new THREE.MeshStandardMaterial({ color: '#120b0b', roughness: 0.7, side: THREE.DoubleSide })),
       mouth: uninked(new THREE.MeshStandardMaterial({ color: '#4a0f12', roughness: 0.9, side: THREE.DoubleSide })),
-      hair: softHair(new THREE.MeshStandardMaterial({ map: hair, alphaTest: 0.45, roughness: 0.55, side: THREE.DoubleSide, emissive: '#ffffff', emissiveMap: hair, emissiveIntensity: 0.28 })),
+      hair: uninked(new THREE.MeshStandardMaterial({ map: hair, alphaTest: 0.45, roughness: 0.55, side: THREE.DoubleSide, emissive: '#ffffff', emissiveMap: hair, emissiveIntensity: 0.12 })),
     };
   } catch (error) {
     console.warn('The heads could not be loaded', error);
@@ -96,7 +84,7 @@ export function makeFace({ closed = false, long = false, cut = null } = {}) {
     if (!source) return;
     let m = material;
     if (cut) {
-      m = (material === shared.hair ? softHair : uninked)(material.clone());
+      m = uninked(material.clone());
       m.clippingPlanes = cut;
       m.clipIntersection = true;
       m.clipShadows = true;
