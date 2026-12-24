@@ -158,7 +158,6 @@ const FURNITURE = {
 function tuckHair(face) {
   const corner = R - HALF - 0.4;
   const side = R - 3;
-  const SOFT = 0.75; // how far out the squeeze begins
   face.updateMatrix();
   face.children.filter((m) => m.name.startsWith('hair')).forEach((mesh) => {
     mesh.updateMatrix();
@@ -169,16 +168,12 @@ function tuckHair(face) {
     const p = new THREE.Vector3();
     for (let i = 0; i < from.count; i++) {
       p.fromBufferAttribute(from, i).applyMatrix4(toTower);
-      // Squeezed towards the middle, never folded: neighbours stay neighbours
-      const r = Math.hypot(p.x, p.z) || 1;
-      const x = Math.abs(p.x) / r;
-      const z = Math.abs(p.z) / r;
-      const limit = Math.min(side / Math.max(x, z), corner / Math.max(Math.min(x, z), 1e-4));
-      const over = r / limit - SOFT;
-      if (over > 0) {
-        const fit = (limit * (SOFT + (1 - SOFT) * (1 - Math.exp(-over / (1 - SOFT))))) / r;
-        p.x *= fit;
-        p.z *= fit;
+      p.x = THREE.MathUtils.clamp(p.x, -side, side);
+      p.z = THREE.MathUtils.clamp(p.z, -side, side);
+      if (Math.abs(p.x) > corner && Math.abs(p.z) > corner) {
+        // A little of the overshoot is kept, so the strands stay in layers
+        const k = Math.abs(p.x) < Math.abs(p.z) ? 'x' : 'z';
+        p[k] = Math.sign(p[k]) * (corner - (Math.abs(p[k]) - corner) * 0.15);
       }
       p.applyMatrix4(back).toArray(to, i * 3);
     }
