@@ -124,7 +124,7 @@ portfolio/
 │   ├── environment.js         # Mint paper void, sun & shadows (engine.js holds the ink pass)
 │   ├── island.js              # The island under the town
 │   ├── tower.js               # Heads, stairs, landings, doors and the path up
-│   ├── face.js · headHouses.js # Mitra's giant head · palette, cut-away rooms, furniture
+│   ├── face.js · headHouses.js # Mitra's Blender head (public/mitra, made by tools/head) · palette, cut-away rooms, furniture
 │   ├── streams.js             # Water, pipe frames, cubes
 │   ├── people.js              # Life-size jointed people & walk cycle
 │   ├── layout.js              # Town plan, footprints, colliders

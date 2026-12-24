@@ -47,7 +47,7 @@ The first thing you see is the whole tower; **Start climbing** puts you on its f
 | 7 | **What’s still growing** | rooms still being built |
 | 8 | **All of me** | the finished portrait, and how to say hello |
 
-The faces are drawn from my own portrait: every brow, winged eye and lip line was measured on the photo and redrawn in code (`world/portrait.js`), then projected onto a sculpted head (`world3d/face.js`). There is no photo in the site.
+The heads are a real 3D model of me, made in Blender: an anatomical base head (MakeHuman, CC0) fitted to 478 points measured on my portrait, with skin made from the portrait, modelled eyes, lashes and long hair (`world3d/face.js`, and `tools/head/` for how it is made). They are lit like flesh while everything around them stays ink. The little portrait in the corner is still drawn in code (`world/portrait.js`).
 
 ## 🖋️ The look
 
@@ -146,7 +146,7 @@ portfolio/
     ├── environment.js      # Mint paper void, sun & shadows
     ├── island.js           # The island under the town
     ├── tower.js            # The tower: heads, stairs, landings, doors, the path up
-    ├── face.js             # Mitra's giant head and hair
+    ├── face.js             # Mitra's giant head: the Blender model, its skin and hair
     ├── headHouses.js       # Palette, cut-away rooms & furniture
     ├── streams.js          # Water, pipe frames, cubes
     ├── people.js           # Life-size jointed people & their gait
