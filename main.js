@@ -16,7 +16,7 @@ import { createEngine } from './world3d/engine.js';
 import { createEnvironment } from './world3d/environment.js';
 import { buildGround } from './world3d/town.js';
 import { buildTower, TOWER } from './world3d/tower.js';
-import { makeFace } from './world3d/face.js';
+import { loadFace, makeFace } from './world3d/face.js';
 import { buildBooks } from './world3d/books.js';
 import { buildHall } from './world3d/hall.js';
 import { buildDreamStair, STAIR_BASE } from './world3d/dreamStair.js';
@@ -92,9 +92,10 @@ const engine = createEngine(container);
 const environment = createEnvironment(engine);
 
 // Signs are painted with the brand fonts, so wait for them first
-await Promise.all(
-  ['700 64px Fredoka', '700 48px Caveat'].map((f) => document.fonts.load(f).catch(() => null))
-);
+await Promise.all([
+  loadFace(),
+  ...['700 64px Fredoka', '700 48px Caveat'].map((f) => document.fonts.load(f).catch(() => null)),
+]);
 const tower = buildTower(engine.scene, {
   floors: FLOORS,
   projects: WORK.projects,
@@ -110,7 +111,7 @@ const books = buildBooks(town, BOOKS, BUILDINGS);
 const hall = buildHall(town);
 const stair = buildDreamStair(town);
 // One more Mitra, dreaming out over the edge behind the hall's arches
-const dreamer = makeFace({ closed: true, long: 1 });
+const dreamer = makeFace({ closed: true, long: true });
 dreamer.scale.setScalar(44);
 dreamer.position.set(-52, 12, -160);
 dreamer.rotation.y = 0.35;

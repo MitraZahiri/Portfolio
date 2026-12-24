@@ -152,6 +152,40 @@ const FURNITURE = {
 };
 
 /**
+ * Gather a placed head's hair against the inner edges of the stairs and the
+ * landings, so it never hangs across the way up.
+ */
+function tuckHair(face) {
+  const corner = R - HALF - 0.4;
+  const side = R - 3;
+  face.updateMatrix();
+  face.children.filter((m) => m.name.startsWith('hair')).forEach((mesh) => {
+    mesh.updateMatrix();
+    const toTower = new THREE.Matrix4().multiplyMatrices(face.matrix, mesh.matrix);
+    const back = toTower.clone().invert();
+    const from = mesh.geometry.attributes.position;
+    const to = new Float32Array(from.count * 3);
+    const p = new THREE.Vector3();
+    for (let i = 0; i < from.count; i++) {
+      p.fromBufferAttribute(from, i).applyMatrix4(toTower);
+      p.x = THREE.MathUtils.clamp(p.x, -side, side);
+      p.z = THREE.MathUtils.clamp(p.z, -side, side);
+      if (Math.abs(p.x) > corner && Math.abs(p.z) > corner) {
+        // A little of the overshoot is kept, so the strands stay in layers
+        const k = Math.abs(p.x) < Math.abs(p.z) ? 'x' : 'z';
+        p[k] = Math.sign(p[k]) * (corner - (Math.abs(p[k]) - corner) * 0.15);
+      }
+      p.applyMatrix4(back).toArray(to, i * 3);
+    }
+    const geometry = new THREE.BufferGeometry();
+    geometry.setIndex(mesh.geometry.index);
+    ['normal', 'uv'].forEach((n) => geometry.setAttribute(n, mesh.geometry.attributes[n]));
+    geometry.setAttribute('position', new THREE.BufferAttribute(to, 3));
+    mesh.geometry = geometry;
+  });
+}
+
+/**
  * @param {THREE.Scene} scene
  * @param {{ floors: object[], projects: object[], rooms: Record<string, {color: string}> }} content
  */
@@ -180,6 +214,7 @@ export function buildTower(scene, { floors, projects, rooms }) {
     face.scale.setScalar(s);
     group.add(face);
     heads.push(face);
+    tuckHair(face);
     return face;
   };
   const P = Math.PI;
@@ -187,7 +222,7 @@ export function buildTower(scene, { floors, projects, rooms }) {
   const cutAt = V(1.5, 24.2, 1.2);
   const w = cutAt.clone().add(TOWER);
   const cut = [new THREE.Plane(V(-1, 0, 0), w.x), new THREE.Plane(V(0, -1, 0), w.y), new THREE.Plane(V(0, 0, -1), w.z)];
-  addHead({ at: [-1.5, 16, 0.8], s: 13, rot: [0, 0.02, 0.05], long: 0.72, cut });
+  addHead({ at: [-1.5, 16, 0.8], s: 13, rot: [0, 0.02, 0.05], long: true, cut });
   // One face beside every flight of stairs, her nose just short of the steps
   addHead({ at: [2.6, 18, -2], s: 11, rot: [0, P / 2 - 0.1, 0] });
   addHead({ at: [0, 25.5, -2.6], s: 11, rot: [0, P + 0.12, 0], closed: true });
@@ -197,7 +232,7 @@ export function buildTower(scene, { floors, projects, rooms }) {
   const cutTop = V(-1, 55.6, 0.6);
   const t = cutTop.clone().add(TOWER);
   const cut2 = [new THREE.Plane(V(1, 0, 0), -t.x), new THREE.Plane(V(0, -1, 0), t.y), new THREE.Plane(V(0, 0, -1), t.z)];
-  addHead({ at: [0.5, 48, 0.4], s: 12.6, rot: [-0.16, 0.16, -0.05], long: 0.66, cut: cut2 });
+  addHead({ at: [0.5, 48, 0.4], s: 12.6, rot: [-0.16, 0.16, -0.05], long: true, cut: cut2 });
   const crown = room({ w: 8, d: 8, h: 4, walls: ['back', 'right'], windows: ['back'], furniture: [{ kind: 'bed', x: 1.6, z: -1.8 }, { kind: 'figure', x: -2, z: 1.5 }, { kind: 'plant', x: -3, z: -3 }] });
   crown.position.set(cutTop.x - 4, cutTop.y + 0.3, cutTop.z + 4);
   group.add(crown);
