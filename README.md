@@ -1,14 +1,14 @@
 # Mitra Zahiri — A City Inside My Head
 
 [![Deploy to GitHub Pages](https://github.com/MitraZahiri/Portfolio/actions/workflows/deploy.yml/badge.svg)](https://github.com/MitraZahiri/Portfolio/actions/workflows/deploy.yml)
-[![Live site](https://img.shields.io/badge/walk-the%20city-ffc93c?style=flat&logo=githubpages&logoColor=1f1a2e)](https://mitrazahiri.github.io/Portfolio/)
+[![Live site](https://img.shields.io/badge/climb-the%20tower-ffc93c?style=flat&logo=githubpages&logoColor=1f1a2e)](https://mitrazahiri.github.io/Portfolio/)
 [![Last commit](https://img.shields.io/github/last-commit/MitraZahiri/Portfolio?color=f2553c)](https://github.com/MitraZahiri/Portfolio/commits/main)
 [![Commit activity](https://img.shields.io/github/commit-activity/m/MitraZahiri/Portfolio?color=2ec4b6)](https://github.com/MitraZahiri/Portfolio/graphs/commit-activity)
 [![Repo size](https://img.shields.io/github/repo-size/MitraZahiri/Portfolio?color=7b6cf6)](https://github.com/MitraZahiri/Portfolio)
 
 [![Three.js](https://img.shields.io/badge/Three.js-r186-000000?logo=threedotjs&logoColor=white)](https://threejs.org/)
 [![WebGL](https://img.shields.io/badge/WebGL-2.0-990000?logo=webgl&logoColor=white)](https://www.khronos.org/webgl/)
-[![First person](https://img.shields.io/badge/view-first%20person-ffc93c)](./world3d/player.js)
+[![Third person](https://img.shields.io/badge/view-third%20person-ffc93c)](./world3d/player.js)
 [![GSAP](https://img.shields.io/badge/GSAP-3-88ce02?logo=greensock&logoColor=white)](https://gsap.com/)
 [![Vite](https://img.shields.io/badge/Vite-8-646cff?logo=vite&logoColor=white)](https://vite.dev/)
 [![Web Audio API](https://img.shields.io/badge/Web%20Audio-generative%20sea-2ec4b6?logo=audiomack&logoColor=white)](https://developer.mozilla.org/docs/Web/API/Web_Audio_API)
@@ -23,38 +23,41 @@
 [![No image assets](https://img.shields.io/badge/image%20assets-0-f59ac0)](./world3d/textures.js)
 [![License: Proprietary](https://img.shields.io/badge/license-proprietary-6e0f1c)](./LICENSE)
 
-> This isn’t a portfolio of projects. It’s a walk through how I think.
+> This isn’t a portfolio of projects. It’s a climb through how I think.
 >
-> A city drawn in ink, with rooms cut into giant heads, where every building is a giant book — and every book is one part of my mind.
-> Walk the streets in first person, step inside, and the thoughts that live there come out through play.
+> A tower built out of my own giant, ink-drawn head, with rooms cut into it and one yellow staircase winding up around the outside.
+> Every floor uncovers one more part of me; the doors lead into rooms where my thoughts come out through play.
 
-**▶ Walk in:** [mitrazahiri.github.io/Portfolio](https://mitrazahiri.github.io/Portfolio/) · straight to the hall: [`?at=hall`](https://mitrazahiri.github.io/Portfolio/?at=hall) · the Night Workshop: [`?at=workshop`](https://mitrazahiri.github.io/Portfolio/?at=workshop) · the Noise Studio: [`?at=studio`](https://mitrazahiri.github.io/Portfolio/?at=studio) · the Paper House: [`?at=paper`](https://mitrazahiri.github.io/Portfolio/?at=paper) · the staircase of books: [`?at=stair`](https://mitrazahiri.github.io/Portfolio/?at=stair) · up on the Lookout: [`?at=lookout`](https://mitrazahiri.github.io/Portfolio/?at=lookout)
+**▶ Climb:** [mitrazahiri.github.io/Portfolio](https://mitrazahiri.github.io/Portfolio/) · straight to a landing: [`?at=3`](https://mitrazahiri.github.io/Portfolio/?at=3) or [`?at=top`](https://mitrazahiri.github.io/Portfolio/?at=top) · into a room: [`?at=hall`](https://mitrazahiri.github.io/Portfolio/?at=hall), [`?at=workshop`](https://mitrazahiri.github.io/Portfolio/?at=workshop), [`?at=studio`](https://mitrazahiri.github.io/Portfolio/?at=studio), [`?at=paper`](https://mitrazahiri.github.io/Portfolio/?at=paper)
 
 ---
 
-## 🏙️ The town
+## 🪜 The tower
 
-| Building | Part of my mind | Status |
+The first thing you see is the whole tower; **Start climbing** puts you on its first step. A portrait in the corner is blank at first and fills in by one slice on every floor, so you only see all of me at the top.
+
+| Floor | Part of me | What’s there |
 | :--- | :--- | :--- |
-| ☀️ **The Sunlit Hall** (at the cliff edge) | my love for design | **open** — walk in, 4 puzzles, 4 thoughts |
-| 🔧 **Night Workshop** (red book, left side of Main Street) | how I build software | **open** — walk in, 3 puzzles, 3 thoughts |
-| 🌿 Curiosity Tower | the questions I can’t stop asking | coming soon — knock on the door |
-| 🎨 **The Noise Studio** (blue book, right side of Main Street) | how I make images | **open** — walk in, 3 puzzles, 3 thoughts |
-| 📰 **Paper House** (purple book on the plaza) | how I design posters & type | **open** — walk in, 3 puzzles, 3 thoughts |
-| 🌸 Memory Archive | the places that made me | coming soon |
-| 🌳 Quiet Garden | how I rest and care | coming soon |
+| 1 | **Hello, I’m Mitra** | who I am |
+| 2 | **What I love** — design | door to ☀️ the Sunlit Hall, 4 puzzles |
+| 3 | **How I see** — images, light & layers | door to 🎨 the Noise Studio, 3 puzzles |
+| 4 | **How I speak** — posters & type | door to 📰 the Paper House, 3 puzzles |
+| 5 | **How I build** — software | door to 🔧 the Night Workshop, 3 puzzles |
+| 6 | **What I made** | posters that open my real projects |
+| 7 | **What’s still growing** | rooms still being built |
+| 8 | **All of me** | the finished portrait, and how to say hello |
 
-Every book-building wears strings of fairy lights, a glowing blade sign by its door and warm lamplight in some of its windows, with a book stall and a chalk board out front. Around them: a plaza with a fountain, bunting and lights slung over the main street, trees and street lamps, neighbours (and a child or two) strolling, benches facing the view.
+The faces are drawn from my own portrait: every brow, winged eye and lip line was measured on the photo and redrawn in code (`world/portrait.js`), then projected onto a sculpted head (`world3d/face.js`). There is no photo in the site.
 
 ## 🖋️ The look
 
-The city is drawn like a pen-and-ink illustration on mint paper: every frame is traced with ink contours and the deepest shadows are stippled. Around the town stand **giant heads with rooms cut into them** — pink walls with thick orange cut edges, orange-and-black chequered floors, yellow stairs, couches, beds, televisions and small yellow figures at the windows. Water pours from the eyes of the dreamer behind the Sunlit Hall, cubes tumble out of an open mouth, and yellow pipe frames hang in the air. The town itself takes the same palette: chequered streets, pink pavements, book covers in lemon, vermilion, blush and orange, on an island cut like a wall.
+Everything is drawn like a pen-and-ink illustration on mint paper: each frame is traced with ink contours and the deepest shadows are stippled. Pink walls have thick orange cut edges, floors are orange-and-black chequers, stairs and pipe frames are yellow, small yellow people stand at the windows, water pours from an eye into a pool and orange cubes drift off the side.
 
-**You see yourself.** The camera follows just over your shoulder and slides in along walls so it never ends up inside one; press **V** to see through your own eyes instead. The people are life-size and jointed, each with their own skin tone, hair, clothes, height and build, walking with a natural gait.
+**You see yourself.** The camera follows behind you and leans toward the faces as you pass; press **V** to see through your own eyes instead.
 
 ## 📚 The staircase of books
 
-Out past the edge of the town, behind the Sunlit Hall, a crooked pile of giant books turns into a staircase that spirals up into the clouds toward a floating island with a stone arch. Most of it is only **sketched in pencil** at first — every thought you find in the hall builds another flight of real books. Find all four and the arch at the top opens onto a sunlit meadow, with someone already standing in the doorway. It can be seen from the plaza, the street and through the hall’s arches; on the promenade, **Look up at the staircase of books** describes it.
+Behind the arches of the Sunlit Hall, a crooked pile of giant books turns into a staircase that spirals up into the clouds toward a floating island with a stone arch. Most of it is only **sketched in pencil** at first — every thought you find in the hall builds another flight of real books. Find all four and the arch at the top opens onto a sunlit meadow, with someone already standing in the doorway. In the hall, **Look up at the staircase of books** describes it.
 
 ## ☀️ The Sunlit Hall — how to play
 
@@ -67,7 +70,7 @@ Inspired by the story-through-puzzles feeling of *Leila* and *Gorogoa*, but in a
 
 ## 🔧 The Night Workshop — how to play
 
-Step through the red book’s open door and it is always a little past midnight: a starry ceiling, fairy lights, a big screen of code with a red **3 tests failing** bar, and little Mitra in her night-shift hoodie. Each puzzle fixes one test; fix all three and the screen turns green.
+Step inside and it is always a little past midnight: a starry ceiling, fairy lights, a big screen of code with a red **3 tests failing** bar, and little Mitra in her night-shift hoodie. Each puzzle fixes one test; fix all three and the screen turns green.
 
 1. **A bug is a clue, not a failure** — a glowing bug crawls over the screen. Bare hands are too slow: take the jar from the shelf by the door, then follow the bug from the screen to the circuit board to the desk, and trap it.
 2. **Small parts, clear rules** — a logic board on the left wall: *A AND B, AND NOT C* lights the lamp. Flip the three levers; every wire glows when current runs through it.
@@ -75,7 +78,7 @@ Step through the red book’s open door and it is always a little past midnight:
 
 ## 🎨 The Noise Studio — how to play
 
-Named after the Photoshop filter, not the volume. Step through the blue book’s door into a bright graphics studio: a floor of grey-and-white transparency checks, a giant mouse cursor hanging from the ceiling, a **Ctrl + Z** neon sign, and a `postcard.psd` artboard whose title bar counts **3 edits left**. Fix all three and the file is exported.
+Named after the Photoshop filter, not the volume. Step into a bright graphics studio: a floor of grey-and-white transparency checks, a giant mouse cursor hanging from the ceiling, a **Ctrl + Z** neon sign, and a `postcard.psd` artboard whose title bar counts **3 edits left**. Fix all three and the file is exported.
 
 1. **I think in layers** — the postcard is all sky, because the sky layer sits on top of everything. Move layers up in the Layers panel beside it: words in front, sky at the back, and the sun sinking *behind* the sea.
 2. **Fix the light first** — a harbour photo on the right wall came out cold and blown out. Turn the temperature and exposure knobs under it until it matches the polaroid pinned beside it.
@@ -83,7 +86,7 @@ Named after the Photoshop filter, not the volume. Step through the blue book’s
 
 ## 📰 The Paper House — how to play
 
-The purple book on the plaza is a little print shop: a green cutting-mat floor, cream dot-grid walls, paper planes under the skylight and an **Aa** neon. The headline poster’s title bar reads `poster_FINAL_final2.indd` and counts **3 corrections left**. Fix all three and it’s approved for print.
+A little print shop: a green cutting-mat floor, cream dot-grid walls, paper planes under the skylight and an **Aa** neon. The headline poster’s title bar reads `poster_FINAL_final2.indd` and counts **3 corrections left**. Fix all three and it’s approved for print.
 
 1. **Space is part of the letter** — the headline *WAVES* stutters: some letters huddle, some drift apart. Each pink pin under a gap steps its spacing tight → even → loose; make every gap even.
 2. **Fewer points, better curves** — a pen-tool wave on the right wall wobbles because it was traced with too many anchor points. Delete the ones off the faint guide sketch; the ones on it hold the shape and refuse to go.
@@ -95,7 +98,7 @@ Stuck? Talk to little Mitra (or press **Hint**). Every thought you find goes int
 
 | Input | Action |
 | :--- | :--- |
-| **Scroll** · **W / S** · **↑ / ↓** | Walk forward / back |
+| **Scroll** · **W / S** · **↑ / ↓** | Climb / go down (walk, inside a room) |
 | **Drag** | Look around (the cursor stays free — no pointer lock) |
 | **A / D** · **← / →** | Side-step · turn |
 | **Shift** | Jog |
@@ -112,7 +115,7 @@ In a hurry? **Work & contact** in the top bar is always there: selected projects
 
 ## ✎ Editing my thoughts
 
-Every word a visitor reads lives in **[`world/data/mind.js`](./world/data/mind.js)** — buildings and their signs, each room’s thoughts, hints, little Mitra’s lines, the workshop’s screen, the studio’s artboard, the print shop’s posters and every manifesto. They are drafts: rewrite them in your own words; no other file needs to change.
+Every word a visitor reads lives in **[`world/data/mind.js`](./world/data/mind.js)** — the tower’s floors, buildings and their signs, each room’s thoughts, hints, little Mitra’s lines, the workshop’s screen, the studio’s artboard, the print shop’s posters and every manifesto. They are drafts: rewrite them in your own words; no other file needs to change.
 
 ## ♿ Accessibility
 
@@ -131,25 +134,25 @@ portfolio/
 ├── world/                  # DOM-side, shared
 │   ├── data/mind.js        # ✎ All visitor-facing words
 │   ├── progress.js         # Solved puzzles per building (localStorage)
+│   ├── portrait.js         # Mitra, drawn in ink from her portrait's proportions
+│   ├── climb.js            # The portrait card that fills in floor by floor
 │   ├── thoughts.js         # Thought cards & sketchbook
 │   ├── work.js             # Work & contact card
 │   ├── audio.js            # Generative ambient sound + chimes (no audio files)
 │   └── ui.js               # Toast, announcer, reduced-motion
-└── world3d/                # The walkable town (three.js)
+└── world3d/                # The tower and its rooms (three.js)
     ├── engine.js           # Renderer, camera, loop, disposal
     ├── engine.js           # (also) the ink pass: contours + stipple
     ├── environment.js      # Mint paper void, sun & shadows
     ├── island.js           # The island under the town
-    ├── face.js             # Giant sculpted, stippled faces
-    ├── headHouses.js       # Rooms, stairs & furniture cut into heads
-    ├── mindscape.js        # Where the heads stand around the town
-    ├── streams.js          # Water from the eyes, frames, cubes
+    ├── tower.js            # The tower: heads, stairs, landings, doors, the path up
+    ├── face.js             # Mitra's giant head and hair
+    ├── headHouses.js       # Palette, cut-away rooms & furniture
+    ├── streams.js          # Water, pipe frames, cubes
     ├── people.js           # Life-size jointed people & their gait
     ├── textures.js         # Procedural materials (zero image files)
-    ├── layout.js           # Town plan, footprints, colliders
-    ├── levels.js           # Lofts up yellow stairs you can climb
+    ├── layout.js           # Plan of the town that holds the rooms
     ├── town.js · books.js  # Streets & coast · book-buildings
-    ├── life.js             # Living-room furniture, low cut walls, neighbours
     ├── player.js           # Third-person walking (V: first person), collision
     ├── interact.js         # Point / E / Nearby interaction system
     ├── hall.js             # The Sunlit Hall, inside and out
