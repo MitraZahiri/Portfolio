@@ -26,6 +26,7 @@ const FRONT_CONE = Math.cos(THREE.MathUtils.degToRad(38));
  * @property {() => string} [detail]  extra line in the Nearby panel
  * @property {() => void} use
  * @property {number} [reach]  metres (default 4)
+ * @property {number} [rank]  place in the Nearby panel; higher goes further down (default 0)
  * @property {boolean} [listOnly]  only offered in the Nearby panel, never by E/pointing
  * @property {(p: THREE.Vector3) => boolean} [zone]  only usable while the visitor stands here (e.g. inside a room)
  */
@@ -153,8 +154,8 @@ export function createInteractions(engine, player, { prompt, list, panel }) {
   function renderList() {
     const near = [...items.values()]
       .filter((it) => usable(it) && distTo(it) <= Math.max(reach(it), 8))
-      .sort((a, b) => distTo(a) - distTo(b))
-      .slice(0, 6);
+      .sort((a, b) => (a.rank || 0) - (b.rank || 0) || distTo(a) - distTo(b))
+      .slice(0, 7);
     const key = near.map((it) => `${it.id}:${it.label()}`).join('|') + `#${heldLabel || ''}`;
     if (key === lastListKey) return;
     lastListKey = key;

@@ -10,6 +10,8 @@
  *     every step is a soft footstep; reduced motion keeps the camera steady.
  *   - Drag anywhere to look around (no pointer lock, the cursor stays free).
  *   - Touch: swipe sideways to turn, up/down to walk; hold the on-screen arrows.
+ * On the tower's stairs a guide keeps scroll, swipe, the walk pad and W/S on the
+ * steps, and `climbTo` walks the whole way by itself.
  * Collision is circle-vs-rectangle against building footprints and walls;
  * the camera slides in along the same walls so it never ends up inside one.
  *
@@ -42,6 +44,9 @@ const HEAD = 1.55;
 const CAM_PAD = 0.25;
 const STEP_UP = 0.6; // the tallest step you climb without noticing
 const GRAVITY = 22;
+const GUIDE_PITCH = -0.06;
+const GUIDE_MAX = 9.5; // the fastest scrolling carries you up the stairs, metres per second
+const STRIDE_MAX = 0.3; // longer moves are split up, so a slow frame never skips a stair
 
 /**
  * @param {ReturnType<import('./engine.js').createEngine>} engine
@@ -50,10 +55,10 @@ const GRAVITY = 22;
  * under a loft. Surfaces are flat rectangles at a height y that hold you up.
  * @param {{ start: {x:number,z:number,yaw:number}, colliders: {minX:number,maxX:number,minZ:number,maxZ:number,minY?:number,maxY?:number}[], surfaces?: {minX:number,maxX:number,minZ:number,maxZ:number,y:number}[], bounds: {minX:number,maxX:number,minZ:number,maxZ:number}, onStep?: () => void }} options
  */
-export function createPlayer(engine, { start, colliders, surfaces = [], bounds, onStep }) {
+export function createPlayer(engine, { start: spawn, colliders, surfaces = [], bounds, onStep }) {
   const { camera, canvas } = engine;
-  const position = new THREE.Vector3(start.x, start.y || 0, start.z);
-  let yaw = start.yaw;
+  const position = new THREE.Vector3(spawn.x, spawn.y || 0, spawn.z);
+  let yaw = spawn.yaw;
   let pitch = -0.02;
   let enabled = true;
   let scrollQueue = 0; // metres still to walk from wheel input
@@ -66,12 +71,17 @@ export function createPlayer(engine, { start, colliders, surfaces = [], bounds, 
   let drag = null;
   let lastDragDistance = 0;
   let thirdPerson = true;
+  let follow = FOLLOW;
   let followDist = FOLLOW;
+  let guide = null; // the tower's staircase, while you are on it
+  let climb = null; // walking by itself: { goal, done }
+  let lookedAt = -Infinity; // when the visitor last turned their head themselves
+  let clockT = 0;
   let fall = 0; // downward speed while dropping off a ledge
   let camY = position.y; // the camera's height, eased so stairs feel smooth
 
-  // You, as seen from behind: a visitor in the city's yellow
-  const avatar = makeHuman({ top: '#e9d64a', bottom: '#3a3f58', hair: '#2a1d16', hairStyle: 'ponytail', skin: '#f1c7a5', height: 1.7 });
+  // You, as seen from behind: long brown hair and a dress in the staircase's yellow
+  const avatar = makeHuman({ top: '#e9e04a', bottom: '#e9e04a', skirt: true, shortSleeves: true, hair: '#5b3022', hairStyle: 'long', skin: '#f1c7a5', height: 1.7 });
   avatar.name = 'visitor';
   // The avatar never blocks pointing at things
   avatar.traverse((o) => {
@@ -91,6 +101,7 @@ export function createPlayer(engine, { start, colliders, surfaces = [], bounds, 
   const onWheel = (e) => {
     if (!enabled || dialogOpen()) return;
     e.preventDefault();
+    stopClimb();
     let d = e.deltaY;
     if (e.deltaMode === 1) d *= 32;
     else if (e.deltaMode === 2) d *= 600;
@@ -110,6 +121,7 @@ export function createPlayer(engine, { start, colliders, surfaces = [], bounds, 
     if (!MOVE_KEYS.includes(e.code)) return;
     // Arrow keys on a focused HUD button should still walk, not scroll the page
     if (e.code.startsWith('Arrow')) e.preventDefault();
+    stopClimb();
     keys.add(e.code);
   };
   const onKeyUp = (e) => keys.delete(e.code);
@@ -136,6 +148,8 @@ export function createPlayer(engine, { start, colliders, surfaces = [], bounds, 
     drag.x = e.clientX;
     drag.y = e.clientY;
     drag.moved += Math.abs(dx) + Math.abs(dy);
+    if (!drag.touch || Math.abs(dx) > Math.abs(dy)) lookedAt = clockT;
+    if (drag.touch && Math.abs(dy) > 3) stopClimb();
     if (drag.moved > 6) canvas.classList.add('is-looking');
     if (drag.touch) {
       yaw -= dx * DRAG_LOOK * 1.3;
@@ -211,7 +225,7 @@ export function createPlayer(engine, { start, colliders, surfaces = [], bounds, 
   function clearDistance(x, z, dx, dz, max, y = 0) {
     let best = max;
     colliders.forEach((r) => {
-      if (r.disabled || (r.maxY !== undefined && r.maxY < y) || (r.minY !== undefined && r.minY > y + 2)) return;
+      if (r.disabled || r.noCamera || (r.maxY !== undefined && r.maxY < y) || (r.minY !== undefined && r.minY > y + 2)) return;
       // Ray vs. rectangle grown by a little padding (slab method)
       const minX = r.minX - CAM_PAD;
       const maxX = r.maxX + CAM_PAD;
@@ -240,8 +254,17 @@ export function createPlayer(engine, { start, colliders, surfaces = [], bounds, 
   const forward = new THREE.Vector3();
   const right = new THREE.Vector3();
   const step = new THREE.Vector3();
+  const onPath = new THREE.Vector3();
+
+  function stopClimb() {
+    if (!climb) return;
+    const { done } = climb;
+    climb = null;
+    done(false);
+  }
 
   function update(dt) {
+    clockT += dt;
     if (enabled && !dialogOpen()) {
       if (keys.has('ArrowLeft')) yaw += TURN * dt;
       if (keys.has('ArrowRight')) yaw -= TURN * dt;
@@ -257,6 +280,10 @@ export function createPlayer(engine, { start, colliders, surfaces = [], bounds, 
       if (keys.has('KeyD')) step.add(right);
       if (keys.has('KeyA')) step.sub(right);
     }
+    // On the stairs, forward and back mean up and down, wherever you are looking
+    const along = (keys.has('KeyW') || keys.has('ArrowUp') || hold.forward ? 1 : 0) - (keys.has('KeyS') || keys.has('ArrowDown') || hold.back ? 1 : 0);
+    const guided = Boolean(guide && enabled && !dialogOpen() && !climb && along && (hold.forward || hold.back || guide.onStairs(position)));
+    if (guided) step.set(0, 0, 0);
     if (step.lengthSq() > 0) step.normalize().multiplyScalar(speed);
 
     // Ease towards the wanted velocity: a gentle push off, a few steps to stop
@@ -267,24 +294,53 @@ export function createPlayer(engine, { start, colliders, surfaces = [], bounds, 
     step.copy(velocity).multiplyScalar(dt);
 
     // Wheel input glides out over a few frames, like taking steps
-    const glide = scrollQueue * Math.min(1, dt * 4);
+    const top = guide ? GUIDE_MAX * dt : Infinity;
+    const glide = THREE.MathUtils.clamp(scrollQueue * Math.min(1, dt * 4), -top, top);
     scrollQueue -= glide;
     if (Math.abs(scrollQueue) < 0.002) scrollQueue = 0;
-    step.addScaledVector(forward, glide);
+    let wantYaw = null;
+    if (guide && enabled && !dialogOpen()) {
+      let travel = glide + (guided ? along * speed * dt : 0);
+      if (climb) {
+        const left = climb.goal - guide.distanceAt(position);
+        if (Math.abs(left) < 0.25) {
+          const { done } = climb;
+          climb = null;
+          done(true);
+        } else travel = Math.sign(left) * Math.min(Math.abs(left), WALK * 1.15 * dt);
+      }
+      if (travel) {
+        wantYaw = guide.follow(position, travel, onPath);
+        if (guided || climb) step.copy(onPath);
+        else step.add(onPath);
+      }
+    } else step.addScaledVector(forward, glide);
+    if (wantYaw !== null && clockT - lookedAt > 1.5) {
+      const off = Math.atan2(Math.sin(wantYaw - yaw), Math.cos(wantYaw - yaw));
+      yaw += off * (reducedMotion.matches ? 1 : Math.min(1, dt * 2.6));
+      pitch += (GUIDE_PITCH - pitch) * Math.min(1, dt * 1.2);
+    }
 
     const beforeX = position.x;
     const beforeZ = position.z;
-    position.add(step);
-    resolve(position);
-    // Up the stairs at once, down a ledge with a little drop
-    const floor = floorAt(position.x, position.z, position.y);
-    if (floor >= position.y) {
-      position.y = floor;
-      fall = 0;
-    } else {
-      fall += GRAVITY * dt;
-      position.y = Math.max(floor, position.y - fall * dt);
+    const parts = Math.max(1, Math.ceil(step.length() / STRIDE_MAX));
+    step.divideScalar(parts);
+    const slice = dt / parts;
+    for (let i = 0; i < parts; i++) {
+      position.add(step);
+      resolve(position);
+      // Up the stairs at once, down a ledge with a little drop
+      const floor = floorAt(position.x, position.z, position.y);
+      if (floor >= position.y) {
+        position.y = floor;
+        fall = 0;
+      } else {
+        fall += GRAVITY * slice;
+        position.y = Math.max(floor, position.y - fall * slice);
+      }
     }
+    // Nobody falls off the tower: put them back on the nearest step
+    if (guide && guide.rescue(position)) fall = 0;
     camY += (position.y - camY) * (reducedMotion.matches ? 1 : Math.min(1, dt * 12));
     const travelled = Math.hypot(position.x - beforeX, position.z - beforeZ);
     const moving = travelled > 1e-4;
@@ -305,7 +361,7 @@ export function createPlayer(engine, { start, colliders, surfaces = [], bounds, 
     // --- You, walking ---
     avatar.position.set(position.x, position.y, position.z);
     // Face where you mean to go, not where a wall pushed you
-    const meant = velocity.clone().addScaledVector(forward, dt > 0 ? glide / dt : 0);
+    const meant = wantYaw === null ? velocity.clone().addScaledVector(forward, dt > 0 ? glide / dt : 0) : onPath.clone().multiplyScalar(dt > 0 ? 1 / dt : 0);
     if (moving && meant.lengthSq() > 0.05) avatarYaw = Math.atan2(meant.x, meant.z);
     const turn = Math.atan2(Math.sin(avatarYaw - avatar.rotation.y), Math.cos(avatarYaw - avatar.rotation.y));
     avatar.rotation.y += turn * Math.min(1, dt * 10);
@@ -321,7 +377,7 @@ export function createPlayer(engine, { start, colliders, surfaces = [], bounds, 
       const sx = position.x + right.x * SHOULDER;
       const sz = position.z + right.z * SHOULDER;
       const flat = Math.hypot(back.x, back.z) || 1;
-      const want = clearDistance(sx, sz, back.x / flat, back.z / flat, FOLLOW * flat, camY) / flat;
+      const want = clearDistance(sx, sz, back.x / flat, back.z / flat, follow * flat, camY) / flat;
       // Pull in fast, ease back out slowly so the view never pumps
       followDist += (want - followDist) * Math.min(1, dt * (want < followDist ? 18 : 3));
       camera.position.set(sx + back.x * followDist, camY + Math.max(0.4, HEAD + 0.25 + back.y * followDist), sz + back.z * followDist);
@@ -360,7 +416,27 @@ export function createPlayer(engine, { start, colliders, surfaces = [], bounds, 
       thirdPerson = Boolean(v);
     },
     avatar,
+    /** Follow a staircase (see tower.js), with the camera this far behind; null walks freely. */
+    setGuide(g, distance = FOLLOW) {
+      stopClimb();
+      guide = g;
+      follow = distance;
+      followDist = distance;
+    },
+    /** Walk along the guide to `goal` metres; resolves true on arrival, false if interrupted. */
+    climbTo(goal) {
+      stopClimb();
+      lookedAt = -Infinity;
+      scrollQueue = 0;
+      return new Promise((done) => {
+        climb = { goal, done };
+      });
+    },
+    get climbing() {
+      return Boolean(climb);
+    },
     teleport(x, z, newYaw, y = 0) {
+      stopClimb();
       position.set(x, y, z);
       camY = y;
       fall = 0;
@@ -369,7 +445,7 @@ export function createPlayer(engine, { start, colliders, surfaces = [], bounds, 
         avatarYaw = newYaw + Math.PI;
         avatar.rotation.y = avatarYaw;
       }
-      followDist = FOLLOW;
+      followDist = follow;
       scrollQueue = 0;
       velocity.set(0, 0, 0);
     },
