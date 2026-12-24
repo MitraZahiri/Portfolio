@@ -17,3 +17,11 @@ Needs Python with `bpy`, `mediapipe`, `scipy` and `pillow`, a 700×700 `photo.pn
 Run everything in one folder, in the order above. The portrait itself is not kept in this repository.
 
 `skin.webp` is made from Mitra's portrait: don't reuse it.
+
+## The softer head (`soft/`)
+
+A second pass over the fitted head: a slight smile, larger and warmer eyes, clean
+skin and hair made of solid locks. `style.py` holds the shape changes, `tex.py`
+paints the skin, `pre.py` is the shared setup and `soft.py` builds and exports the
+model. These are working copies: the paths at the top point at the folder they were
+run in and must be changed before running them again.
