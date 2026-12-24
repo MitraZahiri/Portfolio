@@ -108,17 +108,6 @@ export const HALL_LINES = {
   done: 'You fixed my favourite room. Thank you for looking so carefully — that’s exactly how I look at the world.',
 };
 
-/** The rooms up the yellow stairs, and what each one is for. */
-export const PLACES = {
-  plaza: ['The Living Room', 'a city inside my head'],
-  street: ['The Long Room', 'walk toward the dreamer'],
-  promenade: ['The Promenade', 'the heads are listening'],
-  hall: ['The Sunlit Hall', 'my love for design'],
-  bedroom: ['The Bedroom Loft', 'where ideas wait until morning'],
-  lookout: ['The Lookout', 'up here I can see every head at once'],
-  balcony: ['The Balcony', 'the view from the edge of my thoughts'],
-};
-
 /**
  * The tower, from the first landing to the top. Every floor shows one part of me.
  * `room` puts a door on that landing into one of the BUILDINGS above.

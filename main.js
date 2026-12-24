@@ -2,22 +2,23 @@
  * ==============================================================================
  * MITRA ZAHIRI — A CITY INSIDE MY HEAD
  * ==============================================================================
- * A walkable city drawn in ink, its rooms cut into giant heads; you see
- * yourself walking through it (or press V for your own eyes). Every book-shaped building
- * is one part of how Mitra thinks; the Sunlit Hall at the cliff edge is open, and its
- * puzzles reveal her thoughts about design.
+ * You arrive at the foot of a tower built out of Mitra's own giant head and
+ * climb the yellow stairs around it. Every landing uncovers one more part of
+ * her; doors on the landings lead into the rooms (book-buildings in a small
+ * town kept out of sight), whose puzzles reveal her thoughts.
  *
  * Copyright © 2026 Mitra Zahiri. All Rights Reserved.
  * ==============================================================================
  */
 
+import * as THREE from 'three';
 import { createEngine } from './world3d/engine.js';
 import { createEnvironment } from './world3d/environment.js';
 import { buildGround } from './world3d/town.js';
-import { buildMindscape } from './world3d/mindscape.js';
+import { buildTower, TOWER } from './world3d/tower.js';
+import { makeFace } from './world3d/face.js';
 import { buildBooks } from './world3d/books.js';
 import { buildHall } from './world3d/hall.js';
-import { buildLife } from './world3d/life.js';
 import { buildDreamStair, STAIR_BASE } from './world3d/dreamStair.js';
 import { buildWorkshop } from './world3d/workshop.js';
 import { buildStudio } from './world3d/studio.js';
@@ -38,8 +39,7 @@ import { mountKern } from './world3d/puzzles/kern.js';
 import { mountAnchors } from './world3d/puzzles/anchors.js';
 import { mountInk } from './world3d/puzzles/ink.js';
 import { createPlayer } from './world3d/player.js';
-import { buildLevels } from './world3d/levels.js';
-import { START, BOUNDS, BOOKS, HALL, footprint, hallColliders, hollowColliders } from './world3d/layout.js';
+import { BOUNDS, BOOKS, HALL, footprint, hallColliders, hollowColliders } from './world3d/layout.js';
 import { createProgress } from './world/progress.js';
 import {
   BUILDINGS,
@@ -64,10 +64,12 @@ import {
   PAPER_MANIFESTO,
   PAPER_SCREEN,
   WORK,
-  PLACES,
+  FLOORS,
+  TOWER_TEXT,
 } from './world/data/mind.js';
 import { mountSketchbook } from './world/thoughts.js';
 import { mountWork } from './world/work.js';
+import { createClimb } from './world/climb.js';
 import { createSound } from './world/audio.js';
 import { announce, toast, reducedMotion } from './world/ui.js';
 
@@ -82,37 +84,37 @@ const sound = createSound();
 // Mounted before the 3D world, so it works while the town loads (or if WebGL can't)
 mountWork(WORK);
 
-// Intro shortcuts: one button per open room, switched on once the town is built
-const ROOM_SPAWNS = { 'sunlit-hall': 'inside', 'night-workshop': 'lab', 'noise-studio': 'atelier', 'paper-house': 'press' };
-const roomButtons = BUILDINGS.filter((b) => b.open && ROOM_SPAWNS[b.id]).map((b) => {
-  const button = document.createElement('button');
-  button.type = 'button';
-  button.className = 'action-btn';
-  button.dataset.room = b.id;
-  button.disabled = true;
-  const part = document.createElement('small');
-  part.textContent = b.part;
-  button.append(b.name, part);
-  return button;
-});
-document.getElementById('intro-rooms').append(...roomButtons);
-
 // --- World --------------------------------------------------------------------------
 const container = document.getElementById('world-canvas');
+const intro = document.getElementById('intro');
+const startBtn = document.getElementById('start-btn');
 const engine = createEngine(container);
 const environment = createEnvironment(engine);
-buildGround(engine.scene);
-const mindscape = buildMindscape(engine.scene);
 
 // Signs are painted with the brand fonts, so wait for them first
 await Promise.all(
   ['700 64px Fredoka', '700 48px Caveat'].map((f) => document.fonts.load(f).catch(() => null))
 );
-const books = buildBooks(engine.scene, BOOKS, BUILDINGS);
-const hall = buildHall(engine.scene);
-const life = buildLife(engine.scene);
-const levels = buildLevels(engine.scene);
-const stair = buildDreamStair(engine.scene);
+const tower = buildTower(engine.scene, {
+  floors: FLOORS,
+  projects: WORK.projects,
+  rooms: Object.fromEntries(BOOKS.map((b) => [b.id, { color: b.color }]).concat([['sunlit-hall', { color: '#ffd98a' }]])),
+});
+
+// The town that holds the rooms: only drawn while you are inside one of them
+const town = new THREE.Group();
+town.name = 'town';
+engine.scene.add(town);
+buildGround(town);
+const books = buildBooks(town, BOOKS, BUILDINGS);
+const hall = buildHall(town);
+const stair = buildDreamStair(town);
+// One more Mitra, dreaming out over the edge behind the hall's arches
+const dreamer = makeFace({ closed: true, long: 1 });
+dreamer.scale.setScalar(44);
+dreamer.position.set(-52, 12, -160);
+dreamer.rotation.y = 0.35;
+town.add(dreamer);
 // Walk-in books (rooms that are open) get an interior instead of a solid footprint
 const workshopBook = books.find((b) => b.id === 'night-workshop' && b.hollow);
 const workshop = workshopBook ? buildWorkshop(workshopBook, WORKSHOP_SCREEN) : null;
@@ -131,30 +133,28 @@ const colliders = [
   ...hallColliders(),
   ...hall.colliders,
   hall.stairsCollider,
-  ...life.colliders,
-  ...levels.colliders,
+  ...tower.colliders,
 ];
-// Deep links: ?at=hall (in front of the Sunlit Hall), ?at=inside (in the hall), ?at=studio, ?at=paper …
-const SPAWNS = {
-  hall: { x: 0, z: -48, yaw: 0 },
-  inside: { x: 0, z: -60.5, yaw: 0 },
-  arches: { x: 0, z: -71, yaw: 0 },
-  sketch: { x: -6, z: -66, yaw: Math.PI / 2 },
-  stair: { x: 14, z: -75, yaw: 0.3 },
-  workshop: { x: -5.2, z: -10, yaw: Math.PI / 2 },
-  lab: { x: -11, z: -10, yaw: Math.PI / 2 },
-  studio: { x: 5.2, z: 14, yaw: -Math.PI / 2 },
-  atelier: { x: 11, z: 14, yaw: -Math.PI / 2 },
-  paper: { x: 17, z: 31.5, yaw: 0 },
-  loft: { x: -18, z: 54, yaw: Math.PI / 2, y: 4.2 },
-  lookout: { x: 19, z: 55, yaw: 0, y: 7.6 },
-  balcony: { x: 45, z: -68, yaw: 0, y: 5 },
-  press: { x: 17, z: 25.6, yaw: 0 },
+// Where you stand when a door on the tower opens into a room
+const ROOM_SPAWNS = {
+  'sunlit-hall': { x: 0, z: -60.5, yaw: 0 },
+  'night-workshop': { x: -11, z: -10, yaw: Math.PI / 2 },
+  'noise-studio': { x: 11, z: 14, yaw: -Math.PI / 2 },
+  'paper-house': { x: 17, z: 25.6, yaw: 0 },
 };
-const spawn = SPAWNS[new URLSearchParams(window.location.search).get('at')] || START;
-const player = createPlayer(engine, { start: spawn, colliders, surfaces: levels.surfaces, bounds: BOUNDS, onStep: (pace) => sound.footstep(pace) });
+// Deep links: ?at=hall, ?at=workshop, ?at=studio, ?at=paper (a room), ?at=top or ?at=3 (a landing)
+const ROOM_LINKS = { hall: 'sunlit-hall', inside: 'sunlit-hall', workshop: 'night-workshop', lab: 'night-workshop', studio: 'noise-studio', atelier: 'noise-studio', paper: 'paper-house', press: 'paper-house' };
+const link = new URLSearchParams(window.location.search).get('at');
+const linkedRoom = ROOM_LINKS[link] || null;
+const linkedFloor = link === 'top' ? tower.top : THREE.MathUtils.clamp(Math.floor(Number(link)) || 0, 0, tower.top);
+
+// The town and the tower stand far apart; you are kept inside whichever you are in
+const bounds = { ...BOUNDS };
+const TOWER_BOUNDS = { minX: TOWER.x - 24, maxX: TOWER.x + 24, minZ: TOWER.z - 24, maxZ: TOWER.z + 24 };
+Object.assign(bounds, TOWER_BOUNDS);
+const player = createPlayer(engine, { start: tower.standAt(linkedFloor), colliders, surfaces: tower.surfaces, bounds, onStep: (pace) => sound.footstep(pace) });
 // Developer hook for automated tests only (?debug)
-if (new URLSearchParams(window.location.search).has('debug')) window.__mz = { player, progress, stair, workshop, studio, paper, engine };
+if (new URLSearchParams(window.location.search).has('debug')) window.__mz = { player, progress, stair, workshop, studio, paper, engine, tower };
 
 const interactions = createInteractions(engine, player, {
   prompt: document.getElementById('prompt'),
@@ -233,31 +233,13 @@ if (window.__mz) window.__mz.hands = rooms.hands;
 
 engine.onUpdate((dt, t) => {
   player.update(dt);
-  environment.update(dt, t, player.position);
-  life.update(dt, t);
-  mindscape.update(dt, t);
-  stair.update(dt, t);
   rooms.update(dt, t);
-  if (studio) studio.update(dt, t, reducedMotion.matches);
-  if (paper) paper.update(dt, t, reducedMotion.matches);
+  if (town.visible) {
+    stair.update(dt, t);
+    if (studio) studio.update(dt, t, reducedMotion.matches);
+    if (paper) paper.update(dt, t, reducedMotion.matches);
+  } else tower.update(dt, t);
   interactions.update(dt);
-});
-
-// Knock on the doors of the rooms that are still being built
-books.filter((book) => !book.hollow).forEach((book) => {
-  const doorMeshes = book.group.children.filter((c) => c.isMesh && c.position.y < 3.4 && Math.abs(c.position.x) < 1.3);
-  interactions.register({
-    id: `door:${book.id}`,
-    objects: doorMeshes,
-    at: book.door,
-    reach: 4.2,
-    label: () => `Knock on ${book.name}`,
-    detail: () => book.part,
-    use: () => {
-      if (book.isMind) toast(`${book.name} — ${book.part}. This room in my head is still being built… soon!`);
-      else toast(`${book.name}: ${book.part}.`);
-    },
-  });
 });
 
 // --- The staircase of books grows with every thought found in the hall --------------
@@ -283,68 +265,247 @@ interactions.register({
   },
 });
 
+// --- Between the tower and its rooms --------------------------------------------------
+const world = document.getElementById('world');
+const veil = document.getElementById('veil');
+const climb = createClimb(FLOORS, TOWER_TEXT);
+const TOWER_SUN = new THREE.Vector3(0.42, 0.62, 0.72);
+const TOWER_FOLLOW = 5.6;
+const roomContains = {
+  'sunlit-hall': (p) => p.x > HALL.minX && p.x < HALL.maxX && p.z > HALL.minZ && p.z < HALL.maxZ + 0.6,
+  'night-workshop': workshop && workshop.contains,
+  'noise-studio': studio && studio.contains,
+  'paper-house': paper && paper.contains,
+};
+let room = null; // the room you are in; null on the tower
+let cameFrom = 0; // the landing whose door you took
+let crossing = false;
+
+function setPlace(roomId) {
+  room = roomId;
+  town.visible = Boolean(room);
+  tower.group.visible = !room;
+  if (room) environment.setSun();
+  else environment.setSun(TOWER_SUN, 1.7);
+  Object.assign(bounds, room ? BOUNDS : TOWER_BOUNDS);
+  player.setGuide(room ? null : tower.guide, room ? undefined : TOWER_FOLLOW);
+  climb.setVisible(!room);
+}
+
+/** Close the eyes, change place, open them again. */
+function cross(change) {
+  if (crossing) return;
+  crossing = true;
+  veil.classList.add('is-shut');
+  setTimeout(() => {
+    change();
+    setTimeout(() => {
+      veil.classList.remove('is-shut');
+      crossing = false;
+    }, 120);
+  }, reducedMotion.matches ? 0 : 300);
+}
+
+function enterRoom(id) {
+  const landing = FLOORS.findIndex((f) => f.room === id) + 1;
+  cross(() => {
+    cameFrom = landing;
+    setPlace(id);
+    const { x, z, yaw } = ROOM_SPAWNS[id];
+    player.teleport(x, z, yaw);
+  });
+}
+
+function leaveRoom() {
+  cross(() => {
+    rooms.hands.putBack();
+    setPlace(null);
+    const { x, y, z, yaw } = tower.standAt(cameFrom, { door: true });
+    player.teleport(x, z, yaw, y);
+  });
+}
+
+const buildingOf = (id) => BUILDINGS.find((b) => b.id === id);
+tower.doors.forEach(({ room: id, floor, objects, at }) => {
+  interactions.register({
+    id: `door:${id}`,
+    objects,
+    at,
+    reach: 5,
+    zone: () => !room && tower.floorAt(player.position) === floor,
+    label: () => TOWER_TEXT.enter(buildingOf(id).name),
+    detail: () => buildingOf(id).part,
+    use: () => enterRoom(id),
+  });
+});
+interactions.register({
+  id: 'leave-room',
+  objects: [],
+  listOnly: true,
+  at: () => player.position,
+  reach: 1,
+  rank: -1, // always on the list, however full the room is
+  label: () => (room ? TOWER_TEXT.leave : null),
+  use: leaveRoom,
+});
+
+tower.landings.forEach((landing, i) =>
+  (landing.posters || []).forEach(({ project, objects, at }) =>
+    interactions.register({
+      id: `project:${project.title}`,
+      objects,
+      at,
+      reach: 5,
+      zone: () => !room && tower.floorAt(player.position) === i,
+      label: () => TOWER_TEXT.openProject(project.title),
+      detail: () => project.tools,
+      use: () => window.open(project.link, '_blank', 'noopener'),
+    })
+  )
+);
+interactions.register({
+  id: 'say-hello',
+  objects: [],
+  listOnly: true,
+  at: () => player.position,
+  reach: 1,
+  label: () => (!room && tower.floorAt(player.position) === tower.top ? TOWER_TEXT.hello : null),
+  use: () => document.getElementById('work-btn').click(),
+});
+
+// Climbing by itself, one floor at a time: the way up for keyboards and screen readers
+const floorName = (i) => (i === 0 ? TOWER_TEXT.foot[0] : FLOORS[i - 1].name);
+function goToFloor(i) {
+  if (reducedMotion.matches) {
+    const { x, y, z, yaw } = tower.standAt(i);
+    player.teleport(x, z, yaw, y);
+  } else player.climbTo(tower.floorDistance(i));
+}
+/** The next landing above (1) or below (−1) where you stand. */
+function nextFloor(dir) {
+  const d = tower.guide.distanceAt(player.position) / tower.floorDistance(1);
+  const i = dir > 0 ? Math.floor(d + 0.2) + 1 : Math.ceil(d - 0.2) - 1;
+  return i >= 0 && i <= tower.top ? i : null;
+}
+[['climb-up', 1, TOWER_TEXT.climb], ['climb-down', -1, TOWER_TEXT.descend]].forEach(([id, dir, label]) =>
+  interactions.register({
+    id,
+    objects: [],
+    listOnly: true,
+    at: () => player.position,
+    reach: 1,
+    rank: dir > 0 ? 1 : 2,
+    label: () => {
+      const i = room ? null : nextFloor(dir);
+      return i === null ? null : label(floorName(i));
+    },
+    use: () => goToFloor(nextFloor(dir)),
+  })
+);
+
+// --- The whole picture: a wide view of the tower, before the climb and on request -------
+const wide = { on: !linkedRoom && !linkedFloor, blend: 1, until: Infinity };
+if (!wide.on) wide.blend = 0;
+let nowT = 0;
+const wideAt = new THREE.Vector3();
+const wideTurn = new THREE.Quaternion();
+const wideMatrix = new THREE.Matrix4();
+const wideTarget = new THREE.Vector3();
+const UP = new THREE.Vector3(0, 1, 0);
+engine.onUpdate((dt, t) => {
+  nowT = t;
+  if (wide.on && t > wide.until) wide.on = false;
+  const goal = wide.on ? 1 : 0;
+  if (reducedMotion.matches) wide.blend = goal;
+  else wide.blend += Math.sign(goal - wide.blend) * Math.min(Math.abs(goal - wide.blend), dt / 2.6);
+  world.classList.toggle('is-wide', wide.blend > 0.3);
+  environment.update(wide.blend > 0.5 ? wideTarget.set(TOWER.x, 24, TOWER.z) : player.position);
+  if (wide.blend <= 0 || room) return;
+  const { camera } = engine;
+  const half = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+  const narrow = camera.aspect < 0.9;
+  const distance = Math.max(narrow ? 0 : 43 / half, (narrow ? 29 : 34) / (half * camera.aspect)) + 14;
+  const angle = 0.3 + (reducedMotion.matches ? 0 : Math.sin(t * 0.12) * 0.16);
+  wideAt.set(TOWER.x + Math.sin(angle) * distance, 58, TOWER.z + Math.cos(angle) * distance);
+  // Leave room for the caption: beside the drawing, or under it on a phone
+  const aside = intro.classList.contains('is-gone') || narrow ? 0 : half * camera.aspect * distance * 0.3;
+  wideTarget.set(TOWER.x - Math.cos(angle) * aside, narrow ? 1 : 25, TOWER.z + Math.sin(angle) * aside);
+  wideTurn.setFromRotationMatrix(wideMatrix.lookAt(wideAt, wideTarget, UP));
+  const k = wide.blend * wide.blend * (3 - 2 * wide.blend);
+  camera.position.lerp(wideAt, k);
+  camera.quaternion.slerp(wideTurn, k);
+});
+interactions.register({
+  id: 'look-back',
+  objects: [],
+  listOnly: true,
+  at: () => player.position,
+  reach: 1,
+  rank: 3,
+  label: () => (!room && tower.floorAt(player.position) !== null ? TOWER_TEXT.look : null),
+  use: () => {
+    wide.on = true;
+    wide.until = nowT + 8;
+  },
+});
+
 // --- Where am I ---------------------------------------------------------------------
-const WORKSHOP_INFO = BUILDINGS.find((b) => b.id === 'night-workshop');
-const STUDIO_INFO = BUILDINGS.find((b) => b.id === 'noise-studio');
-const PAPER_INFO = BUILDINGS.find((b) => b.id === 'paper-house');
 const placeName = document.getElementById('place-name');
 const placePart = document.getElementById('place-part');
 let lastPlace = '';
-
-function placeAt(p) {
-  if (workshop && workshop.contains(p)) return [WORKSHOP_INFO.name, WORKSHOP_INFO.part];
-  if (studio && studio.contains(p)) return [STUDIO_INFO.name, STUDIO_INFO.part];
-  if (paper && paper.contains(p)) return [PAPER_INFO.name, PAPER_INFO.part];
-  const loft = p.y > 2 && levels.lofts.find((l) => p.x >= l.minX - 1 && p.x <= l.maxX + 1 && p.z >= l.minZ - 1 && p.z <= l.maxZ + 1);
-  if (loft) return PLACES[loft.id];
-  if (p.z > 28) return PLACES.plaza;
-  if (p.z > -50) return PLACES.street;
-  if (p.z > -58 || Math.abs(p.x) > 9) return PLACES.promenade;
-  return PLACES.hall;
-}
+let lastFloor;
 
 engine.onUpdate(() => {
-  const [name, part] = placeAt(player.position);
-  if (name === lastPlace) return;
-  lastPlace = name;
-  placeName.textContent = name;
-  placePart.textContent = part;
-  announce(`You are in ${name}.`);
+  if (intro.classList.contains('is-gone') === false) return;
+  if (room) {
+    // Walking out through the doorway leads back to the stairs
+    if (!crossing && !roomContains[room](player.position)) leaveRoom();
+  } else {
+    const floor = tower.floorAt(player.position);
+    if (floor !== lastFloor) {
+      lastFloor = floor;
+      const isNew = floor > climb.highest;
+      climb.arrive(floor);
+      if (isNew) sound.phrase([0, 2, 4].map((n) => n + (floor % 3)));
+    }
+  }
+  const floor = room ? null : lastFloor;
+  let place = [TOWER_TEXT.stairs, ''];
+  if (room) place = [buildingOf(room).name, buildingOf(room).part];
+  else if (floor === 0) place = TOWER_TEXT.foot;
+  else if (floor) place = [FLOORS[floor - 1].name, FLOORS[floor - 1].part];
+  if (place[0] === lastPlace) return;
+  lastPlace = place[0];
+  [placeName.textContent, placePart.textContent] = place;
+  if (room) announce(`You are in ${place[0]}.`);
 });
 
 // --- Intro ----------------------------------------------------------------------------
-const intro = document.getElementById('intro');
-const startBtn = document.getElementById('start-btn');
 const loadingNote = document.getElementById('loading-note');
 player.setEnabled(false);
+setPlace(null);
+climb.setVisible(false);
+climb.start();
 engine.start();
 loadingNote.textContent = '';
-[startBtn, ...roomButtons].forEach((button) => {
-  button.disabled = false;
-});
+startBtn.disabled = false;
 startBtn.focus();
 
-function beginWalk(message) {
+function beginClimb() {
   intro.classList.add('is-gone');
   intro.setAttribute('aria-hidden', 'true');
+  wide.on = false;
   player.setEnabled(true);
+  climb.setVisible(!room);
   document.getElementById('actions').focus({ preventScroll: true });
-  if (message) announce(message);
 }
-
-startBtn.addEventListener('click', () =>
-  beginWalk(
-    spawn === START ? 'You are standing in the plaza. The main street leads to the Sunlit Hall and the giant dreaming head beyond it.' : ''
-  )
-);
-// The room itself announces where you are and little Mitra says hello
-roomButtons.forEach((button) =>
-  button.addEventListener('click', () => {
-    const { x, z, yaw } = SPAWNS[ROOM_SPAWNS[button.dataset.room]];
-    player.teleport(x, z, yaw);
-    beginWalk();
-  })
-);
+startBtn.addEventListener('click', () => {
+  beginClimb();
+  announce(TOWER_TEXT.startAnnounce);
+});
+// A deep link skips the picture and goes straight there
+if (linkedRoom) enterRoom(linkedRoom);
+if (linkedRoom || linkedFloor) beginClimb();
 
 // --- Touch walk pad -------------------------------------------------------------------
 document.querySelectorAll('.walk-btn').forEach((btn) => {
@@ -367,7 +528,7 @@ mountSketchbook({
   thoughts: { 'sunlit-hall': HALL_THOUGHTS, 'night-workshop': WORKSHOP_THOUGHTS, 'noise-studio': STUDIO_THOUGHTS, 'paper-house': PAPER_THOUGHTS },
   order: { 'sunlit-hall': HALL_PUZZLES, 'night-workshop': WORKSHOP_PUZZLES, 'noise-studio': STUDIO_PUZZLES, 'paper-house': PAPER_PUZZLES },
   onReset: () => {
-    announce('Every thought is hidden again. Reloading the town…');
+    announce('Every thought is hidden again. Reloading the tower…');
     window.location.reload();
   },
 });
@@ -392,6 +553,7 @@ progress.subscribe((event) => {
 });
 
 window.addEventListener('beforeunload', () => {
+  climb.dispose();
   player.dispose();
   stair.dispose();
   engine.dispose();

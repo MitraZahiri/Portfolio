@@ -567,18 +567,17 @@ kbd {
 }
 
 /* =========================================================
-   INTRO
+   INTRO — a caption beside the drawing, never on top of it
 ========================================================= */
 .intro {
   position: absolute;
   inset: 0;
   z-index: 50;
-  display: grid;
-  place-items: center;
+  display: flex;
+  align-items: center;
   overflow-y: auto;
-  padding: calc(var(--topbar-h) + 12px) 24px 24px;
-  background: linear-gradient(180deg, rgba(143, 211, 255, 0.35), rgba(255, 241, 214, 0.55));
-  transition: opacity 0.6s ease, visibility 0.6s;
+  padding: calc(var(--topbar-h) + 12px) 24px 24px max(6vw, 24px);
+  transition: opacity 0.5s ease, visibility 0.5s;
 }
 
 .intro.is-gone {
@@ -590,67 +589,50 @@ kbd {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 14px;
-  max-width: 560px;
-  padding: 30px 32px;
-  background: var(--surface);
-  border: var(--line) solid var(--edge-ink);
-  border-radius: 20px;
-  box-shadow: 0 30px 80px rgba(24, 48, 66, 0.28), 0 2px 6px rgba(24, 48, 66, 0.12);
+  gap: 16px;
+  width: min(400px, 100%);
 }
 
 .intro-card p {
-  font-size: 16px;
-  line-height: 1.6;
+  font-size: 18px;
+  line-height: 1.5;
+}
+
+.intro-title {
+  font-family: var(--font-hand);
+  font-size: clamp(56px, 6.4vw, 92px);
+  font-weight: 700;
+  line-height: 0.86;
 }
 
 .intro-who {
   display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 0 10px;
+  flex-direction: column;
   font-family: var(--font-display);
 }
 
 .intro-who strong {
-  font-size: 20px;
+  font-size: 22px;
 }
 
 .intro-who span {
+  font-size: 16px;
   font-weight: 600;
-  color: var(--ink-soft);
 }
 
-.intro-card .sticker-btn:disabled,
-.intro-rooms .action-btn:disabled {
+.start-btn {
+  padding: 14px 26px;
+  font-size: 20px;
+}
+
+.start-btn:disabled {
   opacity: 0.55;
   cursor: progress;
 }
 
-.intro-rooms {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 8px;
-  width: 100%;
-}
-
-.intro-rooms .action-btn {
-  min-height: var(--tap-min);
-}
-
-.intro-card .intro-rooms-title {
-  grid-column: 1 / -1;
-  font-family: var(--font-hand);
-  font-size: 22px;
-  line-height: 1;
-}
-
-.intro-controls {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px 18px;
+.intro-card .intro-controls {
   font-size: 14px;
-  list-style: none;
+  line-height: 2;
 }
 
 .intro-controls.for-touch {
@@ -662,18 +644,120 @@ kbd {
     display: none;
   }
   .intro-controls.for-touch {
-    display: grid;
+    display: block;
   }
 }
 
-.loading-note {
+.intro-card .loading-note {
   font-family: var(--font-hand);
-  font-size: 20px;
-  color: var(--ink-soft);
+  font-size: 22px;
 }
 
 .loading-note:empty {
   display: none;
+}
+
+/* While the tower is shown whole, nothing else sits on the drawing */
+#world.is-wide > .place-chip,
+#world.is-wide > .actions-panel,
+#world.is-wide > .part-card,
+#world.is-wide > .controls-hint,
+#world.is-wide > .crosshair,
+#world.is-wide > .prompt,
+#world.is-wide > .walk-pad {
+  visibility: hidden;
+}
+
+/* =========================================================
+   THE PORTRAIT — one more slice of Mitra with every floor
+========================================================= */
+.part-card {
+  position: absolute;
+  right: max(16px, env(safe-area-inset-right));
+  bottom: max(20px, env(safe-area-inset-bottom));
+  z-index: 11;
+  display: flex;
+  align-items: stretch;
+  gap: 16px;
+  width: min(480px, calc(100vw - 32px));
+  background: var(--paper);
+  border: var(--line) solid var(--ink);
+  border-radius: var(--radius);
+  box-shadow: var(--sticker-shadow);
+  pointer-events: none;
+}
+
+.part-card[hidden] {
+  display: none;
+}
+
+.portrait {
+  flex: none;
+  width: 150px;
+  height: 180px;
+  border-right: var(--line) solid var(--ink);
+  border-radius: 3px 0 0 3px;
+}
+
+.part-body {
+  align-self: center;
+  padding: 12px 16px 12px 0;
+}
+
+.part-count {
+  font-family: var(--font-display);
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--tomato);
+}
+
+.part-name {
+  font-family: var(--font-hand);
+  font-size: 34px;
+  line-height: 0.95;
+}
+
+.part-text {
+  margin-top: 6px;
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+/* No room for the hint beside the card */
+@media (max-width: 1240px) {
+  .controls-hint {
+    display: none;
+  }
+}
+
+/* On the stairs only the portrait stays */
+.part-card.is-small {
+  width: auto;
+}
+
+.part-card.is-small .part-body {
+  display: none;
+}
+
+.part-card.is-small .portrait {
+  width: 105px;
+  height: 126px;
+  border-right: 0;
+}
+
+/* A blink between the stairs and a room */
+.veil {
+  position: absolute;
+  inset: 0;
+  z-index: 40;
+  background: var(--ink);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.28s ease;
+}
+
+.veil.is-shut {
+  opacity: 1;
 }
 
 /* =========================================================
@@ -982,23 +1066,56 @@ kbd {
   .dialogue-text {
     font-size: 17px;
   }
-  .paper-inner,
-  .intro-card {
+  .paper-inner {
     padding: 24px 20px;
   }
   .hand-title {
     font-size: 34px;
   }
+  /* The caption sits under the drawing */
+  .intro {
+    align-items: flex-end;
+    background: linear-gradient(180deg, transparent 52%, var(--mint) 68%);
+    padding: var(--topbar-h) 20px max(20px, env(safe-area-inset-bottom));
+  }
   .intro-card {
-    gap: 12px;
+    gap: 10px;
   }
   .intro-card p {
-    font-size: 15px;
-    line-height: 1.5;
+    font-size: 16px;
   }
-  .intro-rooms,
-  .intro-controls {
-    grid-template-columns: 1fr;
+  .intro-title {
+    font-size: 52px;
+  }
+  .start-btn {
+    width: 100%;
+    justify-content: center;
+  }
+  .part-card {
+    left: auto;
+    right: 12px;
+    bottom: max(12px, env(safe-area-inset-bottom));
+    gap: 10px;
+    width: calc(100vw - 104px);
+  }
+  .portrait {
+    width: 88px;
+    height: auto;
+    object-fit: cover;
+  }
+  .part-card.is-small .portrait {
+    width: 80px;
+    height: 96px;
+  }
+  .part-name {
+    font-size: 26px;
+  }
+  .part-text {
+    font-size: 13px;
+    line-height: 1.35;
+  }
+  .part-body {
+    padding: 8px 10px 8px 0;
   }
 }
 
@@ -1029,7 +1146,6 @@ kbd {
   backdrop-filter: var(--glass-blur);
 }
 
-.intro-card,
 .paper-inner {
   background: var(--surface-solid);
 }
@@ -1084,8 +1200,7 @@ kbd {
 }
 
 .brand-name,
-.place-chip strong,
-.intro-who strong {
+.place-chip strong {
   font-family: var(--font-display);
   font-weight: 700;
   letter-spacing: 0.01em;
@@ -1099,7 +1214,6 @@ kbd {
 /* A strip of the chequered floor along the top of the big panels */
 .place-chip::before,
 .actions-panel::before,
-.intro-card::before,
 .paper-inner::before {
   content: '';
   position: absolute;
@@ -1163,19 +1277,6 @@ kbd {
 .dialogue-face,
 .walk-btn:active {
   background: var(--sun);
-}
-
-.intro {
-  background:
-    radial-gradient(ellipse at 50% 40%, rgba(169, 230, 214, 0.15), rgba(169, 230, 214, 0.6));
-}
-
-.intro-card {
-  position: relative;
-  padding-top: 38px;
-  overflow: hidden;
-  border-radius: 6px;
-  box-shadow: 10px 10px 0 var(--cut);
 }
 
 .paper-inner {

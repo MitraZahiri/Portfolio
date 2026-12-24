@@ -61,7 +61,7 @@ function skyMaterial() {
         // Warm glow around the sun, no hard disc
         float s = max(dot(d, normalize(sunDir)), 0.0);
         col += vec3(1.0, 0.97, 0.9) * pow(s, 8.0) * 0.04;
-        gl_FragColor = vec4(col, 1.0);
+        gl_FragColor = vec4(col * 1.22, 1.0); // back up to the paper's own mint after tone mapping
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }`,
@@ -102,8 +102,8 @@ export function createEnvironment(engine) {
   const sun = new THREE.DirectionalLight(0xfff1d6, 3.2);
   sun.castShadow = true;
   sun.shadow.mapSize.set(2048, 2048);
-  sun.shadow.bias = -0.0004;
-  sun.shadow.normalBias = 0.04;
+  sun.shadow.bias = -0.0012;
+  sun.shadow.normalBias = 0.12;
   const sc = sun.shadow.camera;
   sc.left = -46;
   sc.right = 46;
@@ -113,16 +113,20 @@ export function createEnvironment(engine) {
   sc.far = 260;
   scene.add(sun, sun.target);
 
-  // The sea below is a sea of clouds now: see clouds.js
-
   const follow = new THREE.Vector3();
-  function update(dt, t, playerPosition) {
+  const sunFrom = SUN_DIRECTION.clone();
+  function update(playerPosition) {
     // Keep the shadow frustum centred on the visitor for crisp, cheap shadows
     follow.copy(playerPosition);
-    follow.y = 0;
     sun.target.position.copy(follow);
-    sun.position.copy(follow).addScaledVector(SUN_DIRECTION, 140);
+    sun.position.copy(follow).addScaledVector(sunFrom, 140);
   }
 
-  return { sky, sun, hemi, update };
+  /** Turn the sun: the tower is lit from the front, the town from over the coast. */
+  function setSun(direction = SUN_DIRECTION, fill = 1.15) {
+    sunFrom.copy(direction).normalize();
+    hemi.intensity = fill;
+  }
+
+  return { sky, sun, hemi, update, setSun };
 }

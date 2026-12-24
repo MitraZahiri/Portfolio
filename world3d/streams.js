@@ -37,35 +37,6 @@ function waterTexture() {
   return t;
 }
 
-/**
- * Water pouring from `from` (local to `parent`), first outward along `out`,
- * then falling, braided into a few strands.
- */
-export function pour(parent, from, out, { strands = 4, fall = 90, width = 1.4, seed = 1 } = {}) {
-  const tex = waterTexture();
-  tex.repeat.set(6, 1);
-  const mat = new THREE.MeshStandardMaterial({ map: tex, color: '#ffffff', roughness: 0.25, emissive: PALETTE.water, emissiveIntensity: 0.15 });
-  const meshes = [];
-  for (let k = 0; k < strands; k++) {
-    const pts = [];
-    const twist = (k / strands) * Math.PI * 2 + seed;
-    for (let i = 0; i <= 14; i++) {
-      const t = i / 14;
-      const spread = 1 + t * 3;
-      const p = from.clone()
-        .addScaledVector(out, 4 + 10 * Math.sin(Math.min(1, t * 1.6) * Math.PI * 0.5) - t * 3)
-        .add(new THREE.Vector3(Math.cos(twist + t * 4) * spread, -fall * t * t - t * 4, Math.sin(twist + t * 4) * spread));
-      pts.push(p);
-    }
-    const geo = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 90, width * (0.55 + (k % 3) * 0.25), 8);
-    const mesh = new THREE.Mesh(geo, mat);
-    mesh.castShadow = true;
-    parent.add(mesh);
-    meshes.push(mesh);
-  }
-  return { meshes, tex };
-}
-
 /** The moving water: scroll its map's offset.x to make it run. */
 export function waterMaterial() {
   const map = waterTexture();

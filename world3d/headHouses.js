@@ -13,7 +13,6 @@
  */
 
 import * as THREE from 'three';
-import { makeFace, surfaceOf } from './face.js';
 
 export const PALETTE = {
   mint: '#a9e6d6',
@@ -82,19 +81,6 @@ function wall(w, h, t, { window: win = null } = {}) {
     g.add(box(ww, h - (y + wh / 2), t, mats.wall, x, (h + y + wh / 2) / 2, 0));
   }
   g.add(box(w + 0.02, 0.12, t + 0.02, mats.cut, 0, h + 0.06, 0)); // the cut edge
-  return g;
-}
-
-function stairs(steps, rise, run, width) {
-  const g = new THREE.Group();
-  for (let i = 0; i < steps; i++) g.add(box(width, rise, run, mats.yellow, 0, rise * (i + 0.5), -run * i));
-  // Stringer on each side
-  [-1, 1].forEach((s) => {
-    const len = Math.hypot(steps * rise, steps * run);
-    const side = box(0.08, len, 0.18, mats.mustard, (s * width) / 2, (steps * rise) / 2, (-steps * run) / 2 + run / 2);
-    side.rotation.x = Math.atan2(steps * run, steps * rise);
-    g.add(side);
-  });
   return g;
 }
 
@@ -185,43 +171,5 @@ export function room({ w = 6, d = 5, h = 3, walls = ['back', 'left'], windows = 
     f.rotation.y = rot;
     g.add(f);
   });
-  return g;
-}
-
-/**
- * A head house: a giant face with a stack of rooms and stairs pushed into it.
- * Rooms are placed in the face's local, unscaled frame (head ≈ 2 units tall),
- * in metres-per-unit given by `scale`.
- */
-export function headHouse({ scale = 30, skin, iris, lids, mouthOpen = false, rooms = [], stairsAt = [] } = {}) {
-  const g = new THREE.Group();
-  const face = makeFace({ skin, iris, lids, mouthOpen });
-  face.scale.setScalar(scale);
-  g.add(face);
-  const inv = 1 / scale;
-  // Each room is set into the skin where it lands: turned to face out of the
-  // head, and sunk about a third of its depth, so it reads as cut into it
-  rooms.forEach(({ on, top = false, sink = 0.35, turn = 0, ...opts }) => {
-    const r = room(opts);
-    const { point, normal } = surfaceOf(face, on[0], on[1], top);
-    if (top) {
-      r.position.copy(point).multiplyScalar(scale);
-      r.position.y -= (opts.h || 3) * 0.4;
-      r.rotation.y = turn;
-    } else {
-      const out = new THREE.Vector3(normal.x, 0, normal.z).normalize();
-      r.rotation.y = Math.atan2(out.x, out.z) + turn;
-      r.position.copy(point).multiplyScalar(scale).addScaledVector(out, -(opts.d || 5) * sink);
-      r.position.y -= (opts.h || 3) * 0.5;
-    }
-    g.add(r);
-  });
-  stairsAt.forEach(({ at, rot = 0, steps = 10 }) => {
-    const s = stairs(steps, 0.3, 0.35, 1.4);
-    s.position.set(at[0] * scale, at[1] * scale, at[2] * scale);
-    s.rotation.y = rot;
-    g.add(s);
-  });
-  g.userData.unit = inv;
   return g;
 }
