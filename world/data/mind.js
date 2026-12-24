@@ -119,6 +119,81 @@ export const PLACES = {
   balcony: ['The Balcony', 'the view from the edge of my thoughts'],
 };
 
+/**
+ * The tower, from the first landing to the top. Every floor shows one part of me.
+ * `room` puts a door on that landing into one of the BUILDINGS above.
+ */
+export const FLOORS = [
+  {
+    id: 'hello',
+    name: 'Hello, I’m Mitra',
+    part: 'product designer & developer',
+    text: 'I live in İzmir, Türkiye. I design the screen, build it, and connect it to the machine. Keep climbing: every floor is another part of me.',
+  },
+  {
+    id: 'design',
+    room: 'sunlit-hall',
+    name: 'What I love',
+    part: 'design',
+    text: 'I can’t walk past something that is almost right. Lines, light, colour and structure are how I make sense of the world.',
+  },
+  {
+    id: 'images',
+    room: 'noise-studio',
+    name: 'How I see',
+    part: 'images, light & layers',
+    text: 'I make pictures slowly, in layers, with the light fixed first and every trace of the work removed at the end.',
+  },
+  {
+    id: 'posters',
+    room: 'paper-house',
+    name: 'How I speak',
+    part: 'posters & type',
+    text: 'A poster has about two seconds. Every letter, curve and colour has to earn its place.',
+  },
+  {
+    id: 'code',
+    room: 'night-workshop',
+    name: 'How I build',
+    part: 'software',
+    text: 'Design tells me what should exist. Engineering is how I make it real: small honest steps, tested often, rewritten without fear.',
+  },
+  {
+    id: 'projects',
+    name: 'What I made',
+    part: 'real projects',
+    text: 'Three things that left my head and went out into the world. Walk up to a poster to open it.',
+  },
+  {
+    id: 'growing',
+    name: 'What’s still growing',
+    part: 'rooms under construction',
+    text: 'The questions I can’t stop asking, the places that made me, and how I rest and care. These rooms are still being built.',
+  },
+  {
+    id: 'contact',
+    name: 'All of me',
+    part: 'you reached the top',
+    text: 'That’s the whole picture. If something up here felt familiar, say hello.',
+  },
+];
+
+/** Everything else the tower says. */
+export const TOWER_TEXT = {
+  foot: ['The first step', 'look up'],
+  stairs: 'On the yellow stairs',
+  startAnnounce: 'You are at the foot of a tower built from giant drawings of Mitra’s face. Yellow stairs wind up around it, past eight landings. Scroll, press W, or choose Climb in the Nearby list.',
+  climb: (name) => `Climb to “${name}”`,
+  descend: (name) => `Go down to “${name}”`,
+  enter: (name) => `Step into ${name}`,
+  leave: 'Back to the yellow stairs',
+  openProject: (title) => `Open ${title}`,
+  hello: 'Say hello',
+  look: 'Step back and see the whole tower',
+  floorOf: (i, total) => `Part ${i} of ${total}`,
+  portrait: (i, total) => `Portrait of Mitra, ${i} of ${total} parts uncovered`,
+};
+
 /** The staircase of books out past the town's edge, behind the Sunlit Hall. */
 export const DREAM_STAIR = {
   label: 'Look up at the staircase of books',

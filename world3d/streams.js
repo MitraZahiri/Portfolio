@@ -66,6 +66,13 @@ export function pour(parent, from, out, { strands = 4, fall = 90, width = 1.4, s
   return { meshes, tex };
 }
 
+/** The moving water: scroll its map's offset.x to make it run. */
+export function waterMaterial() {
+  const map = waterTexture();
+  map.repeat.set(6, 1);
+  return new THREE.MeshStandardMaterial({ map, roughness: 0.25, emissive: PALETTE.water, emissiveIntensity: 0.15 });
+}
+
 const frameMat = new THREE.MeshStandardMaterial({ color: PALETTE.yellow, roughness: 0.6 });
 /** A rectangular yellow pipe frame, open on one side, like a doorway drawn in the air. */
 export function frame(w, h, t = 0.7, open = false) {
