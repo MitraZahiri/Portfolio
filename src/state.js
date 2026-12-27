@@ -34,7 +34,7 @@ export function createState() {
       return true;
     },
 
-    /** The next thing worth looking at; Pofi sits beside it. */
+    /** The next thing worth looking at; a lamp stirs above it. */
     hint() {
       if (lit) return null;
       const next = inStage('freed')[0] ?? inStage('stuck')[0];

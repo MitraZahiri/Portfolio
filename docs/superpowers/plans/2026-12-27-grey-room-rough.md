@@ -1,6 +1,6 @@
 # Grey Room (rough version) Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [x]`) syntax for tracking.
 
 **Goal:** A playable grey room: walk, free three colours by hand, bring them to the machine, pull the lever, and watch colour spread.
 
@@ -40,28 +40,27 @@
 - `move(pos, delta, radius, boxes, bounds) -> {x, z}`; a box is `{x, z, hw, hd}`
 - `pushCrate(crate, pos, dirX, radius, step) -> number` (new crate x, kept in `crate.min..crate.max`)
 
-- [ ] Write failing tests: a colour cannot be picked before it is freed or poured twice; `pull()` is false until three are poured; `hint()` goes colour, orb, machine, lever, null; `move` never enters a box or leaves the bounds, even with a huge delta after `clampDt`; the crate moves only when pushed from its side and stops at its limits
-- [ ] `npm test` fails, implement, `npm test` passes, commit
+- [x] Write failing tests: a colour cannot be picked before it is freed or poured twice; `pull()` is false until three are poured; `hint()` goes colour, orb, machine, lever, null; `move` never enters a box or leaves the bounds, even with a huge delta after `clampDt`; the crate moves only when pushed from its side and stops at its limits
+- [x] `npm test` fails, implement, `npm test` passes, commit
 
 ### Task 2: Room, visitor and camera
 
-**Files:** Create `index.html`, `src/style.css`, `src/main.js`, `src/game.js`, `src/input.js`, `src/room.js`, `src/visitor.js`, `src/pofi.js`, `src/wave.js`
+**Files:** Create `index.html`, `src/style.css`, `src/main.js`, `src/game.js`, `src/input.js`, `src/room.js`, `src/visitor.js`, `src/wave.js`
 
 **Interfaces — Produces:**
 - `createInput(element) -> { axis() -> {x, z}, turn() -> number, action: {down, pressed}, endFrame(), dispose() }`; clears on `blur`
 - `createWave() -> { patch(material), start(reduced), update(dt), done }`
 - `createRoom(wave) -> { group, solids, boxes, crate, spots, update(dt, t), dispose() }`
 - `createVisitor() -> { group, update(dt, speed), setColour(0..3) }`
-- `createPofi() -> { group, update(dt, t, target, lookAt) }`
 - `startGame(canvas, ui) -> { dispose() }`
 
-- [ ] Red: hold the action to turn a valve. Blue: pull a chain three times. Yellow: push a crate along its rails by walking.
-- [ ] Freed colours float; touching one carries it; reaching the machine pours it in; the lever starts the wave
-- [ ] Pofi follows, and after 12 seconds without progress sits by the next thing to do
-- [ ] `npm run lint` and `npm run build` pass, commit
+- [x] Red: hold the action to turn a valve. Blue: pull a chain three times. Yellow: push a crate along its rails by walking.
+- [x] Freed colours float; touching one carries it; reaching the machine pours it in; the lever starts the wave
+- [x] The visitor is alone. After 12 seconds without progress the lamp above the next thing swells
+- [x] `npm run lint` and `npm run build` pass, commit
 
 ### Task 3: Prove it in the browser
 
-- [ ] Play the whole room with the keyboard only; no console errors
-- [ ] Check each Review Focus line, phone size, reduced motion, frame time and download size
-- [ ] Fix what fails, commit
+- [x] Play the whole room with the keyboard only; no console errors
+- [x] Check each Review Focus line, phone size, reduced motion, frame time and download size
+- [x] Fix what fails, commit
