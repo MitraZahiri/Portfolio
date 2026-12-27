@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Meetravani</title>
+    <meta name="description" content="Walk through the inside of Mitra's mind." />
+    <meta name="theme-color" content="#1b1b1c" />
+    <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <main>
+      <h1 class="sr-only">Meetravani</h1>
+      <canvas id="world" tabindex="0" aria-describedby="how" aria-label="A grey room in an old factory"></canvas>
+      <p id="how" class="sr-only">
+        Walk with W A S D or the arrow keys. Drag to look around. Press or hold E beside a thing to use it.
+        Three colours are stuck in this room, and the machine in the middle needs them.
+      </p>
+
+      <div id="walk-keys" class="walk-keys" aria-hidden="true">
+        <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd>
+      </div>
+      <button id="action" class="action" type="button" hidden><kbd>E</kbd></button>
+
+      <section id="still" class="still" hidden>
+        <svg viewBox="0 0 240 150" aria-hidden="true">
+          <path d="M20 130V60l40 20V60l40 20V60l40 20V30h22v100z" fill="#5c5c5f" />
+          <path d="M10 130h220" stroke="#8b8b8f" stroke-width="2" />
+        </svg>
+        <p id="still-text">Come back on a computer.</p>
+      </section>
+
+      <a class="cv" href="https://mitrazahiri.github.io/">CV</a>
+      <p id="status" class="sr-only" role="status"></p>
+    </main>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
