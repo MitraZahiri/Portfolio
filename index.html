@@ -12,16 +12,25 @@
   <body>
     <main>
       <h1 class="sr-only">Meetravani</h1>
-      <canvas id="world" tabindex="0" aria-describedby="how" aria-label="A grey room in an old factory"></canvas>
+      <canvas id="world" inert tabindex="0" aria-describedby="how" aria-label="A grey room in an old powder paint factory"></canvas>
       <p id="how" class="sr-only">
         Walk with W A S D or the arrow keys. Drag to look around. Press or hold E beside a thing to use it.
         Three colours are stuck in this room, and the machine in the middle needs them.
       </p>
 
-      <div id="walk-keys" class="walk-keys" aria-hidden="true">
+      <div id="walk-keys" class="walk-keys" aria-hidden="true" hidden>
         <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd>
       </div>
       <button id="action" class="action" type="button" hidden><kbd>E</kbd></button>
+
+      <section id="who" class="who" aria-labelledby="who-ask" hidden>
+        <h2 id="who-ask">Who are you today?</h2>
+        <div class="people">
+          <button type="button" value="woman"><img src="./room/woman.webp" width="480" height="880" loading="lazy" alt="" /><span>Woman</span></button>
+          <button type="button" value="man"><img src="./room/man.webp" width="480" height="880" loading="lazy" alt="" /><span>Man</span></button>
+        </div>
+        <p id="opening" class="opening" role="status" hidden>Opening the factory</p>
+      </section>
 
       <section id="still" class="still" hidden>
         <svg viewBox="0 0 240 150" aria-hidden="true">

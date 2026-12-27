@@ -1,43 +1,41 @@
 import {
-  ACESFilmicToneMapping, BufferAttribute, BufferGeometry, Fog, Mesh, PCFShadowMap, PerspectiveCamera, PMREMGenerator,
-  Points, PointsMaterial, Raycaster, Scene, SphereGeometry, Timer, Vector3, WebGLRenderer,
+  AgXToneMapping, BufferAttribute, BufferGeometry, Fog, IcosahedronGeometry, Mesh, PCFShadowMap, PerspectiveCamera,
+  Points, PointsMaterial, Raycaster, Scene, Timer, Vector3, WebGLRenderer,
 } from 'three';
-import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { createInput } from './input.js';
+import { loadModel } from './load.js';
 import { clampDt, move, pushCrate } from './motion.js';
-import { BOUNDS, createRoom, MACHINE } from './room.js';
+import { createBeams, createPowder } from './powder.js';
+import { BOUNDS, createRoom, LAMPS, MACHINE, PAINT } from './room.js';
 import { COLORS, createState } from './state.js';
+import { createSurfaces } from './surface.js';
 import { createVisitor } from './visitor.js';
 import { createWave } from './wave.js';
 
-const WALK = 2.9;
+const WALK = 2.35;
 const RADIUS = 0.34;
-const LOST_AFTER = 12; // seconds without progress before a lamp shows the way
+const LOST_AFTER = 12; // seconds without progress before a light shows the way
 const flat = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 
-export function startGame(canvas, ui) {
+/** who: a promise of 'woman' or 'man'. The room loads while the visitor decides. */
+export async function startGame(canvas, ui, who) {
   const renderer = new WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
-  renderer.toneMapping = ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.05;
+  renderer.toneMapping = AgXToneMapping;
+  renderer.toneMappingExposure = 1.4;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = PCFShadowMap;
 
   const scene = new Scene();
-  scene.fog = new Fog('#1b1b1c', 14, 34);
-  const pmrem = new PMREMGenerator(renderer);
-  const sky = new RoomEnvironment();
-  const environment = pmrem.fromScene(sky, 0.04);
-  scene.environment = environment.texture;
-  scene.environmentIntensity = 0.28;
-  sky.dispose();
-  pmrem.dispose();
-
-  const camera = new PerspectiveCamera(55, 1, 0.08, 60);
+  scene.fog = new Fog('#23211f', 12, 46);
+  const camera = new PerspectiveCamera(52, 1, 0.08, 60);
   const state = createState();
   const wave = createWave(MACHINE);
-  const room = createRoom(wave);
-  const visitor = createVisitor();
-  scene.add(room.group, visitor.group);
+  const [surfaces, factory] = await Promise.all([createSurfaces(renderer, wave), loadModel('factory')]);
+  const powder = createPowder();
+  const room = createRoom(factory, surfaces, powder, wave);
+  const visitor = createVisitor(await loadModel(await who), surfaces);
+  const beams = createBeams(LAMPS);
+  scene.add(room.group, visitor.group, visitor.stage, beams.group, powder.points);
   visitor.group.position.set(0, 0, 4.6);
   visitor.group.rotation.y = Math.PI;
 
@@ -50,11 +48,21 @@ export function startGame(canvas, ui) {
     specks[i + 2] = Math.random() * 16 - 8;
   }
   dust.setAttribute('position', new BufferAttribute(specks, 3));
-  const dustMaterial = new PointsMaterial({ color: '#fff', size: 0.018, transparent: true, opacity: 0.4, depthWrite: false });
+  const dustMaterial = new PointsMaterial({ color: '#fff', size: 0.014, transparent: true, opacity: 0.35, depthWrite: false });
   const dustCloud = new Points(dust, dustMaterial);
   scene.add(dustCloud);
 
-  const orbGeometry = new SphereGeometry(0.17, 28, 20);
+  // A clump of loose powder
+  const orbGeometry = new IcosahedronGeometry(0.115, 9);
+  {
+    const p = orbGeometry.attributes.position;
+    for (let i = 0; i < p.count; i++) {
+      const [x, y, z] = [p.getX(i) * 46, p.getY(i) * 46, p.getZ(i) * 46];
+      const k = 1 + 0.05 * Math.sin(x + 2 * Math.sin(y)) + 0.04 * Math.sin(y * 1.7 + z) + 0.025 * Math.sin(z * 3.1 + x * 2);
+      p.setXYZ(i, p.getX(i) * k, p.getY(i) * k, p.getZ(i) * k);
+    }
+    orbGeometry.computeVertexNormals();
+  }
   const orbs = {};
   for (const name of COLORS) {
     orbs[name] = new Mesh(orbGeometry, room.pigment[name]);
@@ -75,11 +83,14 @@ export function startGame(canvas, ui) {
   const point = new Vector3();
   let yaw = 0;
   let pitch = 0.24;
-  let distance = 4.3;
+  let distance = 4;
   let quiet = 0;
   let walked = 0;
   let near = null;
   let announced = false;
+  let trail = 0;
+  let cloud = 0;
+  let pushing = false;
 
   const progress = () => { quiet = 0; };
 
@@ -87,6 +98,7 @@ export function startGame(canvas, ui) {
     if (!state.free(name)) return;
     orbs[name].visible = true;
     orbs[name].position.copy(room.exits[name]).setY(0.3);
+    powder.burst(orbs[name].position, PAINT[name], 30, { size: 0.35, lasts: 1.8, force: 1.1 });
     say(`The ${name} is loose.`);
     progress();
   }
@@ -113,13 +125,16 @@ export function startGame(canvas, ui) {
     } else if (near === 'blue' && input.pressed) {
       done.blue += 1;
       room.pullChain(done.blue);
+      visitor.tug();
       progress();
       if (done.blue === room.spots.blue.taps) free('blue');
     } else if (near === 'lever' && input.pressed) {
       const works = state.pull();
       room.pullLever(works);
+      visitor.tug();
       if (works) {
         wave.start(reduced.matches);
+        cloud = reduced.matches ? 0 : 1.5;
         announced = false;
       } else {
         say('The machine needs three colours.');
@@ -140,7 +155,8 @@ export function startGame(canvas, ui) {
     const { crate } = room;
     const before = crate.x;
     if (moving && Math.abs(dir.x) > 0.35) crate.x = pushCrate(crate, me, dir.x, RADIUS, 1.15 * dt);
-    if (crate.x !== before) progress();
+    pushing = crate.x !== before;
+    if (pushing) progress();
     const next = move(me, { x: dir.x * WALK * dt, z: dir.z * WALK * dt }, RADIUS, room.boxes, BOUNDS);
     const covered = Math.hypot(next.x - me.x, next.z - me.z);
     me.x = next.x;
@@ -154,7 +170,34 @@ export function startGame(canvas, ui) {
       // Walking sideways slowly brings the view around, so no mouse is needed
       if (!input.dragging) yaw -= axis.x * dt * 1.25;
     }
-    visitor.update(dt, dt ? covered / dt : 0, near && input.acting);
+    const turning = near === 'red' && input.acting && !moving;
+    if (turning || (near && input.pressed && !moving)) {
+      // Hands on the thing: face it
+      const spot = room.spots[near];
+      const goal = turning ? -Math.PI / 2 : Math.atan2(spot.x - me.x, spot.z - me.z);
+      const turn = goal - visitor.group.rotation.y;
+      visitor.group.rotation.y += Math.atan2(Math.sin(turn), Math.cos(turn)) * (near === 'red' ? 1 - Math.exp(-dt * 9) : 0.6);
+    }
+    visitor.update(dt, dt ? covered / dt : 0, turning ? 'valve' : pushing ? 'push' : null);
+  }
+
+  /** Powder that follows whatever is loose, and the big cloud when the lever works. */
+  function dustUp(dt) {
+    trail += dt;
+    if (trail > 0.09) {
+      trail = 0;
+      for (const name of COLORS) if (orbs[name].visible) powder.burst(orbs[name].position, PAINT[name], 2, { size: 0.3, lasts: 1.4, force: 0.2, spread: 0.12 });
+    }
+    if (cloud <= 0) return;
+    cloud -= dt;
+    point.copy(MACHINE);
+    for (const name of COLORS) {
+      const a = Math.random() * Math.PI * 2;
+      point.set(MACHINE.x + Math.cos(a) * 1.4, 0.5 + Math.random() * 3, MACHINE.z + Math.sin(a) * 1.4);
+      powder.burst(point, PAINT[name], Math.ceil(dt * 190), {
+        size: 1.3, lasts: 3.4, force: 1.8, spread: 0.7, push: { x: Math.cos(a) * 9, y: 1.5, z: Math.sin(a) * 9 },
+      });
+    }
   }
 
   function carry(dt, t) {
@@ -180,6 +223,7 @@ export function startGame(canvas, ui) {
         }
       } else continue;
       orb.position.lerp(point, 1 - Math.exp(-dt * 5));
+      orb.rotation.set(t * 0.7, t * 0.9, 0);
     }
     if (state.count('carried') && flat(me, MACHINE) < 3.9) {
       for (const name of state.pour()) {
@@ -196,7 +240,7 @@ export function startGame(canvas, ui) {
     pitch = Math.min(0.95, Math.max(-0.12, pitch + input.look.y * 0.0035));
     head.copy(visitor.group.position).setY(1.5);
     back.set(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch));
-    let room4 = 4.3;
+    let room4 = 4;
     // Stay inside the walls, then in front of anything solid
     const limit = (at, along, lo, hi) => {
       if (along > 1e-4) room4 = Math.min(room4, (hi - at) / along);
@@ -246,6 +290,7 @@ export function startGame(canvas, ui) {
     camera.updateProjectionMatrix();
     renderer.setPixelRatio(quality);
     renderer.setSize(w, h, false);
+    powder.uniforms.uHeight.value = h * quality * 0.96;
   }
   function watchSpeed(raw) {
     if (++frames <= 0) return;
@@ -272,6 +317,8 @@ export function startGame(canvas, ui) {
     room.guide(quiet > LOST_AFTER ? state.hint() : null, t);
     room.update(dt, t, state.count('poured') === COLORS.length && !state.lit);
     wave.update(dt);
+    powder.update(t);
+    dustUp(dt);
     dustCloud.position.y = Math.sin(t * 0.15) * 0.3;
     dustCloud.rotation.y = t * 0.006;
     film(dt);
@@ -280,6 +327,7 @@ export function startGame(canvas, ui) {
     renderer.render(scene, camera);
     if (raw < 0.25) watchSpeed(raw);
   }
+  await renderer.compileAsync(scene, camera);
   renderer.setAnimationLoop(frame);
 
   if (import.meta.env.DEV) {
@@ -294,7 +342,7 @@ export function startGame(canvas, ui) {
       timer.dispose();
       room.dispose();
       visitor.dispose();
-      environment.dispose();
+      [surfaces, powder, beams].forEach((x) => x.dispose());
       [dust, dustMaterial, orbGeometry].forEach((x) => x.dispose());
       renderer.dispose();
     },
