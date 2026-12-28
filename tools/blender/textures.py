@@ -69,7 +69,7 @@ def save(name, colour, height, strength, paint, rough, metal):
             os.path.join(OUT, f'{name}{suffix}.webp'), quality=q, method=6)
 
 
-def bricks():
+def bricks(tones=('#8c4632', '#6a2f25', '#a8694a')):
     cols, rows = 8, 20
     wob = 9
     wx = (noise(1, 2.2, 3, 60) - 0.5) * wob * 2 / N
@@ -89,8 +89,8 @@ def bricks():
     height = body * (0.75 + pick(-0.12, 0.12)) + fine * 0.22 + noise(6, 2, 4, 90) * 0.25
     height = np.where(gone, height - body * 0.4 + crumble * 0.35, height)
     tone = pick(0.7, 1.2)[..., None]
-    red = mix(rgb('#8c4632'), rgb('#6a2f25'), pick(0, 1))
-    red = mix(red, rgb('#a8694a'), step(0.72, 0.95, pick(0, 1)))
+    red = mix(rgb(tones[0]), rgb(tones[1]), pick(0, 1))
+    red = mix(red, rgb(tones[2]), step(0.72, 0.95, pick(0, 1)))
     red = red * tone * (0.72 + fine[..., None] * 0.55)
     mortar = mix(rgb('#8f877b'), rgb('#6b645b'), noise(7, 1.5, 5))
     colour = mix(mortar, red, body)
@@ -104,6 +104,9 @@ def bricks():
 def make_brick():
     colour, height, _, _ = bricks()
     save('brick', colour, height, 5.5, 0, 0.86 + noise(10, 1, 9) * 0.12, 0)
+    colour, _, _, _ = bricks(('#c9683a', '#a84a2c', '#d98a4c'))  # the walls outside, in warmer clay
+    save('redbrick', colour, height, 5.5, 0, 0.86 + noise(10, 1, 9) * 0.12, 0)
+    colour, height, _, _ = bricks()
     # The same wall with old oil paint on it, peeling
     cling = noise(11, 2.1, 2, 300) * 0.8 + noise(12, 1.2, 20) * 0.2
     paint = step(0.40, 0.425, cling)

@@ -14,7 +14,8 @@ TILES = os.path.join(ROOT, 'public', 'room')
 TINTS = json.load(open(os.path.join(ROOT, 'src', 'tints.json')))
 # How many metres one tile covers
 SIZE = {'brick': (1.76, 1.5), 'paintwall': (1.76, 1.5), 'concrete': (4.5, 4.5), 'paint': (1.7, 1.7), 'iron': (1.3, 1.3),
-        'steel': (0.9, 0.9), 'wood': (1.1, 1.1), 'sack': (0.8, 0.8), 'canvas': (0.6, 0.6), 'plaster': (7, 7), 'ground': (4.2, 4.2), 'earth': (2.6, 2.6)}
+        'steel': (0.9, 0.9), 'wood': (1.1, 1.1), 'sack': (0.8, 0.8), 'canvas': (0.6, 0.6), 'plaster': (7, 7), 'ground': (1.7, 1.7), 'earth': (1.6, 1.6),
+        'soil': (1.1, 1.1), 'bark': (1, 1), 'hedge': (1.1, 1.1), 'roof': (3.4, 3.4), 'redbrick': (1.76, 1.5), 'stone': (2.6, 2.6)}
 FLIP = Matrix(((1, 0, 0, 0), (0, 0, -1, 0), (0, 1, 0, 0), (0, 0, 0, 1)))  # game -> Blender
 
 
@@ -338,6 +339,16 @@ def leaf_on(bm, rnd, p, n, size):
          ((-1, 0, 0), (-0.35, -0.5, 0.22), (0.35, -0.36, 0.16), (1, 0, -0.12), (0.35, 0.36, 0.16), (-0.35, 0.5, 0.22))]
     bm.faces.new((q[0], q[1], q[2], q[3]))
     bm.faces.new((q[0], q[3], q[4], q[5]))
+
+
+def crown_shade(part, rnd, x, z, tall, r):
+    """Loose leaves where the game will put the crown of a tree, so that light falls through it in spots"""
+    bm = bmesh.new()
+    for _ in range(int(150 * r * r)):
+        d = Vector((rnd.gauss(0, 1), rnd.gauss(0, 1), rnd.gauss(0, 1))).normalized() * r * rnd.uniform(0.35, 1) ** 0.6
+        leaf_on(bm, rnd, (x + d.x, tall - r * 0.8 + d.y * 0.8, z + d.z), (0, 1, 0), 0.2)
+    part.place(bm, 'grass.leaf', (0, 0, 0), (0, 0, 0), 180)
+    part.rod('wood', (x, (tall - r) / 2, z), 0.03 * tall + 0.03, tall - r, sides=8)
 
 
 def vary(o):
