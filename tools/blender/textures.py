@@ -221,7 +221,22 @@ def make_soft():
     save('canvas', col, weave * 0.12 + worn * 0.5 + noise(82, 2.2, 3, 26) * 1.6, 3.4, 1, 0.74 + worn * 0.2, 0)
 
 
+def make_plaster():
+    """Old plaster on a factory wall: stains, long runs of rust, a few bare places. One tile covers seven metres."""
+    big, mid, fine = noise(90, 2.6, 1, 14), noise(91, 1.8, 4, 200), noise(92, 0.8, 60)
+    runs = noise(93, 1.7, 1, 200, (1, 12))
+    colour = mix(rgb('#e9e8e4'), rgb('#b3b2ac'), step(0.35, 0.75, big)) * (0.84 + fine[..., None] * 0.26)
+    colour = mix(colour, rgb('#8f8d86'), step(0.55, 0.85, mid) * 0.5)
+    colour = mix(colour, rgb('#6b665e'), step(0.6, 0.9, runs) * 0.55)
+    rust = step(0.56, 0.86, noise(94, 1.8, 1, 260, (1, 8)) * 0.6 + noise(95, 2.4, 1, 30) * 0.4)
+    colour = mix(colour, mix(rgb('#9a5a2c'), rgb('#6e3d20'), mid), rust * 0.8)
+    gone = step(0.7, 0.73, noise(96, 2.0, 2, 300))
+    colour = mix(colour, rgb('#6f675d') * (0.7 + fine[..., None] * 0.6), gone)
+    height = (1 - gone) * 0.5 + fine * 0.12 + mid * 0.2
+    save('plaster', colour, height, 4, (1 - gone) * (1 - rust * 0.75), 0.8 + fine * 0.12, 0)
+
+
 if __name__ == '__main__':
     os.makedirs(OUT, exist_ok=True)
-    for make in (make_brick, make_concrete, make_metals, make_wood, make_soft):
+    for make in (make_brick, make_concrete, make_metals, make_wood, make_soft, make_plaster):
         make()

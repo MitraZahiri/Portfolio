@@ -34,7 +34,7 @@ export async function createSurfaces(renderer, wave) {
   };
   const [light, around] = await Promise.all([
     load('light.webp'), load('around.webp', true),
-    ...['brick', 'paintwall', 'concrete', 'paint', 'iron', 'steel', 'wood', 'sack', 'canvas'].map(loadTile),
+    ...['brick', 'paintwall', 'concrete', 'paint', 'iron', 'steel', 'wood', 'sack', 'canvas', 'plaster'].map(loadTile),
   ]);
   around.flipY = true;
   around.mapping = EquirectangularReflectionMapping;

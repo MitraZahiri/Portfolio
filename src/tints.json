@@ -20,5 +20,9 @@
   "flame": "#e2660c",
   "lime": "#2c9a3c",
   "indigo": "#2f2396",
-  "violet": "#9433b8"
+  "violet": "#9433b8",
+  "wall": "#b4c0be",
+  "night": "#1d2024",
+  "sun": "#e3a83e",
+  "sea": "#2f9c94"
 }
