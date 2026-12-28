@@ -1,6 +1,7 @@
 import {
   Color, EquirectangularReflectionMapping, MeshStandardMaterial, PMREMGenerator, RepeatWrapping, SRGBColorSpace, TextureLoader, Vector3,
 } from 'three';
+import { GATEWAY } from './layout.js';
 import TINTS from './tints.json' with { type: 'json' };
 
 const RANGE = '3.0'; // the same number as in tools/blender: light is stored as a square root
@@ -34,7 +35,7 @@ export async function createSurfaces(renderer, wave) {
   };
   const [light, around] = await Promise.all([
     load('light.webp'), load('around.webp', true),
-    ...['brick', 'paintwall', 'concrete', 'paint', 'iron', 'steel', 'wood', 'sack', 'canvas', 'plaster'].map(loadTile),
+    ...['brick', 'paintwall', 'concrete', 'paint', 'iron', 'steel', 'wood', 'sack', 'canvas', 'plaster', 'ground', 'earth'].map(loadTile),
   ]);
   around.flipY = true;
   around.mapping = EquirectangularReflectionMapping;
@@ -45,8 +46,9 @@ export async function createSurfaces(renderer, wave) {
   /**
    * kind 'points': light stored on the corners; 'picture': light stored in a
    * picture; 'live': lit by the lamps that follow the visitor.
+   * cut: the walls of the hall, which let through the gate in front.
    */
-  function make(name, kind = 'points', hide = wave, picture = light) {
+  function make(name, kind = 'points', hide = wave, picture = light, cut = false) {
     const [tile, tint] = name.split('.');
     const m = new MeshStandardMaterial({ envMap: environment.texture, roughness: 1, metalness: 0 });
     m.name = name;
@@ -54,6 +56,8 @@ export async function createSurfaces(renderer, wave) {
     const glow = { value: 0 };
     m.userData.glow = glow;
     const set = tiles.get(tile);
+    const soft = tile === 'earth'; // a trodden way, that ends in the grass
+    if (soft) { m.transparent = true; m.depthWrite = false; }
     if (set) {
       [m.map, m.normalMap, m.roughnessMap] = set;
       m.metalnessMap = set[2];
@@ -73,10 +77,10 @@ export async function createSurfaces(renderer, wave) {
       hide.apply(shader);
       let head = 'uniform vec3 uTint;\nuniform float uGlow;\nuniform vec3 uGuide;\n';
       if (kind === 'points') {
-        head += 'varying vec3 vLight;\n';
+        head += 'varying vec4 vLight;\n';
         shader.vertexShader = shader.vertexShader
-          .replace('#include <common>', '#include <common>\nattribute vec4 light;\nvarying vec3 vLight;')
-          .replace('#include <begin_vertex>', '#include <begin_vertex>\nvLight = light.rgb;');
+          .replace('#include <common>', '#include <common>\nattribute vec4 light;\nvarying vec4 vLight;')
+          .replace('#include <begin_vertex>', '#include <begin_vertex>\nvLight = light;');
       } else if (kind === 'picture') {
         head += 'varying vec2 vLightAt;\nuniform sampler2D uLight;\n';
         shader.vertexShader = shader.vertexShader
@@ -84,15 +88,20 @@ export async function createSurfaces(renderer, wave) {
           .replace('#include <begin_vertex>', '#include <begin_vertex>\nvLightAt = lightAt;');
       }
       let f = shader.fragmentShader.replace('#include <common>', `#include <common>\n${head}`);
+      if (cut) {
+        f = f.replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
+          if (vWavePos.z > 8.93 && abs(vWavePos.x) < ${GATEWAY.toFixed(2)} && vWavePos.y < 4.1) discard;`);
+      }
       if (set) {
         // The first channel of the mask says where paint can take a colour
         f = f.replace('#include <map_fragment>', `#include <map_fragment>
-          diffuseColor.rgb *= mix(vec3(1.0), uTint, texture2D(roughnessMap, vRoughnessMapUv).r);`);
+          diffuseColor.rgb *= mix(vec3(1.0), uTint, texture2D(roughnessMap, vRoughnessMapUv).r);${soft ? `
+          diffuseColor.a = smoothstep(0.12, 0.5, vLight.a + (dot(diffuseColor.rgb, vec3(1.0)) - 0.5) * 0.35);` : ''}`);
       }
       f = f.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb * uGlow;');
       if (kind !== 'live') {
         f = f.replace('#include <lights_fragment_maps>', /* glsl */ `
-          vec3 stored = ${kind === 'points' ? 'vLight' : 'texture2D(uLight, vLightAt).rgb'};
+          vec3 stored = ${kind === 'points' ? 'vLight.rgb' : 'texture2D(uLight, vLightAt).rgb'};
           stored = max(stored * stored * ${RANGE}, vec3(0.018, 0.02, 0.023)); // a corner the lamps never reach is dark, not a hole
           stored *= 1.0 + uGuide.z * smoothstep(3.6, 0.4, distance(vWavePos.xz, uGuide.xy));
           reflectedLight.directDiffuse = vec3(0.0);
@@ -104,7 +113,7 @@ export async function createSurfaces(renderer, wave) {
       }
       shader.fragmentShader = f;
     };
-    m.customProgramCacheKey = () => `${kind}${set ? 'tile' : ''}${hide.key}`;
+    m.customProgramCacheKey = () => `${kind}${set ? 'tile' : ''}${cut ? 'cut' : ''}${soft ? 'soft' : ''}${hide.key}`;
     materials.push(m);
     return m;
   }

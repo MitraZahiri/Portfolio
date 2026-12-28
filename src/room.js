@@ -33,9 +33,9 @@ export function createRoom(model, surfaces, powder, wave) {
 
   // --- what came from Blender ---
   const made = new Map();
-  const surface = (name, kind = 'points') => {
-    const key = name + kind;
-    if (!made.has(key)) made.set(key, surfaces.make(name, kind));
+  const surface = (name, kind = 'points', cut = false) => {
+    const key = name + kind + cut;
+    if (!made.has(key)) made.set(key, surfaces.make(name, kind, undefined, undefined, cut));
     return made.get(key);
   };
   for (const part of model.scene.children.slice()) {
@@ -49,11 +49,11 @@ export function createRoom(model, surfaces, powder, wave) {
       if (part.name === 'shell') {
         g.setAttribute('lightAt', g.attributes.uv1);
         g.deleteAttribute('uv1');
-        mesh.material = surface(name, 'picture');
+        mesh.material = surface(name, 'picture', true);
       } else {
         g.setAttribute('light', g.attributes.color);
         g.deleteAttribute('color');
-        mesh.material = surface(name);
+        mesh.material = surface(name, 'points', part.name === 'static');
       }
       mesh.updateMatrix();
     });
@@ -180,6 +180,7 @@ export function createRoom(model, surfaces, powder, wave) {
       red: { x: -9.1, z: -3, mark: new Vector3(-9.1, 1.98, -3), reach: 1.7, hold: 1.8, label: 'Hold E to turn the valve' },
       blue: { x: 6.4, z: -5.6, mark: new Vector3(6.4, 1.6, -5.6), reach: 1.5, taps: 5, label: 'Press E quickly to pull the chain' },
       indigo: { x: 9.2, z: -3.3, mark: new Vector3(9.3, 1.75, -3.3), reach: 1.3, taps: 1, label: 'Press E to lift the shutter, then run' },
+      cage: { x: 0, z: 0, mark: new Vector3(), reach: 1.75, taps: 1, label: '' }, // whichever is close; see garden.js
       lever: { x: 2.35, z: 0.35, mark: new Vector3(2.35, 1.95, -0.15), reach: 1.4, taps: 1, label: 'Press E to pull the lever' },
     },
     /** Where a freed colour floats. */

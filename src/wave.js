@@ -65,6 +65,15 @@ export function createWave(origin, { speed = 5.5, reach = 26, wide = 1, rich = 1
       },
     },
 
+    /** The same wave over things that are only ever seen from close by. */
+    mild: {
+      key: 'wave',
+      apply(shader) {
+        self.apply(shader);
+        shader.uniforms.uRich = { value: 1.25 };
+      },
+    },
+
     /** Can be started again: the room goes grey and the colour comes back. */
     start(reducedMotion) {
       mode = reducedMotion ? 'fade' : 'spread';
@@ -75,7 +84,7 @@ export function createWave(origin, { speed = 5.5, reach = 26, wide = 1, rich = 1
     update(dt) {
       if (mode === 'spread') {
         uniforms.uRadius.value += speed * dt;
-        if (uniforms.uRadius.value > reach) mode = 'done';
+        if (uniforms.uRadius.value > reach) { mode = 'done'; uniforms.uRadius.value = 1e4; } // no front is left standing
       } else if (mode === 'fade') {
         uniforms.uFade.value = Math.min(1, uniforms.uFade.value + dt / 1.5);
         if (uniforms.uFade.value === 1) mode = 'done';

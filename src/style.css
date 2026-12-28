@@ -148,7 +148,64 @@ kbd {
 }
 .cv:hover { background: #000; }
 
-:is(.cv, .action, .enter):focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
+.sound {
+  position: fixed;
+  top: max(1rem, env(safe-area-inset-top));
+  left: max(1rem, env(safe-area-inset-left));
+  min-height: 44px;
+  padding: 0 0.9rem;
+  border: 0;
+  border-radius: 0.5rem;
+  background: var(--shade);
+  color: var(--ink);
+  font: inherit;
+  cursor: pointer;
+}
+.sound:hover { background: #000; }
+
+.call {
+  position: fixed;
+  top: max(1.25rem, env(safe-area-inset-top));
+  left: 50%;
+  display: flex;
+  align-items: center;
+  gap: 1.1rem;
+  width: max-content;
+  max-width: calc(100vw - 2rem);
+  padding: 1rem 1.5rem 1rem 1.25rem;
+  border-radius: 1rem;
+  background: rgb(18 18 19 / 0.86);
+  transform: translateX(-50%);
+  animation: drop 0.6s cubic-bezier(0.2, 0.8, 0.2, 1);
+  transition: opacity 0.8s;
+  pointer-events: none;
+}
+@keyframes drop { from { opacity: 0; transform: translate(-50%, -1.5rem); } }
+.call.gone { opacity: 0; }
+.call p { margin: 0; font-weight: 500; }
+.call strong { display: block; font-size: 1.25rem; font-weight: 650; }
+.call svg { flex: none; width: 3rem; fill: var(--focus); stroke: var(--focus); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.call .far { fill: none; animation: breathe 0.7s ease-in-out infinite alternate; }
+
+/* the bark, for whoever cannot hear it */
+.hear {
+  position: fixed;
+  left: 50%;
+  top: 22%;
+  display: grid;
+  justify-items: center;
+  gap: 0.2rem;
+  margin: 0;
+  opacity: var(--near);
+  transform: translateX(-50%);
+  text-shadow: 0 1px 6px rgb(0 0 0 / 0.9);
+  pointer-events: none;
+}
+.hear svg { width: 2.75rem; fill: var(--focus); rotate: var(--way); filter: drop-shadow(0 1px 4px rgb(0 0 0 / 0.7)); }
+
+@media (max-width: 760px) { .call { top: 4.75rem; } }
+
+:is(.cv, .action, .enter, .sound):focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
 
 .still {
   position: fixed;
@@ -262,7 +319,7 @@ kbd {
 .enter.gone { opacity: 0; pointer-events: none; }
 
 @media (prefers-reduced-motion: reduce) {
-  .who, .veil p, .enter .wheel, .enter.waiting .wait { animation: none; }
+  .who, .veil p, .enter .wheel, .enter.waiting .wait, .call, .call .far { animation: none; }
   .veil { transition: none; }
   .people img, .found li { transition: none; }
   .people button img { transform: none !important; }

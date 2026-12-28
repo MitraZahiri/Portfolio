@@ -1,3 +1,5 @@
+import PLAN from './garden.json' with { type: 'json' };
+
 /**
  * What stands where in the grey room, as plain numbers on the floor. Nothing here
  * knows about three.js, so the tests can walk through the same room.
@@ -68,3 +70,63 @@ export const JETS = [
   { x: -0.05, half: 0.7, on: 1.5, off: 0.62, shift: 1.2 },
   { x: 1.35, half: 0.35, over: 1.3 },
 ];
+
+/** The back garden behind the factory; tools/blender/garden.py reads the same file. */
+export const GARDEN = PLAN.bounds;
+export const WAY = PLAN.way; // the opening in the garden wall
+export const CAGES = PLAN.cages.map(([x, z]) => ({ x, z }));
+/** How far anybody can go once they are out of the gate: to the wall around the yard. */
+export const YARD = { minX: -42, maxX: 42, minZ: -44, maxZ: 57 };
+export const indoors = ({ x, z }) => Math.abs(x) < 10 && Math.abs(z) < 9.3;
+export const inGarden = ({ x, z }) => x > GARDEN.minX && x < GARDEN.maxX && z > GARDEN.minZ && z < GARDEN.maxZ;
+/** Half the way through the front gate. */
+export const GATEWAY = 1.75;
+const span = (x0, x1, z0, z1, height, more) => box((x0 + x1) / 2, (z0 + z1) / 2, (x1 - x0) / 2, (z1 - z0) / 2, height, more);
+const { minX: GX0, maxX: GX1, minZ: GZ0, maxZ: GZ1 } = GARDEN;
+/** The factory from outside, wall by wall, so that the hall inside stays free. */
+const HOUSE = [
+  span(-11.8, -10, -20.7, 9.6, 8),
+  span(10, 16.3, -20.7, 9.6, 15),
+  span(-11.8, 16.3, -20.9, -9, 11),
+  span(-11.8, -GATEWAY, 9, 9.7, 8),
+  span(GATEWAY, 16.3, 9, 9.7, 14),
+  span(-GATEWAY, GATEWAY, 9, 9.7, 5, { gap: 4.1 }),
+];
+export const OUTSIDE = [
+  ...HOUSE,
+  span(-13.9, -11.4, -21.6, 11.6, 0.4), span(-11.4, -4.3, 9.6, 11.6, 0.4), span(2.9, 21.7, 9.6, 16.8, 0.4), // the plinth
+  box(5.75, 12.4, 1.66, 1.66, 20), span(8.6, 17.4, 9.6, 15.1, 5), // the chimney and the small house
+  box(-3.4, 12.7, 0.75, 0.75, 0.9), box(3.4, 14.2, 0.5, 0.4), box(2.9, 17.2, 0.6, 0.6), box(6.2, 17.6, 0.75, 0.75),
+  box(-6.6, 12.6, 0.65, 0.55), box(-8.4, 12.9, 0.65, 0.55), box(-15.5, 4.1, 0.6, 0.65, 0.9), box(-16.4, 6.2, 0.45, 0.35), box(-15.8, 9.6, 0.8, 0.8), box(-15, 0.6, 0.6, 0.6),
+  box(20.4, 6.2, 0.7, 0.6), box(19, 9.5, 0.7, 0.8, 0.9), box(22, 9.7, 0.7, 0.45, 0.9),
+  ...[-7, -1, 5, 11].map((z) => box(24.6, z, 0.2, 0.2, 6)),
+  box(-24.5, -26, 3, 2.8), box(25.5, 27, 0.2, 0.2, 8), box(38, 30, 0.2, 0.2, 8),
+  // the bushes
+  ...[[-23.5, 13, 1.1], [-25, 11.4, 0.8], [-22.4, -4.5, 1.2], [-24, -6.2, 0.9], [-21.8, -17, 1], [-13.4, -36, 1], [-16, -41, 1.3], [24.6, 19, 1], [27, 17.6, 1.3], [-31, 24, 1.4], [30, 6, 1.4], [19.6, -26, 1.1]]
+    .map(([x, z, r]) => box(x, z, r * 0.7, r * 0.7)),
+  // the garden: its walls, with the way in
+  span(GX0 - 0.5, GX0, GZ0 - 0.4, WAY.z - WAY.hw, 3.2),
+  span(GX0 - 0.5, GX0, WAY.z + WAY.hw, GZ1 + 0.6, 3.2),
+  span(GX1, GX1 + 0.4, GZ0 - 0.4, GZ1 + 0.4, 3.2),
+  span(GX0 - 0.4, GX1 + 0.4, GZ0 - 0.4, GZ0, 3.2),
+  span(16.2, GX1 + 0.4, GZ1, GZ1 + 0.4, 3.2),
+  ...[-1, 1].map((s) => box(GX0 - 0.95, WAY.z + s * (WAY.hw + 0.35), 0.5, 0.2)), // its leaves stand open
+  ...PLAN.hedges.map((h) => box(...h, 2)),
+  ...PLAN.beds.map((b) => box(...b)),
+  box(...PLAN.greenhouse),
+  box(...PLAN.tree, 3),
+  ...CAGES.map(({ x, z }) => box(x, z, ...PLAN.cage)),
+];
+
+/** True if the factory stands between two places. */
+export function behindHouse(a, b) {
+  let [near, far] = [0, 1];
+  for (const [from, to, lo, hi] of [[a.x, b.x, -11.4, 16.2], [a.z, b.z, -20.9, 9.6]]) {
+    const d = to - from;
+    if (Math.abs(d) < 1e-9) { if (from < lo || from > hi) return false; continue; }
+    const [t0, t1] = [(lo - from) / d, (hi - from) / d].sort((x, y) => x - y);
+    near = Math.max(near, t0);
+    far = Math.min(far, t1);
+  }
+  return near < far;
+}

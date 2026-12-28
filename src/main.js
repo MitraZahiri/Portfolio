@@ -7,19 +7,27 @@ const ui = {
   found(name) { $('found').children[RAINBOW.indexOf(name)].className = name; },
   /** All seven are in: the real rainbow takes over. */
   lit() { $('found').classList.add('gone'); },
-  /** The ride out begins: nothing but the picture. */
-  leave() {
-    ui.walkKeys.hidden = ui.moreKeys.hidden = ui.action.hidden = true;
-    ui.enter.querySelector('.go').textContent = 'Scroll to go back in';
-    ui.enter.classList.add('gone');
-    ui.enter.hidden = false;
+  /** Somebody calls: time for the speakers. */
+  call(sound) {
+    const button = $('sound');
+    $('call').hidden = button.hidden = false;
+    setTimeout(() => $('call').classList.add('gone'), 9000);
+    button.addEventListener('click', () => {
+      sound.on = !sound.on;
+      button.setAttribute('aria-pressed', sound.on);
+      button.textContent = sound.on ? 'Sound on' : 'Sound off';
+      $('world').focus({ preventScroll: true });
+    });
   },
-  /** Back in the room. */
-  inside() {
-    ui.enter.hidden = true;
-    ui.walkKeys.hidden = ui.moreKeys.hidden = false;
-    $('world').focus({ preventScroll: true });
+  /** The bark as a picture. way: in turns, 0 is straight ahead; null hides it. */
+  hear(way, far = 0) {
+    $('hear').hidden = way === null;
+    if (way === null) return;
+    $('hear').style.setProperty('--way', `${way}turn`);
+    $('hear').style.setProperty('--near', Math.max(0.6, Math.min(1, 1.2 - far / 80)));
   },
+  /** While the factory is shown there is nothing to press. */
+  watch(on) { for (const x of [ui.walkKeys, ui.moreKeys]) x.hidden = on; if (on) ui.action.hidden = true; },
   /** The factory can be seen now. */
   outside() {
     $('veil').classList.add('gone');
@@ -31,7 +39,7 @@ function showStill(text) {
   $('world').hidden = true;
   ui.walkKeys.hidden = ui.moreKeys.hidden = $('found').hidden = true;
   ui.action.hidden = true;
-  $('who').hidden = $('veil').hidden = $('enter').hidden = true;
+  $('who').hidden = $('veil').hidden = $('enter').hidden = $('call').hidden = $('sound').hidden = $('hear').hidden = true;
   $('still').hidden = false;
   $('still-text').textContent = text;
 }

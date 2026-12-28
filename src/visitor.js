@@ -1,10 +1,12 @@
 import { AnimationMixer, DirectionalLight, DoubleSide, Group, HemisphereLight, LoopOnce, Mesh, PlaneGeometry, ShadowMaterial, Vector3 } from 'three';
+import { indoors } from './layout.js';
 import { LAMPS } from './room.js';
 import { createWorn } from './wave.js';
 
 const STRIDE = 1.38; // metres walked in one second of the walking clip
 const RUN = 4.5; // the same for running
 const SNEAK = 1.0; // and for walking ducked
+const SUN = new Vector3(-0.7, 0.8, 0.5).normalize(); // out in the yard
 const CLOTHES = { 'canvas.red': 'red', 'canvas.blue': 'blue', 'canvas.yellow': 'yellow' };
 
 /** The person who walks in, dressed and animated in tools/blender/visitors.py. */
@@ -70,13 +72,16 @@ export function createVisitor(model, surfaces) {
     }
     pull.normalize();
     pull.y = Math.max(pull.y, 0.75);
+    const out = !indoors(group.position);
+    if (out) pull.copy(SUN);
     from.lerp(pull, ease).normalize();
-    lamp.intensity += (1 + total * 3.8 - lamp.intensity) * ease;
-    sky.intensity += (0.25 + total * 0.35 - sky.intensity) * ease;
+    lamp.intensity += ((out ? 2.7 : 1 + total * 3.8) - lamp.intensity) * ease;
+    sky.intensity += ((out ? 1 : 0.25 + total * 0.35) - sky.intensity) * ease;
     lamp.target.position.set(x, 0.8, z);
     lamp.position.copy(lamp.target.position).addScaledVector(from, 5);
     floor.position.x = x;
     floor.position.z = z;
+    floor.position.y = out ? 0.05 : 0.022; // over the bumps of the garden
   }
 
   return {

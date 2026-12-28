@@ -3,13 +3,16 @@ import {
   Points, PointsMaterial, Quaternion, Raycaster, Scene, Timer, Vector3, WebGLRenderer,
 } from 'three';
 import { createArrival, GATE } from './arrival.js';
+import { createGarden } from './garden.js';
 import { createInput } from './input.js';
 import { createJourney } from './journey.js';
-import { BOUNDS, DUCKED, HIDES, JETS, RADIUS, TALL, TRACK, TUBES } from './layout.js';
+import { behindHouse, BOUNDS, DUCKED, GATEWAY, HIDES, indoors, inGarden, JETS, OUTSIDE, RADIUS, TALL, TRACK, TUBES, YARD } from './layout.js';
 import { loadModel } from './load.js';
 import { clampDt, isUnder, move, pushCrate } from './motion.js';
+import { createPofi } from './pofi.js';
 import { createBeams, createPowder } from './powder.js';
 import { createRoom, LAMPS, MACHINE, PAINT } from './room.js';
+import { bearing, createSound, warmth } from './sound.js';
 import { COLORS, createState } from './state.js';
 import { createSurfaces } from './surface.js';
 import { createRunner, SHUTTER_TOP, shutterGap, steamAt, steamHits } from './tricks.js';
@@ -21,12 +24,13 @@ const RUN = 4.6;
 const SNEAK = 1.4;
 const LYING = ['orange', 'green', 'indigo', 'violet']; // loose already, but not easy to reach
 const LOST_AFTER = 12; // seconds without progress before a light shows the way
-const LOOK_FIRST = 3.2; // seconds with the rainbow in the room before the ride out
+const LOOK_FIRST = 3.2; // seconds with the rainbow in the room before the gate opens
 const flat = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 
 /**
  * First the factory from outside, then in through the gate, then the room. When
- * the room is alive the way leads out again, and the colour paints the whole factory.
+ * the room is alive the gate opens. Whoever walks out sees the colour paint the whole
+ * factory, and then hears somebody call from behind it.
  * askWho: shows the question and promises 'woman' or 'man'.
  */
 export async function startGame(canvas, ui, askWho) {
@@ -47,7 +51,8 @@ export async function startGame(canvas, ui, askWho) {
   const timer = new Timer();
   timer.connect(document);
   const loading = loadModel('factory');
-  loading.catch(() => {}); // it is awaited later, and fails there
+  const later = Promise.all([loadModel('garden'), loadModel('pofi')]);
+  for (const x of [loading, later]) x.catch(() => {}); // they are awaited later, and fail there
   const [surfaces, building] = await Promise.all([createSurfaces(renderer, wave), loadModel('outside')]);
   const outsideLight = await surfaces.loadLight('outside.webp');
   const powder = createPowder();
@@ -82,7 +87,7 @@ export async function startGame(canvas, ui, askWho) {
   // --- the way in ---
   const journey = createJourney(GATE);
   const arrival = createArrival(building, outsideLight, surfaces, outer, powder);
-  scene.add(arrival.group);
+  scene.add(arrival.group, arrival.air);
   const inner = []; // everything that waits behind the gate
   const sway = { x: 0, y: 0, toX: 0, toY: 0 };
   let arrived;
@@ -107,8 +112,8 @@ export async function startGame(canvas, ui, askWho) {
   }
   takeWheel();
 
-  /** One frame of the ride, in or out. aside: what else has to happen before it is drawn. */
-  function ride(now, aside) {
+  /** One frame of the way in. */
+  function arrivalFrame(now) {
     timer.update(now);
     const raw = timer.getDelta();
     const dt = clampDt(raw);
@@ -120,18 +125,14 @@ export async function startGame(canvas, ui, askWho) {
     const ease = reduced.matches ? 0 : 1 - Math.exp(-dt * 2.5);
     sway.x += (sway.toX - sway.x) * ease;
     sway.y += (sway.toY - sway.y) * ease;
-    arrival.update(dt, reduced.matches ? 0 : t, p, sway, camera, scene.fog, renderer, state.lit);
-    for (const x of inner) x.visible = p > GATE || state.lit;
-    arrival.group.visible = !journey.done;
-    aside?.(dt, t, p);
+    arrival.update(dt, reduced.matches ? 0 : t, p, sway, camera, scene.fog, renderer, false);
+    for (const x of inner) x.visible = p > GATE;
+    arrival.group.visible = arrival.air.visible = !journey.done;
     powder.update(t);
     ui.enter.classList.toggle('waiting', journey.waiting || (reduced.matches && journey.started && !inner.length));
-    ui.enter.classList.toggle('gone', p > GATE + 0.12 || journey.leaving);
+    ui.enter.classList.toggle('gone', p > GATE + 0.12);
     renderer.render(scene, camera);
     if (raw < 0.25 && inner.length) watchSpeed(raw);
-  }
-  function arrivalFrame(now) {
-    ride(now);
     if (journey.done) arrived();
   }
   await renderer.compileAsync(scene, camera);
@@ -139,6 +140,13 @@ export async function startGame(canvas, ui, askWho) {
   ui.outside();
 
   const room = createRoom(await loading, surfaces, powder, wave);
+  const [gardenModel, pofiModel] = await later;
+  const garden = createGarden(gardenModel, surfaces, outer.mild);
+  const pofi = createPofi(pofiModel, surfaces.environment);
+  const sound = createSound();
+  pofi.place(garden.home.x, garden.home.z, 0.11);
+  pofi.group.visible = false;
+  scene.add(garden.group, pofi.group);
   const beams = createBeams(LAMPS);
 
   // Dust hanging in the light
@@ -226,10 +234,25 @@ export async function startGame(canvas, ui, askWho) {
   let gap = 0;
   let idle = 0; // seconds since the last pull on the chain
   let leak = 0;
-  let wait = 0; // seconds until the ride out
-  let since = 0; // seconds since it began
-  let painting = false; // the wave has left the building
-  const from = { place: new Vector3(), turn: new Quaternion() };
+  let wait = 0; // seconds until the gate opens
+  let opened = false;
+  let ajar = 0; // how far it is open, 0 to 1
+  let beckon = 0; // seconds in which the camera turns to the gate
+  let show = null; // 'out', 'look', 'back' while the factory is shown from the front
+  let shown = 0; // how far the camera is over there, 0 to 1
+  let rest = 0; // seconds to look at it
+  let called = false;
+  let bounds = BOUNDS;
+  let nextWord = 0; // seconds until Pofi says something again
+  let searching = 0; // seconds outside without finding Pofi
+  let told = '';
+  let gaze = 0; // how much the camera looks at Pofi instead of the visitor
+  let gazing = 0; // seconds left of that
+  const ahead = new Vector3();
+  const ears = new Vector3();
+  const voice = new Vector3();
+  const own = { place: new Vector3(), turn: new Quaternion() };
+  const still = { x: 0, y: 0 };
   const used = new Set();
   const runner = createRunner(TRACK, HIDES);
 
@@ -245,7 +268,8 @@ export async function startGame(canvas, ui, askWho) {
   }
 
   function usable(name) {
-    if (name === 'lever') return !wave.running;
+    if (name === 'lever') return !wave.running && !opened && wait <= 0;
+    if (name === 'cage') return Boolean(room.spots.cage.label);
     if (name === 'indigo') return state.has('stuck', name) && !shutterGap(lifted);
     return state.has('stuck', name);
   }
@@ -253,8 +277,10 @@ export async function startGame(canvas, ui, askWho) {
   function handleAction(dt) {
     const me = visitor.group.position;
     near = null;
+    room.spots.cage.label = '';
+    if (called) garden.find(me, room.spots.cage);
     let best = Infinity;
-    for (const name of ['red', 'blue', 'indigo', 'lever']) {
+    for (const name of ['red', 'blue', 'indigo', 'lever', 'cage']) {
       const spot = room.spots[name];
       const d = flat(me, spot);
       if (d < spot.reach && d < best && usable(name)) { near = name; best = d; }
@@ -277,6 +303,8 @@ export async function startGame(canvas, ui, askWho) {
       visitor.tug();
       say('The shutter is open. It will not wait.');
       progress();
+    } else if (near === 'cage' && input.pressed) {
+      useCage(room.spots.cage.cage);
     } else if (near === 'lever' && input.pressed) {
       const works = state.pull();
       room.pullLever(works);
@@ -293,6 +321,119 @@ export async function startGame(canvas, ui, askWho) {
     }
     if (room.yellowIsLoose && state.has('stuck', 'yellow')) { room.clearSplat(); free('yellow'); }
     if (wave.done && !announced) { announced = true; room.showRainbow(); wait = LOOK_FIRST; say('Colour fills the whole room, and a rainbow stands in the dust.'); }
+  }
+
+  function useCage(cage) {
+    visitor.tug();
+    if (!cage.lifted) {
+      cage.lifted = true;
+      powder.burst(point.set(cage.x, 0.9, cage.z), '#cfc4ad', 26, { size: 0.4, lasts: 1.6, force: 1.2, spread: 0.5 });
+      if (cage === garden.home) {
+        say('Pofi! A small black dog looks up at you.');
+        nextWord = 0.25;
+        gazing = 60;
+      } else say('This cage is empty. Listen again.');
+      return;
+    }
+    cage.opened = true;
+    pofi.release();
+    ui.hear(null);
+    nextWord = 0.2;
+    gazing = 4.5;
+    say('Pofi is free, and comes along with you.');
+    for (const name of COLORS) powder.burst(point.set(cage.x, 0.6, cage.z + 0.4), PAINT[name], 9, { size: 0.42, lasts: 2.4, force: 1.7, push: { x: 0, y: 1.1, z: 0.6 } });
+  }
+
+  /** The way the visitor came in is the way out. */
+  function openGate() {
+    opened = true;
+    gate.visible = false;
+    arrival.group.visible = arrival.air.visible = true;
+    bounds = YARD;
+    room.boxes.push(...OUTSIDE);
+    room.solids.push(...garden.solids);
+    beckon = 2.4;
+    say('The gate is open. Daylight falls in.');
+  }
+
+  /** The rainbow stands, and somebody calls. */
+  function call() {
+    called = true;
+    pofi.group.visible = true;
+    sound.start().catch((error) => console.warn('No sound:', error)); // the captions take over
+    ui.call(sound);
+    nextWord = 1.4;
+    say('Turn your speakers up. Someone is calling from behind the factory. The closer you are, the louder and the faster.');
+  }
+
+  /** Out of the gate the colour comes along, and the whole factory is shown from the front, once. */
+  function showing(dt, t) {
+    const me = visitor.group.position;
+    if (!show && !called && me.z > 12.6) {
+      show = 'out';
+      outer.start(reduced.matches);
+      ui.watch(true);
+      say('The colour runs out through the gate and over the whole factory. A rainbow stands above it.');
+    }
+    if (!show) return;
+    if (show === 'out' && arrival.settled) { show = 'look'; rest = 3.4; call(); }
+    if (show === 'look' && (rest -= dt) < 0) { show = 'back'; yaw = 0; pitch = 0.16; ui.watch(false); }
+    const goal = show === 'back' ? 0 : 1;
+    shown = reduced.matches ? goal : Math.min(1, Math.max(0, shown + (goal ? dt / 3.4 : -dt / 2.2)));
+    const turn = Math.PI - visitor.group.rotation.y; // the visitor looks back at it too
+    visitor.group.rotation.y += Math.atan2(Math.sin(turn), Math.cos(turn)) * (1 - Math.exp(-dt * 4));
+    if (show === 'back' && shown === 0) { show = null; return; }
+    own.place.copy(camera.position);
+    own.turn.copy(camera.quaternion);
+    arrival.update(dt, reduced.matches ? 0 : t, 0, still, camera, scene.fog, renderer, true);
+    const k = MathUtils.smootherstep(shown, 0, 1);
+    camera.position.lerpVectors(own.place, camera.position, k);
+    camera.quaternion.copy(own.turn.slerp(camera.quaternion, k));
+    outer.uniforms.uRich.value = MathUtils.lerp(1.5, 2, shown); // from close by the colours need less help
+    if (camera.position.z < 22) { camera.near = 0.08; camera.updateProjectionMatrix(); }
+    visitor.group.visible = true;
+  }
+
+  /** What is outside: the air, the garden, and Pofi. */
+  function company(dt, t) {
+    outer.update(dt);
+    const me = visitor.group.position;
+    const inside = indoors(me);
+    if (opened) {
+      ajar = MathUtils.damp(ajar, 1, 1.6, dt);
+      if (Math.random() < dt * 9 && !show && inside && !called) { // colour drifts out through the gate
+        powder.burst(point.set((Math.random() - 0.5) * 3, 0.3 + Math.random() * 1.6, 7.6), PAINT[COLORS[Math.floor(Math.random() * 7)]], 3, { size: 0.7, lasts: 2.6, force: 0.4, spread: 0.3, push: { x: 0, y: 0.3, z: 2.4 } });
+      }
+    }
+    garden.update(dt, t);
+    if (!called) return;
+    const { x, y, z } = pofi.group.position;
+    pofi.update(dt, t, me, indoors(pofi.group.position) ? 0.55 : 1);
+    voice.set(x, y + 0.4, z);
+    ears.copy(me).setY(1.5);
+    const far = flat(me, voice);
+    camera.getWorldDirection(ahead);
+    sound.hear(voice, ears, ahead, behindHouse(me, voice) ? 0.6 : inGarden(me) === inGarden(voice) ? 0 : 0.25);
+
+    nextWord -= dt;
+    const lonely = !pofi.free;
+    const { gap: silence, volume } = warmth(far);
+    if (nextWord <= 0) {
+      const chance = Math.random();
+      const word = pofi.joy ? 'bark-3' : lonely ? (chance < 0.12 && far > 6 ? 'whine' : 'bark-2') : chance < 0.6 ? 'pant' : 'bark-2';
+      const lasts = sound.play(word, lonely ? volume : 0.5);
+      if (word.startsWith('bark')) { pofi.bark(); garden.stir(); }
+      nextWord = Math.max(lasts * 0.62, 0.24) + (pofi.joy ? 0.4 : garden.home.lifted && lonely ? 1.6 : lonely ? silence : 7 + Math.random() * 9);
+    } else if (lonely && !garden.home.lifted) nextWord = Math.min(nextWord, silence + 0.3); // coming closer is heard at once
+
+    // Nobody has to have ears for this: the words can be seen as well
+    if (!lonely) return;
+    if (!garden.home.lifted && !show) searching += dt;
+    const seen = !show && !garden.home.lifted && (!sound.heard || searching > 100);
+    const way = bearing(me, yaw, voice);
+    ui.hear(seen ? way : null, far);
+    const side = Math.abs(way) < 0.09 ? 'ahead' : Math.abs(way) > 0.4 ? 'behind you' : way > 0 ? 'to the right' : 'to the left';
+    if (seen && side !== told) { told = side; say(`A bark, ${side}.`); }
   }
 
   /** What moves by itself: the chain slips, the shutter falls, the cart rolls back, steam blows. */
@@ -327,7 +468,7 @@ export async function startGame(canvas, ui, askWho) {
   }
 
   function walk(dt) {
-    const axis = input.axis();
+    const axis = show && show !== 'back' ? { x: 0, z: 0 } : input.axis();
     const moving = Boolean(axis.x || axis.z);
     const me = visitor.group.position;
     const dir = {
@@ -344,7 +485,7 @@ export async function startGame(canvas, ui, askWho) {
     if (moving && Math.abs(dir.x) > 0.35) crate.x = pushCrate(crate, me, dir.x, RADIUS, (running ? 1.9 : 1.15) * dt);
     pushing = crate.x !== before;
     if (pushing) progress();
-    const next = move(me, { x: dir.x * pace * dt, z: dir.z * pace * dt }, RADIUS, room.boxes, BOUNDS, ducked ? DUCKED : TALL);
+    const next = move(me, { x: dir.x * pace * dt, z: dir.z * pace * dt }, RADIUS, room.boxes, bounds, ducked ? DUCKED : TALL);
     const covered = Math.hypot(next.x - me.x, next.z - me.z);
     me.x = next.x;
     me.z = next.z;
@@ -442,19 +583,42 @@ export async function startGame(canvas, ui, askWho) {
 
   function film(dt) {
     yaw -= input.look.x * 0.0045;
+    if (beckon > 0) {
+      // Once, to where the daylight comes in
+      beckon = input.look.x ? 0 : beckon - dt;
+      const me = visitor.group.position;
+      const turn = Math.atan2(me.x, me.z - 9.6) - yaw;
+      yaw += Math.atan2(Math.sin(turn), Math.cos(turn)) * (1 - Math.exp(-dt * 2.2));
+    }
     pitch = Math.min(0.95, Math.max(-0.12, pitch + input.look.y * 0.0035));
     head.copy(visitor.group.position).setY(tall);
+    // When Pofi is found the camera comes round to the side, so that both can be seen
+    const { home: cage } = garden;
+    if (gazing > 0) gazing = flat(head, cage) > 3 ? 0 : gazing - dt;
+    gaze = MathUtils.damp(gaze, gazing > 0 ? 1 : 0, 2.6, dt);
+    if (gaze > 0.002) {
+      point.copy(pofi.group.position).setY(0.5);
+      if (gazing > 0 && !input.dragging) {
+        const swing = Math.atan2(head.x - cage.x, head.z - cage.z) + 1.05 - yaw;
+        yaw += Math.atan2(Math.sin(swing), Math.cos(swing)) * (1 - Math.exp(-dt * 2.2));
+      }
+      head.lerp(point, gaze * 0.7);
+    }
     back.set(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch));
     tall += ((ducked ? 0.95 : 1.5) - tall) * (1 - Math.exp(-dt * 8));
-    let room4 = 4;
+    let room4 = 4 - gaze * 1.7;
     // Stay inside the walls, then in front of anything solid
     const limit = (at, along, lo, hi) => {
       if (along > 1e-4) room4 = Math.min(room4, (hi - at) / along);
       if (along < -1e-4) room4 = Math.min(room4, (lo - at) / along);
     };
-    limit(head.x, back.x, BOUNDS.minX + 0.2, BOUNDS.maxX - 0.2);
-    limit(head.z, back.z, BOUNDS.minZ + 0.2, BOUNDS.maxZ - 0.2);
-    limit(head.y, back.y, 0.25, 6.3);
+    // The open gate is no wall
+    const inside = indoors(head);
+    const through = opened && Math.abs(head.x) < GATEWAY;
+    const here = inside ? BOUNDS : YARD;
+    limit(head.x, back.x, here.minX + 0.2, here.maxX - 0.2);
+    limit(head.z, back.z, here.minZ + 0.2, (through ? YARD : here).maxZ - 0.2);
+    limit(head.y, back.y, 0.25, inside ? 6.3 : 30);
     ray.set(head, back);
     ray.far = room4;
     const hit = ray.intersectObjects(room.solids, false)[0];
@@ -487,62 +651,6 @@ export async function startGame(canvas, ui, askWho) {
     }
   }
 
-  /** Out through the gate, and the colour comes too. */
-  function goOut() {
-    from.place.copy(camera.position);
-    from.turn.copy(camera.quaternion);
-    since = 0;
-    painting = false;
-    near = null;
-    arrival.reset();
-    outer.start(reduced.matches);
-    gate.visible = false;
-    visitor.group.visible = true;
-    sway.x = sway.y = sway.toX = sway.toY = 0;
-    journey.leave(reduced.matches);
-    ui.leave();
-    takeWheel();
-    say('The colour runs out through the gate and over the whole factory. A rainbow stands above it.');
-    renderer.setAnimationLoop(outFrame);
-  }
-
-  /** The visitor waits where the game began, so the ride back in ends behind them. */
-  function goIn() {
-    hands.abort();
-    gate.visible = true;
-    yaw = 0;
-    pitch = 0.24;
-    distance = 4;
-    tall = 1.5;
-    ducked = false;
-    pace = WALK;
-    ui.inside();
-    say('You are back in the room.');
-    renderer.setAnimationLoop(frame);
-  }
-
-  function outFrame(now) {
-    ride(now, (dt, t, p) => {
-      since += dt;
-      if (!reduced.matches && since < 1.8) {
-        // From wherever the visitor stood, over to the way out
-        const k = MathUtils.smootherstep(since, 0, 1.8);
-        camera.position.lerpVectors(from.place, camera.position, k);
-        camera.quaternion.slerpQuaternions(from.turn, camera.quaternion, k);
-      }
-      painting ||= p < 0.7;
-      if (painting) outer.update(dt);
-      if (p < 0.3) {
-        visitor.group.position.set(0, 0, 4.6);
-        visitor.group.rotation.y = Math.PI;
-      }
-      visitor.update(dt, 0, null, false);
-      room.update(dt, t, false);
-      input.endFrame();
-    });
-    if (journey.done) goIn();
-  }
-
   function frame(now) {
     timer.update(now);
     const raw = timer.getDelta();
@@ -552,6 +660,7 @@ export async function startGame(canvas, ui, askWho) {
     handleAction(dt);
     resist(dt, t);
     carry(dt, t);
+    company(dt, t);
     quiet += dt;
     room.guide(quiet > LOST_AFTER ? state.hint() : null, t, runner.position);
     room.update(dt, t, state.count('poured') === COLORS.length && !state.lit);
@@ -561,17 +670,27 @@ export async function startGame(canvas, ui, askWho) {
     dustCloud.position.y = Math.sin(t * 0.15) * 0.3;
     dustCloud.rotation.y = t * 0.006;
     film(dt);
+    if (opened) {
+      const clear = arrival.weather(show ? 0 : dt, t);
+      arrival.around(camera, scene.fog, renderer, clear, ajar);
+      showing(dt, t);
+      // Only what can be seen from here is drawn
+      const eye = camera.position;
+      const inside = indoors(eye);
+      for (const x of inner) x.visible = inside || eye.z > 9;
+      garden.group.visible = !inside && (eye.x < -11 || eye.x > 15.5 || eye.z < -20);
+    }
     showAction();
     input.endFrame();
     renderer.render(scene, camera);
     if (raw < 0.25) watchSpeed(raw);
-    if (wait > 0 && (wait -= dt) <= 0) goOut();
+    if (wait > 0 && (wait -= dt) <= 0) openGate();
   }
   await renderer.compileAsync(scene, camera);
   renderer.setAnimationLoop(frame);
 
   if (import.meta.env.DEV) {
-    window.__game = { state, room, visitor, wave, outer, journey, renderer, input, runner, camera, get gap() { return gap; }, get now() { return timer.getElapsed(); }, get ducked() { return ducked; }, get yaw() { return yaw; }, set yaw(v) { yaw = v; }, free, get quality() { return quality; } };
+    window.__game = { state, room, visitor, garden, pofi, sound, wave, outer, journey, arrival, get show() { return show; }, get called() { return called; }, get ajar() { return ajar; }, renderer, input, runner, camera, get gap() { return gap; }, get now() { return timer.getElapsed(); }, get ducked() { return ducked; }, get yaw() { return yaw; }, set yaw(v) { yaw = v; }, free, get quality() { return quality; } };
   }
 
   return {
@@ -585,7 +704,7 @@ export async function startGame(canvas, ui, askWho) {
       visitor.dispose();
       arrival.dispose();
       outsideLight.dispose();
-      [surfaces, powder, beams].forEach((x) => x.dispose());
+      [surfaces, powder, beams, garden, pofi, sound].forEach((x) => x.dispose());
       [dust, dustMaterial, orbGeometry].forEach((x) => x.dispose());
       renderer.dispose();
     },

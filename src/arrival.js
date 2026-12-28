@@ -7,14 +7,14 @@ import { COLORS } from './state.js';
 const { smoothstep, lerp } = MathUtils;
 const YARD = new Color('#83888e');
 const CLEAR = new Color('#a9c3d6'); // the same air once the colour is back
-const LAND = [new Color('#5b5c5d'), new Color('#4d6340')];
+const LAND = [new Color('#5b5c5d'), new Color('#4a5733')];
 const ROOM = new Color('#23211f');
 /** Where the leaves of the gate begin to part, as a part of the way in. */
 export const GATE = 0.55;
 
 // The last point is exactly where the game puts its camera
-const EYES = [[-26, 8, 36], [-17, 4.8, 33], [-6, 2.3, 25], [0, 1.9, 15.5], [0, 2.451, 8.485]];
-const TARGETS = [[0.5, 9.8, 0], [-1, 7.4, 4], [0, 3.9, 9.6], [0, 2, 3], [0, 1.4, 4.6]];
+const EYES = [[2.6, 5.6, 46], [1.8, 3.8, 34], [0.6, 2.3, 24], [0, 1.9, 15.5], [0, 2.451, 8.485]];
+const TARGETS = [[2.9, 9.6, 0], [1.6, 7.2, 4], [0, 3.9, 9.6], [0, 2, 3], [0, 1.4, 4.6]];
 /** Where the smoke of the two chimneys comes out. */
 const CHIMNEYS = [new Vector3(5.75, 23.9, 12.4), new Vector3(10.2, 27.6, -12.5)];
 const path = (points) => new CatmullRomCurve3(points.map((p) => new Vector3(...p)), false, 'catmullrom', 0.4);
@@ -25,6 +25,7 @@ const path = (points) => new CatmullRomCurve3(points.map((p) => new Vector3(...p
  */
 export function createArrival(model, light, surfaces, wave, powder) {
   const group = new Group();
+  const air = new Group(); // sky, land and rainbow
   const owned = [];
   const leaves = {};
   const made = new Map();
@@ -45,7 +46,6 @@ export function createArrival(model, light, surfaces, wave, powder) {
         // Lit windows and spilled powder are the only colour out here
         const free = name.startsWith('glow') || name.startsWith('powder');
         const m = surfaces.make(name, kind, free ? wave.free : wave, light);
-        if (name.endsWith('moss')) m.color.set('#86ad7e'); // the yard has grown over
         if (name.endsWith('night')) m.color.set('#4c4f55');
         if (name.startsWith('grass')) m.side = DoubleSide;
         if (name.startsWith('glow')) { m.color.set('#ff9c3f'); m.userData.glow.value = 1.5; }
@@ -83,7 +83,7 @@ export function createArrival(model, light, surfaces, wave, powder) {
         c = mix(c, uFog * 1.35, cloud * 0.3 * smoothstep(0.02, 0.3, up));
         // The same sky after the rain
         vec3 blue = mix(uFog, vec3(0.045, 0.16, 0.42), pow(smoothstep(0.0, 0.75, up), 0.55));
-        float sun = max(dot(d, normalize(vec3(-0.8, 0.42, 0.6))), 0.0);
+        float sun = max(dot(d, normalize(vec3(-0.7, 0.8, 0.5))), 0.0);
         blue += vec3(1.0, 0.8, 0.5) * (0.12 * pow(sun, 6.0) + 0.5 * pow(sun, 90.0));
         blue = mix(blue, vec3(0.86, 0.86, 0.84), smoothstep(0.5, 0.86, clouds(at * 0.7 + vec2(uTime * 0.008, 4.0))) * 0.6 * smoothstep(0.02, 0.25, up));
         c = mix(c, blue, uClear);
@@ -98,12 +98,12 @@ export function createArrival(model, light, surfaces, wave, powder) {
   }));
   sky.renderOrder = -1;
   sky.frustumCulled = false;
-  group.add(sky);
+  air.add(sky);
 
   // The land goes on past the yard, into the haze
   const land = new Mesh(new CircleGeometry(225, 40).rotateX(-Math.PI / 2), new MeshBasicMaterial({ color: LAND[0] }));
   land.position.y = -0.2;
-  group.add(land);
+  air.add(land);
 
   // The rainbow stands behind the factory, square to where the ride starts, and is wider than all of it
   const home = new Vector3(...EYES[0]);
@@ -140,7 +140,7 @@ export function createArrival(model, light, surfaces, wave, powder) {
     bow.position.copy(home).addScaledVector(away, 135).setY(85 / 2 - 9);
     bow.lookAt(home.x, bow.position.y, home.z);
     bow.visible = false;
-    group.add(bow);
+    air.add(bow);
   }
 
   const eyes = path(EYES);
@@ -148,15 +148,55 @@ export function createArrival(model, light, surfaces, wave, powder) {
   const eye = new Vector3();
   const target = new Vector3();
   const crack = new Vector3();
+  let fresh = 0;
   let next = 0;
   let turn = 0;
   let grown = 0;
 
+  /** The sky clears as the wave goes over the land; then the rainbow grows. */
+  function weather(dt, t) {
+    const clear = smoothstep(wave.share, 0.2, 0.9);
+    if (clear > 0.6) grown = Math.min(1, grown + dt / 4.5);
+    bow.visible = grown > 0;
+    bow.material.uniforms.uGrown.value = grown * grown * (3 - 2 * grown);
+    sky.material.uniforms.uTime.value = t;
+    sky.material.uniforms.uClear.value = clear;
+    sky.material.uniforms.uFog.value.lerpColors(YARD, CLEAR, clear);
+    land.material.color.lerpColors(LAND[0], LAND[1], clear);
+    fresh -= dt;
+    if (fresh < 0 && clear > 0.3) {
+      // The chimneys smoke again, in every colour
+      fresh = 0.045;
+      const name = COLORS[turn++ % 7];
+      // Powder stops in the air quickly, so it is let go all along the plume
+      const along = Math.random() ** 1.4;
+      crack.copy(CHIMNEYS[turn % 2]);
+      crack.x += along ** 1.5 * 13;
+      crack.y += along * 9;
+      powder.burst(crack, PAINT[name], 2, { size: 1.6 + along * 4, lasts: 5, force: 0.6, spread: 0.5 + along * 1.6, push: { x: 2.4, y: 2.2, z: 0 } });
+    }
+    return clear;
+  }
+
   return {
     group,
+    air,
+    /** The rainbow stands. */
+    get settled() { return grown === 1; },
+    weather,
 
-    /** The grey comes back, before the wave starts again. */
-    reset() { grown = 0; },
+    /** On foot: how the light, the haze and the open gate are, wherever the camera is. */
+    around(camera, fog, renderer, clear, ajar) {
+      const { x, z } = camera.position;
+      const out = smoothstep(Math.max(Math.abs(x) - 10, Math.abs(z) - 9), -0.8, 3);
+      fog.color.lerpColors(ROOM, sky.material.uniforms.uFog.value, out);
+      fog.near = lerp(12, 38, out);
+      fog.far = lerp(46, 260, out);
+      renderer.toneMappingExposure = lerp(1.4, 2.5 - clear * 0.35, out);
+      leaves.leaf_l.position.x = -1.94 * ajar;
+      leaves.leaf_r.position.x = 1.94 * ajar;
+      if (camera.near !== 0.08) { camera.near = 0.08; camera.updateProjectionMatrix(); }
+    },
 
     /**
      * p: how far along the way, 0 to 1. sway: where the mouse is, -1 to 1.
@@ -164,17 +204,9 @@ export function createArrival(model, light, surfaces, wave, powder) {
      */
     update(dt, t, p, sway, camera, fog, renderer, open) {
       const apart = open ? 1.94 : smoothstep(p, GATE + 0.02, 0.86) * 1.94;
-      const clear = smoothstep(wave.share, 0.2, 0.9);
-      if (clear > 0.6) grown = Math.min(1, grown + dt / 4.5);
-      bow.visible = grown > 0;
-      bow.material.uniforms.uGrown.value = grown * grown * (3 - 2 * grown);
+      const clear = weather(dt, t);
       leaves.leaf_l.position.x = -apart;
       leaves.leaf_r.position.x = apart;
-      sky.material.uniforms.uTime.value = t;
-      sky.material.uniforms.uClear.value = clear;
-      sky.material.uniforms.uFog.value.lerpColors(YARD, CLEAR, clear);
-      land.material.color.lerpColors(LAND[0], LAND[1], clear);
-
       eyes.getPoint(p, eye);
       targets.getPoint(p, target);
       const far = (1 - p) ** 2;
@@ -198,17 +230,7 @@ export function createArrival(model, light, surfaces, wave, powder) {
       camera.updateProjectionMatrix();
 
       next -= dt;
-      if (next < 0 && clear > 0.3) {
-        // The chimneys smoke again, in every colour
-        next = 0.045;
-        const name = COLORS[turn++ % 7];
-        // Powder stops in the air quickly, so it is let go all along the plume
-        const along = Math.random() ** 1.4;
-        crack.copy(CHIMNEYS[turn % 2]);
-        crack.x += along ** 1.5 * 13;
-        crack.y += along * 9;
-        powder.burst(crack, PAINT[name], 2, { size: 1.6 + along * 4, lasts: 5, force: 0.6, spread: 0.5 + along * 1.6, push: { x: 2.4, y: 2.2, z: 0 } });
-      } else if (next < 0 && p < 0.9 && !open) {
+      if (next < 0 && p < 0.9 && !open) {
         // Colour gets out through the gap under the gate
         next = 0.2;
         const name = COLORS[turn++ % 7];
