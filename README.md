@@ -6,13 +6,13 @@
 
 **[Enter the factory →](https://mitrazahiri.github.io/Portfolio/)** (on a computer)
 
-![The whole factory in colour, seen from the front: seven painted bands, a tall red chimney and a rainbow standing over the roof](./docs/images/outside.jpg)
+![The whole factory in colour, seen from the front: an old brick works with a clock, three chimneys, a low wing on the left and a rainbow over the roof](./docs/images/outside.jpg)
 
 ![Clouds of red, blue and yellow powder roll across a grey factory as a figure in a yellow coat pulls a lever](./docs/images/wave.jpg)
 
 ![The same room in colour: seven glass tubes full of powder, and a rainbow standing over the red mixer](./docs/images/rainbow.jpg)
 
-![A small black dog with a white chest in a walled garden, beside an open cage and a figure in a yellow coat](./docs/images/pofi.jpg)
+![A small black dog with a white chest walking ahead of a figure in a yellow coat through a green walled garden](./docs/images/pofi.jpg)
 
 ## Where it is now
 
@@ -24,9 +24,11 @@ I am building this in the open, one small piece at a time.
 - [x] All seven colours of the rainbow, each in a harder place, and legs that can run and duck
 - [x] The colour leaves the room: it paints the whole factory, and the rainbow stands over the roof
 - [x] The back garden, where Pofi is waiting: walk out of the gate, listen, and find them
+- [x] A yard and a garden that grow: grass and leaves in the wind, trees, ivy, flower beds and a real sky
+- [ ] The basement, down from the garden
 - [ ] More sound, and colours you can mix
 - [ ] The card that lets you in
-- [ ] More rooms: the workshop, the music room, the mirrors, the tapes, the attic, the basement
+- [ ] More rooms: the workshop, the music room, the mirrors, the tapes, the attic. Their doors are already there, still locked
 - [ ] The ending, which is not really an end
 
 ## How to play
@@ -72,11 +74,14 @@ npm run build
 | `src/powder.js` | clouds of powder and the beams under the lamps |
 | `src/wave.js` | how colour comes back |
 | `src/garden.js`, `src/garden.json` | the back garden, its five covered cages and the plan of it |
+| `src/plants.js` | grass, leaves, flowers and trees, and the wind in them |
 | `src/pofi.js` | Pofi: the fur, and how a small dog moves |
+| `src/lead.js` | how Pofi stays beside you, always a little ahead |
 | `src/sound.js` | the bark, where it comes from, and how near it is |
 | `src/visitor.js` | you |
 | `src/game.js` | the loop that ties it together |
 | `tools/blender/` | the factory, the garden, Pofi, the two visitors and every texture |
+| `tools/plants/` | paints the plants, the sky and the far trees, and cuts them out |
 | `tools/sounds.py` | makes Pofi's voice out of pulses and noise |
 
 To rebuild the models (Blender 5.3, Python with NumPy and Pillow):
@@ -87,6 +92,7 @@ blender -b --factory-startup -P tools/blender/factory.py                    # fa
 blender -b --factory-startup -P tools/blender/factory.py -- bake around     # light and model for the game
 blender -b --factory-startup -P tools/blender/outside.py -- bake            # the building and the yard
 blender -b --factory-startup -P tools/blender/garden.py -- bake             # the back garden
+blender -b --factory-startup -P tools/blender/ground.py                     # where grass grows, and its light
 blender -b --factory-startup -P tools/blender/pofi.py                       # Pofi
 blender -b --factory-startup -P tools/blender/visitors.py -- woman preview export   # and again with: man
 python tools/blender/pictures.py
@@ -94,6 +100,8 @@ python tools/sounds.py                                                      # th
 ```
 
 The two `.glb` files of the visitors land in `tools/blender/out/`; copy them to `public/room/`.
+
+The pictures of plants, sky, bark and stone are painted on my own computer with [FLUX.2 klein 4B](https://huggingface.co/black-forest-labs/FLUX.2-klein-4B) (Apache 2.0) through ComfyUI. `tools/plants/paint.py` asks for them, and `tools/plants/atlas.py` (needs SciPy) turns them into what the game loads.
 
 The body under the clothes comes from [MakeHuman](https://static.makehumancommunity.org/) (CC0), read from the DA Rig add-on for Blender. The clothes, the factory and the textures are made here.
 
