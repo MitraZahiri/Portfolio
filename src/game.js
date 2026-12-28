@@ -438,18 +438,20 @@ export async function startGame(canvas, ui, askWho) {
       if (along > 1e-4) room4 = Math.min(room4, (hi - at) / along);
       if (along < -1e-4) room4 = Math.min(room4, (lo - at) / along);
     };
-    limit(head.x, back.x, BOUNDS.minX + 0.5, BOUNDS.maxX - 0.5);
-    limit(head.z, back.z, BOUNDS.minZ + 0.5, BOUNDS.maxZ - 0.5);
+    limit(head.x, back.x, BOUNDS.minX + 0.2, BOUNDS.maxX - 0.2);
+    limit(head.z, back.z, BOUNDS.minZ + 0.2, BOUNDS.maxZ - 0.2);
     limit(head.y, back.y, 0.25, 6.3);
     ray.set(head, back);
     ray.far = room4;
     const hit = ray.intersectObjects(room.solids, false)[0];
     if (hit) room4 = hit.distance - 0.2;
-    room4 = Math.max(room4, ducked ? 0.55 : 0.9);
+    room4 = Math.max(room4, 0.12);
     // Come closer at once, drift back slowly
     distance = room4 < distance ? room4 : distance + (room4 - distance) * (1 - Math.exp(-dt * 3));
     camera.position.copy(head).addScaledVector(back, distance);
-    camera.lookAt(head.x, head.y - 0.1, head.z);
+    camera.lookAt(head.x, head.y - 0.1 * Math.min(1, distance), head.z);
+    // With its back to a wall the camera looks through the visitor's own eyes
+    visitor.group.visible = distance > 0.62;
   }
 
   function showAction() {

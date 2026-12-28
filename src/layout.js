@@ -23,6 +23,9 @@ export const TUBES = Array.from({ length: 7 }, (_, i) => {
 const box = (x, z, hw, hd, height = 0, more = {}) => ({ x, z, hw, hd, height, ...more });
 
 export const BOXES = [
+  // the steel columns along the walls
+  ...[-6, -2, 2, 6].flatMap((x) => [box(x, -8.84, 0.2, 0.18, 6), box(x, 8.84, 0.2, 0.18, 6)]),
+  ...[-6, 0.4, 6.6].flatMap((z) => [box(-9.84, z, 0.18, 0.2, 6), box(9.84, z, 0.18, 0.2, 6)]),
   box(MX, MZ, 1.72, 1.72), // the machine
   box(2.35, 0.35, 0.25, 0.25), // the lever
   box(-8.4, -7.5, 0.82, 0.82, 5), // cyclone
@@ -37,8 +40,8 @@ export const BOXES = [
   box(5.7, 7.8, 2.4, 0.65, 0.05, { gap: 1.3 }),
   // indigo: the store
   box(-4.75, 6.55, 0.35, 0.06, 2.5), box(-2.85, 6.55, 0.35, 0.06, 2.5), box(-5.05, 7.7, 0.06, 1.2, 2.5), box(-2.55, 7.7, 0.06, 1.2, 2.5),
-  // violet: the steam pipes, and the columns behind them
-  box(0.45, -7.1, 2.85, 0.3, 1.3), box(3.3, -8.05, 0.3, 0.95, 1.3), box(-2, -8.85, 0.2, 0.2), box(2, -8.85, 0.2, 0.2),
+  // violet: the steam pipes
+  box(0.45, -7.1, 2.85, 0.3, 1.3), box(3.3, -8.05, 0.3, 0.95, 1.3),
 ];
 
 /** The shutter of the store. Its gap changes all the time. */

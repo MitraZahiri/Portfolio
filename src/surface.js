@@ -93,7 +93,7 @@ export async function createSurfaces(renderer, wave) {
       if (kind !== 'live') {
         f = f.replace('#include <lights_fragment_maps>', /* glsl */ `
           vec3 stored = ${kind === 'points' ? 'vLight' : 'texture2D(uLight, vLightAt).rgb'};
-          stored *= stored * ${RANGE};
+          stored = max(stored * stored * ${RANGE}, vec3(0.018, 0.02, 0.023)); // a corner the lamps never reach is dark, not a hole
           stored *= 1.0 + uGuide.z * smoothstep(3.6, 0.4, distance(vWavePos.xz, uGuide.xy));
           reflectedLight.directDiffuse = vec3(0.0);
           reflectedLight.directSpecular = vec3(0.0);
