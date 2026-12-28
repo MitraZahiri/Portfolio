@@ -45,3 +45,21 @@ test('one press goes the whole way, waiting at the gate if it must', () => {
   run(j, 8);
   assert.ok(j.done);
 });
+
+test('the way out runs by itself, and then the wheel leads back in', () => {
+  const j = createJourney();
+  j.unlock();
+  j.jump();
+  assert.ok(j.done);
+  j.leave();
+  assert.ok(!j.done);
+  run(j, 1);
+  j.wheel(300); // someone still holds a key: it does not stop the ride
+  assert.ok(j.leaving);
+  run(j, 10);
+  assert.equal(j.at, 0);
+  assert.ok(!j.leaving);
+  for (let i = 0; i < 20; i++) j.wheel(100);
+  run(j, 5);
+  assert.ok(j.done);
+});
