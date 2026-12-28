@@ -6,6 +6,8 @@
 
 **[Enter the factory →](https://mitrazahiri.github.io/Portfolio/)** (on a computer)
 
+![The whole factory in colour: seven painted bays, two smoking chimneys and a rainbow standing over the roof](./docs/images/outside.jpg)
+
 ![Clouds of red, blue and yellow powder roll across a grey factory as a figure in a yellow coat pulls a lever](./docs/images/wave.jpg)
 
 ![The same room in colour: seven glass tubes full of powder, and a rainbow standing over the red mixer](./docs/images/rainbow.jpg)
@@ -18,6 +20,7 @@ I am building this in the open, one small piece at a time.
 - [x] **The grey room as a real powder paint factory**: modelled and lit in Blender, and two people to walk in as
 - [x] The whole factory from outside: scroll, the gate opens, and you are in
 - [x] All seven colours of the rainbow, each in a harder place, and legs that can run and duck
+- [x] The colour leaves the room: it paints the whole factory, and the rainbow stands over the roof
 - [ ] Sound, and colours you can mix
 - [ ] The card that lets you in
 - [ ] More rooms: the workshop, the music room, the mirrors, the tapes, the attic, the basement
@@ -37,6 +40,8 @@ I am building this in the open, one small piece at a time.
 
 Seven colours are hidden in the hall. Some are behind low pipes, one runs away, one is behind a shutter that does not wait, and one is guarded by steam.
 
+When all seven are in the machine, pull the lever. The gate opens, and the colour goes out over the whole factory. Turn the wheel to go back in.
+
 There are no instructions inside. If you stay lost for a while, watch the lamps.
 
 ## How it is made
@@ -52,7 +57,7 @@ npm run build
 
 | File | What it holds |
 |---|---|
-| `src/arrival.js` | the factory from outside and the ride through the gate |
+| `src/arrival.js` | the factory from outside, the ride through the gate and the rainbow over the roof |
 | `src/journey.js` | how far the wheel has brought you |
 | `src/state.js` | the rules: stuck, freed, carried, poured, lit |
 | `src/layout.js` | what stands where, as plain numbers, so the tests can walk through the room too |
