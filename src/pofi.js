@@ -2,9 +2,10 @@ import {
   CanvasTexture, Group, InstancedBufferAttribute, InstancedBufferGeometry, MathUtils, Mesh, MeshBasicMaterial, MeshStandardMaterial, PlaneGeometry,
   ShaderMaterial, SphereGeometry, Vector3,
 } from 'three';
+import { open, placeAhead, SMALL } from './lead.js';
+import { move } from './motion.js';
 
 const LAYERS = 24; // the fur is this many skins, each a little further out and with more holes
-const CLOSE = 0.85; // how near Pofi stays, in metres
 const { damp, lerp } = MathUtils;
 const SUN = new Vector3(-0.7, 0.8, 0.5).normalize();
 
@@ -149,8 +150,15 @@ export function createPofi(model, environment) {
   let joy = 0;
   let woof = 0;
   let turn = 0;
-  let open = 0;
+  let mouth = 0;
+  let side = 1; // which hand of the visitor
+  let settled = false;
+  let gallop = 0;
+  let pinned = 0; // seconds without getting anywhere
   const face = (goal, ease) => { const d = goal - group.rotation.y; group.rotation.y += Math.atan2(Math.sin(d), Math.cos(d)) * ease; };
+
+  /** A look back over the shoulder, as far as a neck turns. */
+  const glance = (goal) => { const d = goal - group.rotation.y; return Math.max(-1.1, Math.min(1.1, Math.atan2(Math.sin(d), Math.cos(d)))); };
 
   return {
     group,
@@ -167,8 +175,8 @@ export function createPofi(model, environment) {
     release() { free = true; joy = 3.4; still = 0; },
     bark() { woof = 1; },
 
-    /** me: where the visitor is. day: how bright it is around Pofi. */
-    update(dt, t, me, day) {
+    /** me: where the visitor is. day: how bright it is around Pofi. walker: heading and speed of the visitor, and the boxes and bounds they both keep to. */
+    update(dt, t, me, day, walker) {
       uniforms.uTime.value = t;
       uniforms.uDay.value = damp(uniforms.uDay.value, day, 4, dt);
       const away = Math.hypot(me.x - at.x, me.z - at.z);
@@ -178,51 +186,76 @@ export function createPofi(model, environment) {
         at.y = damp(at.y, 0, 9, dt);
         const last = trail.at(-1);
         if (!last || Math.hypot(me.x - last.x, me.z - last.z) > 0.16) trail.push({ x: me.x, z: me.z });
-        let way = 0;
-        let from = at;
-        for (const p of trail) { way += Math.hypot(p.x - from.x, p.z - from.z); from = p; }
-        const near = joy > 0 ? 0.5 : CLOSE;
-        if (way > near && away > near * 0.8) goal = Math.min(5.4, 0.7 + (way - near) * 2.4);
-        speed = damp(speed, goal, 8, dt);
-        let step = speed * dt;
-        while (step > 0 && trail.length && goal) {
-          const p = trail[0];
-          const d = Math.hypot(p.x - at.x, p.z - at.z);
-          if (d <= step) { at.x = p.x; at.z = p.z; step -= d; trail.shift(); continue; }
-          at.x += ((p.x - at.x) / d) * step;
-          at.z += ((p.z - at.z) / d) * step;
-          face(Math.atan2(p.x - at.x, p.z - at.z), 1 - Math.exp(-dt * 12));
-          step = 0;
+        if (joy > 0) {
+          // First of all: to the visitor, and round and round
+          if (away > 0.5) goal = Math.min(5.4, 0.7 + (away - 0.4) * 2.4);
+          const k = Math.min(1, (damp(speed, goal, 8, dt) * dt) / Math.max(away, 0.01));
+          if (goal) { at.x += (me.x - at.x) * k; at.z += (me.z - at.z) * k; }
+          speed = damp(speed, goal, 8, dt);
+          if (away < 1.5) { joy -= dt; group.rotation.y += dt * 8 * Math.sin(joy * 1.9); } else face(toMe, 1 - Math.exp(-dt * 12));
+        } else {
+          const spot = placeAhead(me, walker.heading, side, walker.boxes, walker.bounds) ?? me;
+          side = spot.side ?? side;
+          let to = spot;
+          const straight = open(at, spot, walker.boxes, walker.bounds, 0.12);
+          if (straight) trail.splice(0, trail.length - 3);
+          else {
+            // Something is in between: the way the visitor came is always free
+            while (trail.length > 1 && (Math.hypot(trail[0].x - at.x, trail[0].z - at.z) < 0.25 || open(at, trail[1], walker.boxes, walker.bounds, 0.12))) trail.shift();
+            to = trail[0];
+          }
+          const dx = to.x - at.x;
+          const dz = to.z - at.z;
+          const off = Math.hypot(dx, dz);
+          // Runs with the visitor, and makes up for whatever is missing
+          let vx = dx * 4.2;
+          let vz = dz * 4.2;
+          if (straight) { vx += walker.speed * Math.sin(walker.heading); vz += walker.speed * Math.cos(walker.heading); }
+          else { const k = 6.5 / Math.max(off, 0.01); vx = dx * k; vz = dz * k; }
+          // Around the legs, not between them
+          const close = Math.max(0, 0.62 - away) * 7;
+          vx += ((at.x - me.x) / Math.max(away, 0.05)) * close;
+          vz += ((at.z - me.z) / Math.max(away, 0.05)) * close;
+          const want = Math.hypot(vx, vz);
+          settled = walker.speed < 0.2 && off < (settled ? 0.75 : 0.25);
+          goal = settled ? 0 : Math.min(want, 8.2);
+          speed = damp(speed, goal, 9, dt);
+          if (goal > 0.05) {
+            const next = move(at, { x: (vx / want) * speed * dt, z: (vz / want) * speed * dt }, 0.12, pinned > 0.6 ? [] : walker.boxes, walker.bounds, SMALL);
+            // Caught on a corner: a small dog squeezes past, and is never left behind
+            const got = Math.hypot(next.x - at.x, next.z - at.z);
+            pinned = straight ? 0 : got < speed * dt * 0.3 || pinned > 0.6 ? pinned + dt : 0;
+            at.x = next.x;
+            at.z = next.z;
+            if (goal > 0.3) face(Math.atan2(vx, vz), 1 - Math.exp(-dt * 11));
+          } else { goal = 0; face(toMe, 1 - Math.exp(-dt * 5)); }
         }
-        if (joy > 0 && away < 1.5) {
-          joy -= dt;
-          group.rotation.y += dt * 8 * Math.sin(joy * 1.9); // round and round
-        } else if (!goal) face(toMe, 1 - Math.exp(-dt * 5));
       } else {
         speed = 0;
         if (away < 5) face(Math.max(-0.7, Math.min(0.7, toMe)), 1 - Math.exp(-dt * 4));
       }
       still = goal || joy > 0 ? 0 : still + dt;
       sit = damp(sit, still > 1.6 && (free || Math.sin(t * 0.35) > 0.2) ? 1 : 0, 6, dt);
-      gait += speed * dt * (speed > 2.4 ? 10 : 17);
+      gallop = damp(gallop, speed > 2.9 ? 1 : 0, 7, dt);
+      gait += speed * dt * lerp(15, 5.6, gallop);
       woof = Math.max(0, woof - dt * 4);
 
       const jump = joy > 0 && away < 1.5 ? Math.abs(Math.sin(t * 7.5)) * 0.13 : 0;
       const moving = Math.min(1, speed / 0.8);
-      const swing = moving * Math.min(0.85, 0.42 + speed * 0.1);
+      const swing = moving * Math.min(0.95, 0.42 + speed * 0.1);
       const kick = Math.sin(woof * Math.PI);
       const breathe = Math.sin(t * 5.5) * 0.004;
-      body.position.y = lerp(0.2, 0.125, sit) + jump + moving * Math.abs(Math.sin(gait)) * 0.014 + breathe;
-      body.rotation.x = -0.42 * sit - jump * 1.6 - kick * 0.07 + (speed > 2.4 ? Math.sin(gait) * 0.1 : 0);
+      body.position.y = lerp(0.2, 0.125, sit) + jump + moving * Math.abs(Math.sin(gait)) * 0.014 * (1 - gallop) + gallop * (0.5 + 0.5 * Math.sin(gait + 0.6)) * 0.06 + breathe;
+      body.rotation.x = -0.42 * sit - jump * 1.6 - kick * 0.07 + gallop * Math.sin(gait - 0.7) * 0.17;
       body.rotation.z = Math.sin(t * 11) * 0.03 * (1 - sit) * (1 - moving);
-      turn = damp(turn, free && !goal && joy <= 0 ? Math.sin(t * 0.6) * 0.3 : 0, 4, dt);
+      turn = damp(turn, !free || joy > 0 ? 0 : goal ? (Math.sin(t * 0.9) > 0.72 ? glance(toMe) : 0) : Math.sin(t * 0.6) * 0.3, 4, dt);
       const up = Math.min(0.5, Math.atan2(1.1, Math.max(away, 0.4)) * 0.6) * (goal ? 0 : 1);
       head.rotation.set(0.34 * sit - up * 0.7 - kick * 0.32, turn, Math.sin(t * 0.8) * 0.12 * sit);
-      const flap = Math.max(0, Math.sin(gait * 2)) * 0.5 * Math.min(1, speed / 3) + kick * 0.25 + jump * 3;
+      const flap = Math.max(0, Math.sin(gait * (2 - gallop))) * (0.5 + gallop * 0.45) * Math.min(1, speed / 3) + kick * 0.25 + jump * 3;
       parts.ear_l.rotation.z = -flap;
       parts.ear_r.rotation.z = flap;
       tail.rotation.z = Math.sin(t * (joy > 0 ? 24 : 13)) * (joy > 0 ? 0.6 : 0.36);
-      for (const [name, beat] of [['fore_l', 0], ['fore_r', Math.PI], ['hind_l', Math.PI], ['hind_r', 0]]) {
+      for (const [name, beat] of [['fore_l', 0], ['fore_r', lerp(Math.PI, 0.55, gallop)], ['hind_l', Math.PI], ['hind_r', lerp(0, Math.PI + 0.45, gallop)]]) {
         const leg = parts[name];
         const swung = Math.sin(gait + beat) * swing;
         if (name.startsWith('fore')) {
@@ -230,15 +263,15 @@ export function createPofi(model, environment) {
           leg.scale.y = 1 + 0.17 * sit;
         } else {
           leg.rotation.x = swung - 1.15 * sit + jump * 2.5;
-          leg.position.y = lerp(0.22, 0.095, sit) + jump;
+          leg.position.y = lerp(0.22, 0.095, sit) + jump + (body.position.y - 0.2) * gallop;
           leg.position.z = lerp(-0.17, -0.13, sit);
         }
       }
       // Out of breath, happy, or saying something
       const pants = free ? 0.3 + Math.sin(t * 15) * 0.05 : 0.07;
-      open = damp(open, Math.max(pants, kick * 0.55), 22, dt);
-      jaw.rotation.x = open;
-      tongue.scale.z = 0.03 + Math.min(0.018, open * 0.05);
+      mouth = damp(mouth, Math.max(pants, kick * 0.55), 22, dt);
+      jaw.rotation.x = mouth;
+      tongue.scale.z = 0.03 + Math.min(0.018, mouth * 0.05);
       shadow.material.opacity = 1 - jump * 4;
     },
     dispose() { owned.forEach((x) => x.dispose?.()); },
