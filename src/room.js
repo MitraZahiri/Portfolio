@@ -181,6 +181,7 @@ export function createRoom(model, surfaces, powder, wave) {
       blue: { x: 6.4, z: -5.6, mark: new Vector3(6.4, 1.6, -5.6), reach: 1.5, taps: 5, label: 'Press E quickly to pull the chain' },
       indigo: { x: 9.2, z: -3.3, mark: new Vector3(9.3, 1.75, -3.3), reach: 1.3, taps: 1, label: 'Press E to lift the shutter, then run' },
       cage: { x: 0, z: 0, mark: new Vector3(), reach: 1.75, taps: 1, label: '' }, // whichever is close; see garden.js
+      door: { x: 0, z: 0, mark: new Vector3(), reach: 2, taps: 1, label: '' }, // the locked ones outside
       lever: { x: 2.35, z: 0.35, mark: new Vector3(2.35, 1.95, -0.15), reach: 1.4, taps: 1, label: 'Press E to pull the lever' },
     },
     /** Where a freed colour floats. */

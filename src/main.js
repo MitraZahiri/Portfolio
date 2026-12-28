@@ -7,6 +7,13 @@ const ui = {
   found(name) { $('found').children[RAINBOW.indexOf(name)].className = name; },
   /** All seven are in: the real rainbow takes over. */
   lit() { $('found').classList.add('gone'); },
+  /** A door that does not open yet says so, for a moment. */
+  locked() {
+    const { action } = ui;
+    clearTimeout(ui.waiting);
+    action.dataset.note = 'Not open yet';
+    ui.waiting = setTimeout(() => delete action.dataset.note, 1800);
+  },
   /** Somebody calls: time for the speakers. */
   call(sound) {
     const button = $('sound');

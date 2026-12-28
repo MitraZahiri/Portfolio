@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { behindHouse, BOXES, CAGES, OUTSIDE, RADIUS, TALL, YARD } from '../src/layout.js';
+import { behindHouse, BOXES, CAGES, DOORS, OUTSIDE, RADIUS, TALL, YARD } from '../src/layout.js';
 import { move } from '../src/motion.js';
 import { bearing, warmth } from '../src/sound.js';
 
@@ -50,4 +50,12 @@ test('a bark is where the ears say it is', () => {
   assert.ok(Math.abs(bearing(me, 0, { x: 5, z: 0 }) - 0.25) < 1e-9);
   assert.ok(Math.abs(bearing(me, 0, { x: -5, z: 0 }) + 0.25) < 1e-9);
   assert.ok(Math.abs(bearing(me, Math.PI / 2, { x: -5, z: 0 })) < 1e-9); // turned to the left
+});
+
+test('every locked door outside can be walked up to', () => {
+  for (const { x, z, face } of DOORS) {
+    const here = { x: x + Math.sin(face) * 1.3, z: z + Math.cos(face) * 1.3 };
+    const next = move(here, { x: 0.01, z: 0.01 }, RADIUS, OUTSIDE, YARD, TALL);
+    assert.ok(Math.hypot(next.x - here.x, next.z - here.z) < 0.05, `door at ${x}, ${z}`);
+  }
 });

@@ -13,7 +13,7 @@ import bpy
 from mathutils import Vector, noise
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from kit import ROOT, Part, add_points, at, bake_points, bar_between, leaf_on, shuffle, tube_between, vary  # noqa: E402
+from kit import ROOT, Part, add_points, at, bake_points, bar_between, crown_shade, shuffle, tube_between  # noqa: E402
 
 PI = math.pi
 PLAN = json.load(open(os.path.join(ROOT, 'src', 'garden.json')))
@@ -55,52 +55,32 @@ slabs(((1.2, -32), (8.6, -33)))
 slabs(((-7.5, WAY['z']), (-7.6, -31.4), (-6.4, -37)))
 
 # ---------------------------------------------------------------- the back of the factory, under the roofs of outside.py
-W, E, E2, MID = -11.4, 3.4, 16.2, 9.8
+W, E2, TOP = -11.4, 17.4, 6.7
 FACE = Z1 + 0.05
-
-
-def top(x, low):
-    return 7.4 + (x - W) * 3.5 / 14.8 if low else 19.4 - abs(x - MID) * 5 / 6.4
-
-
-def prism(name, mat, outline, z0, z1):
-    bm = bmesh.new()
-    a, b = ([bm.verts.new((x, y, z)) for x, y in outline] for z in (z0, z1))
-    bm.faces.new(a)
-    bm.faces.new(b)
-    for i in range(len(a)):
-        j = (i + 1) % len(a)
-        bm.faces.new((a[i], a[j], b[j], b[i]))
-    return name.place(bm, mat, (0, 0, 0), (0, 0, 0))
-
-
-wide = (E2 - W) / 7
-for i, c in enumerate(RAINBOW):
-    a, b = W + wide * i, W + wide * (i + 1)
-    edges = sorted({a, b, *(x for x in (E, MID) if a < x < b)})
-    for x0, x1 in zip(edges, edges[1:]):
-        low = (x0 + x1) / 2 < E
-        prism(walls, f'plaster.{c}', [(x0, 0), (x1, 0), (x1, top(x1, low)), (x0, top(x0, low))], FACE, -20.38)
-    if i:
-        h = top(a, a < E)
-        fine.box('iron', (a, h / 2, FACE - 0.04), (0.14, h, 0.1), bevel=0.01, segments=1)
-fine.box('iron', ((W + E2) / 2, 7.0, FACE - 0.04), (E2 - W, 0.16, 0.1), bevel=0.01, segments=1)
-fine.box('concrete', ((W + E2) / 2, 0.2, FACE - 0.05), (E2 - W, 0.46, 0.14), bevel=0.02, segments=1)
-for x, y in ((-8.2, 4.4), (-1.6, 4.4), (2.0, 4.4), (6.4, 4.4), (13.4, 4.4), (6.6, 10.4), (13.0, 10.4)):  # windows of the hall
-    for i in range(4):
-        for j in range(4):
-            fine.box('lens', (x - 0.9 + i * 0.6, y + j * 0.55, FACE - 0.03), (0.56, 0.51, 0.03), bevel=0)
+walls.box('redbrick', ((W + E2) / 2, TOP / 2, (FACE - 20.38) / 2), (E2 - W, TOP, -20.38 - FACE), bevel=0)
+fine.box('stone', ((W + E2) / 2, TOP + 0.14, FACE + 0.1), (E2 - W + 0.2, 0.3, 0.7), bevel=0.04, segments=1)
+fine.box('stone', ((W + E2) / 2, TOP - 0.36, FACE - 0.05), (E2 - W, 0.2, 0.2), bevel=0.03, segments=1)
+fine.box('stone', ((W + E2) / 2, 0.27, FACE - 0.05), (E2 - W, 0.56, 0.2), bevel=0.03, segments=1)
+for k in range(6):
+    fine.box('stone', (W + 0.4 + k * (E2 - W - 0.8) / 5, TOP / 2 - 0.2, FACE - 0.06), (0.8, TOP - 0.5, 0.3), bevel=0.04, segments=1)
+for x in (-8.2, -2.7, 2.9, 8.8, 14.4):  # windows of the paint house
     for i in range(5):
-        fine.box('iron', (x - 1.2 + i * 0.6, y + 0.82, FACE - 0.07), (0.05, 2.25, 0.06), bevel=0)
+        for j in range(4):
+            if R.random() > 0.08:
+                fine.box('lens.teal', (x - 1.2 + i * 0.6, 2.6 + j * 0.55, FACE - 0.03), (0.56, 0.51, 0.03), bevel=0)
+    fine.box('paint.dark', (x, 3.42, FACE - 0.01), (3, 2.2, 0.02), bevel=0)
+    for i in range(6):
+        fine.box('iron', (x - 1.5 + i * 0.6, 3.42, FACE - 0.07), (0.05, 2.25, 0.06), bevel=0)
     for j in range(5):
-        fine.box('iron', (x, y - 0.28 + j * 0.55, FACE - 0.07), (2.45, 0.05, 0.06), bevel=0)
-    fine.box('concrete', (x, y - 0.4, FACE - 0.1), (2.8, 0.14, 0.3), bevel=0.02, segments=1)
+        fine.box('iron', (x, 2.32 + j * 0.55, FACE - 0.07), (3.05, 0.05, 0.06), bevel=0)
+    fine.box('stone', (x, 2.18, FACE - 0.12), (3.5, 0.2, 0.36), bevel=0.03, segments=1)
+    fine.box('stone', (x, 4.72, FACE - 0.08), (3.5, 0.36, 0.26), bevel=0.03, segments=1)
+fine.pipe('iron', [(5.9, TOP - 0.1, FACE - 0.16), (5.9, 0.2, FACE - 0.16)], 0.07, 0.1, 10, collars=1.6)
 
 # ---------------------------------------------------------------- the garden walls, with a way in from the yard
 H = 3.1
 za, zb = WAY['z'] - WAY['hw'], WAY['z'] + WAY['hw']
-for x, z, w, d in ((X0 - 0.2, (Z0 - 0.4 + za) / 2, 0.4, za - Z0 + 0.4), (X0 - 0.2, (zb - 20.4) / 2, 0.4, -20.4 - zb), (X1 + 0.2, (Z0 + Z1) / 2, 0.4, Z1 - Z0 + 0.8), ((X0 + X1) / 2, Z0 - 0.2, X1 - X0 + 0.8, 0.4),
-                   ((E2 + X1) / 2 + 0.2, Z1 + 0.2, X1 - E2 + 0.4, 0.4)):
+for x, z, w, d in ((X0 - 0.2, (Z0 - 0.4 + za) / 2, 0.4, za - Z0 + 0.4), (X0 - 0.2, (zb - 20.4) / 2, 0.4, -20.4 - zb), (X1 + 0.2, (Z0 + Z1) / 2, 0.4, Z1 - Z0 + 0.8), ((X0 + X1) / 2, Z0 - 0.2, X1 - X0 + 0.8, 0.4)):
     walls.box('brick', (x, H / 2, z), (w, H, d), bevel=0)
     fine.box('concrete', (x, H + 0.06, z), (w + 0.16, 0.14, d + 0.1), bevel=0.02, segments=1)
 for z, s in ((za - 0.12, -1), (zb + 0.12, 1)):  # two posts, and the iron leaves that were left open long ago
@@ -120,99 +100,34 @@ arch = [(X0 - 0.2, 3.3 + 0.75 * math.sin(PI * k / 12), WAY['z'] - (WAY['hw'] + 0
 for dx in (-0.12, 0.12):
     fine.pipe('iron', [(x + dx, y, z) for x, y, z in arch], 0.02, 0.05, 8)
 
-# ---------------------------------------------------------------- leaves
-leaves = bmesh.new()
-
-
-def leaf_at(p, n, size):
-    leaf_on(leaves, R, p, n, size)
-
-
+# ---------------------------------------------------------------- the dense inside of the hedges
+# Everything that grows is planted by the game (src/plants.js); here is only what keeps the light away.
 for x, z, hw, hd in PLAN['hedges']:
     bm = bmesh.new()
     bmesh.ops.create_cube(bm, size=2)
-    bmesh.ops.scale(bm, verts=bm.verts, vec=(hw - 0.06, 1.0, hd - 0.06))
+    bmesh.ops.scale(bm, verts=bm.verts, vec=(hw - 0.1, 0.96, hd - 0.1))
     for _ in range(5):
         long = [e for e in bm.edges if e.calc_length() > 0.4]
         if long:
             bmesh.ops.subdivide_edges(bm, edges=long, cuts=1, use_grid_fill=True)
     for v in bm.verts:
-        v.co += v.co.normalized() * 0.09 * noise.noise(v.co * 2.3 + Vector((x, 0, z)))
-    fine.place(bm, 'grass.hedge', (x, 1.0, z), (0, 0, 0), 80)
-    area = ((hw * 2 + hd * 2) * 2 * 2 + hw * hd * 4)
-    for _ in range(int(area * 95)):
-        side = R.uniform(0, hw * 4 + hd * 4 + hw * hd * 2)
-        y = R.uniform(0.05, 2.0)
-        if side < hw * 4:
-            s = 1 if side < hw * 2 else -1
-            leaf_at((x + R.uniform(-hw, hw), y, z + s * hd), (0, 0, s), 0.078)
-        elif side < hw * 4 + hd * 4:
-            s = 1 if side < hw * 4 + hd * 2 else -1
-            leaf_at((x + s * hw, y, z + R.uniform(-hd, hd)), (s, 0, 0), 0.078)
-        else:
-            leaf_at((x + R.uniform(-hw, hw), 2.03, z + R.uniform(-hd, hd)), (0, 1, 0), 0.078)
-# ivy on the walls
-for k in range(17):
-    side = k % 3
-    along = R.uniform(0.04, 0.96)
-    x = (X0 + 0.02, X1 - 0.02, X0 + (X1 - X0) * along)[side]
-    z = (Z0 + (Z1 - Z0) * along, Z0 + (Z1 - Z0) * along, Z0 + 0.02)[side]
-    n = ((1, 0, 0), (-1, 0, 0), (0, 0, 1))[side]
-    tall, broad = R.uniform(1.6, 3.4), R.uniform(0.5, 1.5)
-    for _ in range(int(tall * broad * 130)):
-        y = R.uniform(0, 1) ** 1.3 * tall
-        d = R.gauss(0, 0.42) * broad * (1.1 - 0.7 * y / tall)
-        leaf_at((x + (d if side == 2 else 0) + n[0] * 0.05, y, z + (0 if side == 2 else d) + n[2] * 0.05), n, 0.075)
+        v.co += v.co.normalized() * 0.12 * noise.noise(v.co * 2.3 + Vector((x, 0, z)))
+    fine.place(bm, 'hedge', (x, 0.96, z), (0, 0, 0), 80)
 
-# ---------------------------------------------------------------- the tree
-tx, tz = PLAN['tree'][:2]
-fine.pipe('wood', [(tx, -0.1, tz), (tx + 0.1, 1.2, tz), (tx - 0.1, 2.4, tz + 0.1), (tx + 0.2, 3.4, tz)], 0.24, 0.5, 14)
-for a, up, out in ((0.3, 2.3, 1.7), (1.7, 2.0, 1.9), (2.9, 2.5, 1.6), (4.1, 2.1, 1.8), (5.2, 2.7, 1.5), (0.9, 3.2, 1.0), (3.6, 3.3, 1.0)):
-    end = (tx + math.cos(a) * out, up + 1.5, tz + math.sin(a) * out)
-    fine.pipe('wood', [(tx, up, tz), (tx + math.cos(a) * out * 0.6, up + 0.5, tz + math.sin(a) * out * 0.6), end], 0.075, 0.4, 8)
-    for _ in range(520):
-        d = Vector((R.gauss(0, 1), R.gauss(0, 0.75), R.gauss(0, 1))).normalized()
-        leaf_at(Vector(end) + d * R.uniform(0.55, 1.15), d, 0.085)
-fine.place(leaves, 'grass.leaf', (0, 0, 0), (0, 0, 0), 180)
-
-# grass
-grass = bmesh.new()
-solid = PLAN['hedges'] + PLAN['beds'] + [[x, z, 0.75, 0.6] for x, z in PLAN['cages']]
-for _ in range(3000):
-    x, z = R.uniform(X0, X1), R.uniform(Z0, Z1 - 0.2)
-    if any(abs(x - h[0]) < h[2] and abs(z - h[1]) < h[3] for h in solid):
-        continue
-    for _ in range(R.randint(4, 9)):
-        a, h, w = R.uniform(0, 2 * PI), R.uniform(0.06, 0.24), R.uniform(0.008, 0.016)
-        px, pz, c, s = x + R.gauss(0, 0.1), z + R.gauss(0, 0.1), math.cos(a), math.sin(a)
-        lean = h * R.uniform(0.1, 0.6)
-        grass.faces.new([grass.verts.new(q) for q in ((px - s * w, 0, pz + c * w), (px + s * w, 0, pz - c * w), (px + c * lean, h, pz + s * lean))])
-fine.place(grass, 'grass.leaf', (0, 0, 0), (0, 0, 0), 180)
-
-
-# ---------------------------------------------------------------- flowers, in rows of one colour each
-def flower(x, z, y0, colour, tall):
-    lean = R.uniform(-0.06, 0.06)
-    tube_between(fine, 'grass.hedge', (x, y0, z), (x + lean, y0 + tall, z), 0.007, 4)
-    turn = R.uniform(0, 1)
-    fine.lathe(f'powder.{colour}', (x + lean, y0 + tall, z), [(0, -0.01), (0.03, 0.0), (0.075, 0.035), (0.045, 0.03), (0, 0.022)], (R.uniform(-0.5, 0.5), turn, R.uniform(-0.5, 0.5)), 7)
-    fine.rod('powder.yellow', (x + lean, y0 + tall + 0.03, z), 0.018, 0.02, sides=6)
-
-
+# ---------------------------------------------------------------- the beds
 for x, z, hw, hd in PLAN['beds']:
     for s in (-1, 1):
         fine.box('wood', (x, 0.17, z + s * hd), (hw * 2 + 0.1, 0.38, 0.07), bevel=0.01, segments=1)
         fine.box('wood', (x + s * hw, 0.17, z), (0.07, 0.38, hd * 2), bevel=0.01, segments=1)
-    fine.box('concrete', (x, 0.14, z), (hw * 2 - 0.05, 0.36, hd * 2 - 0.05), bevel=0.02)
-    long = hw > hd
-    for k in range(int(hw * hd * 4 * 11)):
-        t = R.random()
-        px, pz = (x - hw + 0.15 + t * (hw * 2 - 0.3), z + R.uniform(-hd + 0.12, hd - 0.12)) if long else (x + R.uniform(-hw + 0.12, hw - 0.12), z - hd + 0.15 + t * (hd * 2 - 0.3))
-        flower(px, pz, 0.3, RAINBOW[min(6, int(t * 7))], R.uniform(0.22, 0.5))
-for _ in range(90):  # and wild ones
-    x, z = R.uniform(X0 + 0.5, X1 - 0.5), R.uniform(Z0 + 0.4, Z1 - 1)
-    if not any(abs(x - h[0]) < h[2] + 0.1 and abs(z - h[1]) < h[3] + 0.1 for h in solid):
-        flower(x, z, 0, R.choice(RAINBOW), R.uniform(0.16, 0.34))
+    bm = bmesh.new()
+    nx, nz = max(2, int(hw * 2 / 0.16)), max(2, int(hd * 2 / 0.16))
+    top = [[bm.verts.new((x - hw + 2 * hw * i / nx, 0.3 + 0.07 * noise.noise(Vector((i * 0.6 + x, j * 0.6, z))), z - hd + 2 * hd * j / nz)) for i in range(nx + 1)] for j in range(nz + 1)]
+    for j in range(nz):
+        for i in range(nx):
+            bm.faces.new((top[j][i], top[j + 1][i], top[j + 1][i + 1], top[j][i + 1]))
+    o = fine.place(bm, 'soil', (0, 0, 0), (0, 0, 0), 80)
+    if o.data.polygons[0].normal.z < 0:
+        o.data.flip_normals()
 
 # ---------------------------------------------------------------- what stands around
 gx, gz, ghw, ghd = PLAN['greenhouse']  # an old greenhouse without its glass
@@ -229,8 +144,7 @@ fine.box('paint.white', (gx, 2.9, gz), (0.07, 0.07, ghd * 2), bevel=0.006, segme
 for k in range(9):
     x, z, c = gx + R.uniform(-1.2, 1.2), gz + R.uniform(-1.7, 1.7), RAINBOW[k % 7]
     fine.lathe(f'paint.{c}', (x, 0, z), [(0, 0), (0.13, 0), (0.18, 0.28), (0.2, 0.28), (0.2, 0.33), (0.16, 0.33), (0.15, 0.27), (0, 0.27)], sides=18)
-    for _ in range(4):
-        flower(x + R.uniform(-0.09, 0.09), z + R.uniform(-0.09, 0.09), 0.27, c, R.uniform(0.2, 0.45))
+    fine.rod('soil', (x, 0.27, z), 0.15, 0.03, sides=14)
 # a watering can and a wheelbarrow
 wx, wz = 5.9, -22.6
 fine.lathe('paint.blue', (wx, 0, wz), [(0, 0), (0.15, 0), (0.15, 0.3), (0.12, 0.32), (0.12, 0.28), (0, 0.28)], sides=22)
@@ -321,8 +235,13 @@ sun = bpy.data.objects.new('sun', l)
 sun.rotation_euler = at(0.7, -0.8, -0.5).to_track_quat('-Z', 'Y').to_euler()
 scene.collection.objects.link(sun)
 shade = Part('shade')  # the factory itself, only for its shadow
-prism(shade, 'plaster.wall', [(W, 0), (E, 0), (E, top(E, True)), (W, 7.4)], -20.36, 9.6)
-prism(shade, 'plaster.wall', [(E, 0), (E2, 0), (E2, 14.4), (MID, 19.4), (E, 14.4)], -20.36, 9.6)
+for x0, x1, high, z0, z1 in ((-11.4, 10.6, 6.7, -20.36, 9.6), (10.6, 26, 6.7, -20.36, 3), (26, 44, 12.5, -14, 20)):
+    shade.box('redbrick', ((x0 + x1) / 2, high / 2, (z0 + z1) / 2), (x1 - x0, high, z1 - z0), bevel=0)
+for x, z in ((13.6, -15.5), (19.4, -16), (25.2, -16.5)):
+    shade.rod('redbrick', (x, 16, z), 1.3, 22, sides=20)
+for tree in PLAN['trees']:
+    if math.hypot(tree[0] - 3, tree[1] + 30) < 32:
+        crown_shade(shade, R, *tree)
 shade.join()
 
 args = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
@@ -335,7 +254,7 @@ if 'preview' in args:
     scene.view_settings.exposure = 0.6
     scene.cycles.samples, scene.cycles.use_denoising = 12, True
     scene.render.resolution_x, scene.render.resolution_y = 960, 540
-    for name, eye, target in (('door', (-15, 2.2, -27.4), (-4, 1.4, -27)), ('top', (3, 17, -52), (3, 0, -30)), ('cage', (-1, 1.8, -37.5), (6, 4, -21))):
+    for name, eye, target in (('door', (-15, 2.2, -27.4), (-4, 1.4, -27)), ('top', (3, 14, -46), (3, 0, -26)), ('cage', (-1, 1.8, -37.5), (6, 4, -21))):
         cam.location = at(*eye)
         cam.rotation_euler = (at(*target) - at(*eye)).to_track_quat('-Z', 'Y').to_euler()
         scene.render.filepath = os.path.join(ROOT, '.playwright-mcp', f'garden-{name}.png')
@@ -354,8 +273,6 @@ if 'bake' in args:
         for c in cloths:
             c.hide_render = not n.startswith('cloth')
         bake_points(o)
-        if n == 'garden':
-            vary(o)
     bpy.ops.object.select_all(action='DESELECT')
     for o in objects.values():
         o.hide_render = False

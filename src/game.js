@@ -1,6 +1,6 @@
 import {
   AgXToneMapping, BufferAttribute, BufferGeometry, Fog, Group, IcosahedronGeometry, MathUtils, Mesh, PCFShadowMap, PerspectiveCamera,
-  Points, PointsMaterial, Quaternion, Raycaster, Scene, Timer, Vector3, WebGLRenderer,
+  Points, PointsMaterial, Quaternion, Raycaster, RepeatWrapping, Scene, Timer, Vector3, WebGLRenderer,
 } from 'three';
 import { createArrival, GATE } from './arrival.js';
 import { createGarden } from './garden.js';
@@ -9,6 +9,7 @@ import { createJourney } from './journey.js';
 import { behindHouse, BOUNDS, DUCKED, GATEWAY, HIDES, indoors, inGarden, JETS, OUTSIDE, RADIUS, TALL, TRACK, TUBES, YARD } from './layout.js';
 import { loadModel } from './load.js';
 import { clampDt, isUnder, move, pushCrate } from './motion.js';
+import { createPlants } from './plants.js';
 import { createPofi } from './pofi.js';
 import { createBeams, createPowder } from './powder.js';
 import { createRoom, LAMPS, MACHINE, PAINT } from './room.js';
@@ -34,7 +35,10 @@ const flat = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
  * askWho: shows the question and promises 'woman' or 'man'.
  */
 export async function startGame(canvas, ui, askWho) {
-  const renderer = new WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+  // Without an alpha of its own: the soft edges of the grass would let the page shine through
+  const context = canvas.getContext('webgl2', { alpha: false, antialias: true, powerPreference: 'high-performance' });
+  if (!context) throw new Error('No WebGL 2');
+  const renderer = new WebGLRenderer({ canvas, context });
   renderer.toneMapping = AgXToneMapping;
   renderer.toneMappingExposure = 1.4;
   renderer.localClippingEnabled = true; // for the shutter
@@ -54,12 +58,18 @@ export async function startGame(canvas, ui, askWho) {
   const later = Promise.all([loadModel('garden'), loadModel('pofi')]);
   for (const x of [loading, later]) x.catch(() => {}); // they are awaited later, and fail there
   const [surfaces, building] = await Promise.all([createSurfaces(renderer, wave), loadModel('outside')]);
-  const outsideLight = await surfaces.loadLight('outside.webp');
+  const [outsideLight, skyPicture, treePicture, plants] = await Promise.all([
+    surfaces.loadLight('outside.webp'), surfaces.loadLight('sky.webp', true), surfaces.loadLight('trees.webp', true), createPlants(surfaces, outer),
+  ]);
+  skyPicture.wrapS = treePicture.wrapS = RepeatWrapping;
+  treePicture.repeat.set(2, -1); // twice around, and pictures are stored from the top
+  treePicture.offset.y = 1;
   const powder = createPowder();
   scene.add(powder.points);
 
   // --- size and speed ---
   let quality = Math.min(devicePixelRatio, 1.75);
+  let lush = 1; // how much grass there is
   let slow = 0;
   let frames = -60; // the first second is always uneven
   function resize() {
@@ -75,7 +85,9 @@ export async function startGame(canvas, ui, askWho) {
     if (++frames <= 0) return;
     slow += raw;
     if (frames < 90) return;
-    if (slow / frames > 0.024 && quality > 0.75) {
+    // On a slow machine there is less grass first, and only then a coarser picture
+    if (slow / frames > 0.0195 && lush > 0.45) plants.thin(lush -= 0.2);
+    else if (slow / frames > 0.024 && quality > 0.75) {
       quality = Math.max(0.75, quality - 0.25);
       resize();
     }
@@ -86,8 +98,9 @@ export async function startGame(canvas, ui, askWho) {
 
   // --- the way in ---
   const journey = createJourney(GATE);
-  const arrival = createArrival(building, outsideLight, surfaces, outer, powder);
+  const arrival = createArrival(building, outsideLight, surfaces, outer, powder, { sky: skyPicture, trees: treePicture });
   scene.add(arrival.group, arrival.air);
+  arrival.group.add(plants.group);
   const inner = []; // everything that waits behind the gate
   const sway = { x: 0, y: 0, toX: 0, toY: 0 };
   let arrived;
@@ -128,6 +141,7 @@ export async function startGame(canvas, ui, askWho) {
     arrival.update(dt, reduced.matches ? 0 : t, p, sway, camera, scene.fog, renderer, false);
     for (const x of inner) x.visible = p > GATE;
     arrival.group.visible = arrival.air.visible = !journey.done;
+    plants.update(reduced.matches ? 0 : t, camera);
     powder.update(t);
     ui.enter.classList.toggle('waiting', journey.waiting || (reduced.matches && journey.started && !inner.length));
     ui.enter.classList.toggle('gone', p > GATE + 0.12);
@@ -144,6 +158,7 @@ export async function startGame(canvas, ui, askWho) {
   const garden = createGarden(gardenModel, surfaces, outer.mild);
   const pofi = createPofi(pofiModel, surfaces.environment);
   const sound = createSound();
+  garden.group.add(plants.garden);
   pofi.place(garden.home.x, garden.home.z, 0.11);
   pofi.group.visible = false;
   scene.add(garden.group, pofi.group);
@@ -249,6 +264,8 @@ export async function startGame(canvas, ui, askWho) {
   let gaze = 0; // how much the camera looks at Pofi instead of the visitor
   let gazing = 0; // seconds left of that
   const ahead = new Vector3();
+  const feet = []; // who walks through the grass
+  const walker = { heading: 0, speed: 0, boxes: room.boxes, bounds }; // whom Pofi runs ahead of
   const ears = new Vector3();
   const voice = new Vector3();
   const own = { place: new Vector3(), turn: new Quaternion() };
@@ -269,7 +286,7 @@ export async function startGame(canvas, ui, askWho) {
 
   function usable(name) {
     if (name === 'lever') return !wave.running && !opened && wait <= 0;
-    if (name === 'cage') return Boolean(room.spots.cage.label);
+    if (name === 'cage' || name === 'door') return Boolean(room.spots[name].label);
     if (name === 'indigo') return state.has('stuck', name) && !shutterGap(lifted);
     return state.has('stuck', name);
   }
@@ -279,8 +296,10 @@ export async function startGame(canvas, ui, askWho) {
     near = null;
     room.spots.cage.label = '';
     if (called) garden.find(me, room.spots.cage);
+    room.spots.door.label = '';
+    if (opened && !show) garden.knock(me, room.spots.door);
     let best = Infinity;
-    for (const name of ['red', 'blue', 'indigo', 'lever', 'cage']) {
+    for (const name of ['red', 'blue', 'indigo', 'lever', 'cage', 'door']) {
       const spot = room.spots[name];
       const d = flat(me, spot);
       if (d < spot.reach && d < best && usable(name)) { near = name; best = d; }
@@ -305,6 +324,12 @@ export async function startGame(canvas, ui, askWho) {
       progress();
     } else if (near === 'cage' && input.pressed) {
       useCage(room.spots.cage.cage);
+    } else if (near === 'door' && input.pressed) {
+      visitor.tug();
+      const { mark } = room.spots.door;
+      powder.burst(point.copy(mark).setY(2.6), '#b9b0a0', 12, { size: 0.3, lasts: 1.3, force: 0.4, spread: 0.6 });
+      ui.locked();
+      say('This door is locked. It is not open yet.');
     } else if (near === 'lever' && input.pressed) {
       const works = state.pull();
       room.pullLever(works);
@@ -408,7 +433,9 @@ export async function startGame(canvas, ui, askWho) {
     garden.update(dt, t);
     if (!called) return;
     const { x, y, z } = pofi.group.position;
-    pofi.update(dt, t, me, indoors(pofi.group.position) ? 0.55 : 1);
+    walker.heading = visitor.group.rotation.y;
+    walker.bounds = bounds;
+    pofi.update(dt, t, me, indoors(pofi.group.position) ? 0.55 : 1, walker);
     voice.set(x, y + 0.4, z);
     ears.copy(me).setY(1.5);
     const far = flat(me, voice);
@@ -490,6 +517,7 @@ export async function startGame(canvas, ui, askWho) {
     me.x = next.x;
     me.z = next.z;
     walked += covered;
+    walker.speed = dt ? covered / dt : 0;
     if (running) used.add('run');
     if (ducked) used.add('duck');
     // The keys come back when someone walks into a thing they could duck under
@@ -678,7 +706,10 @@ export async function startGame(canvas, ui, askWho) {
       const eye = camera.position;
       const inside = indoors(eye);
       for (const x of inner) x.visible = inside || eye.z > 9;
-      garden.group.visible = !inside && (eye.x < -11 || eye.x > 15.5 || eye.z < -20);
+      garden.group.visible = !inside && (eye.x < -11 || eye.x > 44 || eye.z < -20);
+      feet[0] = { x: visitor.group.position.x, z: visitor.group.position.z, size: 0.3 };
+      if (called) feet[1] = { x: pofi.group.position.x, z: pofi.group.position.z, size: 0.14 };
+      plants.update(reduced.matches ? 0 : t, camera, feet);
     }
     showAction();
     input.endFrame();
@@ -690,7 +721,7 @@ export async function startGame(canvas, ui, askWho) {
   renderer.setAnimationLoop(frame);
 
   if (import.meta.env.DEV) {
-    window.__game = { state, room, visitor, garden, pofi, sound, wave, outer, journey, arrival, get show() { return show; }, get called() { return called; }, get ajar() { return ajar; }, renderer, input, runner, camera, get gap() { return gap; }, get now() { return timer.getElapsed(); }, get ducked() { return ducked; }, get yaw() { return yaw; }, set yaw(v) { yaw = v; }, free, get quality() { return quality; } };
+    window.__game = { state, room, visitor, garden, pofi, sound, wave, outer, journey, arrival, plants, get show() { return show; }, get called() { return called; }, get ajar() { return ajar; }, renderer, input, runner, camera, get gap() { return gap; }, get now() { return timer.getElapsed(); }, get ducked() { return ducked; }, get yaw() { return yaw; }, set yaw(v) { yaw = v; }, free, get quality() { return quality; }, get lush() { return lush; } };
   }
 
   return {
@@ -703,7 +734,7 @@ export async function startGame(canvas, ui, askWho) {
       room.dispose();
       visitor.dispose();
       arrival.dispose();
-      outsideLight.dispose();
+      plants.dispose();
       [surfaces, powder, beams, garden, pofi, sound].forEach((x) => x.dispose());
       [dust, dustMaterial, orbGeometry].forEach((x) => x.dispose());
       renderer.dispose();

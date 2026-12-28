@@ -1,5 +1,5 @@
 import {
-  BackSide, CatmullRomCurve3, CircleGeometry, Color, DoubleSide, Group, MathUtils, Mesh, MeshBasicMaterial, PlaneGeometry, ShaderMaterial, SphereGeometry, Vector3,
+  BackSide, BufferAttribute, CatmullRomCurve3, CircleGeometry, Color, CylinderGeometry, DoubleSide, Group, MathUtils, Mesh, MeshBasicMaterial, PlaneGeometry, ShaderMaterial, SphereGeometry, Vector3,
 } from 'three';
 import { PAINT } from './room.js';
 import { COLORS } from './state.js';
@@ -7,23 +7,22 @@ import { COLORS } from './state.js';
 const { smoothstep, lerp } = MathUtils;
 const YARD = new Color('#83888e');
 const CLEAR = new Color('#a9c3d6'); // the same air once the colour is back
-const LAND = [new Color('#5b5c5d'), new Color('#4a5733')];
 const ROOM = new Color('#23211f');
 /** Where the leaves of the gate begin to part, as a part of the way in. */
 export const GATE = 0.55;
 
 // The last point is exactly where the game puts its camera
-const EYES = [[2.6, 5.6, 46], [1.8, 3.8, 34], [0.6, 2.3, 24], [0, 1.9, 15.5], [0, 2.451, 8.485]];
-const TARGETS = [[2.9, 9.6, 0], [1.6, 7.2, 4], [0, 3.9, 9.6], [0, 2, 3], [0, 1.4, 4.6]];
-/** Where the smoke of the two chimneys comes out. */
-const CHIMNEYS = [new Vector3(5.75, 23.9, 12.4), new Vector3(10.2, 27.6, -12.5)];
+const EYES = [[12, 5.4, 53], [8, 3.8, 38], [2.4, 2.3, 25.5], [0, 1.9, 15.5], [0, 2.451, 8.485]];
+const TARGETS = [[19, 9.4, 0], [11, 6.8, 4], [0, 3.9, 9.6], [0, 2, 3], [0, 1.4, 4.6]];
+/** Where the smoke of the three chimneys comes out. */
+const CHIMNEYS = [new Vector3(13.6, 27.2, -15.5), new Vector3(19.4, 27.2, -16), new Vector3(25.2, 27.2, -16.5)];
 const path = (points) => new CatmullRomCurve3(points.map((p) => new Vector3(...p)), false, 'catmullrom', 0.4);
 
 /**
  * The whole factory from outside, and the way in. It has a wave of its own, that
  * paints it once the room is alive. Modelled and lit in tools/blender/outside.py.
  */
-export function createArrival(model, light, surfaces, wave, powder) {
+export function createArrival(model, light, surfaces, wave, powder, pictures) {
   const group = new Group();
   const air = new Group(); // sky, land and rainbow
   const owned = [];
@@ -57,13 +56,15 @@ export function createArrival(model, light, surfaces, wave, powder) {
     });
   }
 
+  // Two photographs: the sky after the rain, and the trees all around (tools/plants)
   const sky = new Mesh(new SphereGeometry(230, 48, 24), new ShaderMaterial({
     side: BackSide,
     depthWrite: false,
-    uniforms: { uFog: { value: new Color(YARD) }, uTime: { value: 0 }, uClear: { value: 0 } },
-    vertexShader: 'varying vec3 vDir; void main() { vDir = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+    uniforms: { uFog: { value: new Color(YARD) }, uTime: { value: 0 }, uClear: { value: 0 }, uSky: { value: pictures.sky } },
+    // It goes along with the eye, so it is always far away
+    vertexShader: 'varying vec3 vDir; void main() { vDir = position; gl_Position = projectionMatrix * vec4(mat3(viewMatrix) * position, 1.0); gl_Position.z = gl_Position.w; }',
     fragmentShader: /* glsl */ `
-      varying vec3 vDir; uniform vec3 uFog; uniform float uTime; uniform float uClear;
+      varying vec3 vDir; uniform vec3 uFog; uniform float uTime; uniform float uClear; uniform sampler2D uSky;
       float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
       float noise(vec2 p) {
         vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
@@ -79,30 +80,52 @@ export function createArrival(model, light, surfaces, wave, powder) {
         float up = max(d.y, 0.0);
         vec3 c = mix(uFog, uFog * vec3(0.1, 0.108, 0.12), pow(smoothstep(0.0, 0.7, up), 0.6));
         vec2 at = d.xz / (up + 0.16);
-        float cloud = smoothstep(0.38, 0.78, clouds(at * 0.9 + vec2(uTime * 0.006, 0.0)));
-        c = mix(c, uFog * 1.35, cloud * 0.3 * smoothstep(0.02, 0.3, up));
-        // The same sky after the rain
-        vec3 blue = mix(uFog, vec3(0.045, 0.16, 0.42), pow(smoothstep(0.0, 0.75, up), 0.55));
-        float sun = max(dot(d, normalize(vec3(-0.7, 0.8, 0.5))), 0.0);
-        blue += vec3(1.0, 0.8, 0.5) * (0.12 * pow(sun, 6.0) + 0.5 * pow(sun, 90.0));
-        blue = mix(blue, vec3(0.86, 0.86, 0.84), smoothstep(0.5, 0.86, clouds(at * 0.7 + vec2(uTime * 0.008, 4.0))) * 0.6 * smoothstep(0.02, 0.25, up));
-        c = mix(c, blue, uClear);
-        // The town that went on without it, far away in the haze
-        float a = atan(d.x, -d.z);
-        float roof = 0.012 + 0.03 * noise(vec2(a * 9.0, 3.0)) + 0.022 * hash(vec2(floor(a * 60.0), 1.0)) * step(0.35, noise(vec2(a * 14.0, 8.0)));
-        c = mix(c, uFog * 0.74, step(d.y, roof) * 0.75);
+        if (uClear < 1.0) {
+          float cloud = smoothstep(0.38, 0.78, clouds(at * 0.9 + vec2(uTime * 0.006, 0.0)));
+          c = mix(c, uFog * 1.35, cloud * 0.3 * smoothstep(0.02, 0.3, up));
+        }
+        if (uClear > 0.0) {
+          float round = atan(d.x, -d.z) / 6.28318 + 0.62 + uTime * 0.00012;
+          float high = asin(clamp(d.y, -1.0, 1.0)) / 1.38;
+          // No seam where the angle jumps, and no star of stretched clouds overhead
+          vec3 blue = textureLod(uSky, vec2(round, 1.0 - clamp(high, 0.004, 0.996)), 0.0).rgb;
+          blue = mix(blue, vec3(0.1, 0.24, 0.52), smoothstep(0.7, 0.98, high));
+          blue = mix(blue * 0.62, uFog, 0.75 * smoothstep(0.16, 0.0, high));
+          float sun = max(dot(d, normalize(vec3(-0.7, 0.8, 0.5))), 0.0);
+          blue += vec3(1.0, 0.82, 0.55) * (0.1 * pow(sun, 8.0) + 0.6 * pow(sun, 200.0));
+          c = mix(c, blue, uClear);
+        }
         gl_FragColor = vec4(c, 1.0);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }`,
   }));
-  sky.renderOrder = -1;
+  sky.renderOrder = 5; // last of all, only where nothing stands in front
   sky.frustumCulled = false;
   air.add(sky);
 
-  // The land goes on past the yard, into the haze
-  const land = new Mesh(new CircleGeometry(225, 40).rotateX(-Math.PI / 2), new MeshBasicMaterial({ color: LAND[0] }));
+  const woods = new Mesh(new CylinderGeometry(118, 118, 23, 64, 1, true), new MeshBasicMaterial({ map: pictures.trees, side: BackSide, alphaTest: 0.4, alphaToCoverage: true }));
+  const uWoods = { value: 0 };
+  woods.material.onBeforeCompile = (shader) => {
+    shader.uniforms.uClear = uWoods;
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', '#include <common>\nuniform float uClear;')
+      .replace('#include <opaque_fragment>', `outgoingLight = mix(vec3(dot(outgoingLight, vec3(0.2126, 0.7152, 0.0722))) * 0.95, outgoingLight, uClear) * 0.5;
+        #include <opaque_fragment>`);
+  };
+  woods.position.set(9, 10.6, 0);
+  air.add(woods);
+
+  // The land goes on past the walls, into the haze
+  const round = new CircleGeometry(225, 40).rotateX(-Math.PI / 2);
+  {
+    const [p, uv] = [round.attributes.position, round.attributes.uv];
+    for (let k = 0; k < p.count; k++) uv.setXY(k, p.getX(k) / 1.7, p.getZ(k) / 1.7);
+    round.setAttribute('light', new BufferAttribute(new Float32Array(p.count * 4).fill(0.39), 4));
+  }
+  const land = new Mesh(round, surfaces.make('ground', 'points', wave));
   land.position.y = -0.2;
+  land.renderOrder = 4;
   air.add(land);
 
   // The rainbow stands behind the factory, square to where the ride starts, and is wider than all of it
@@ -162,7 +185,7 @@ export function createArrival(model, light, surfaces, wave, powder) {
     sky.material.uniforms.uTime.value = t;
     sky.material.uniforms.uClear.value = clear;
     sky.material.uniforms.uFog.value.lerpColors(YARD, CLEAR, clear);
-    land.material.color.lerpColors(LAND[0], LAND[1], clear);
+    uWoods.value = clear;
     fresh -= dt;
     if (fresh < 0 && clear > 0.3) {
       // The chimneys smoke again, in every colour
@@ -170,7 +193,7 @@ export function createArrival(model, light, surfaces, wave, powder) {
       const name = COLORS[turn++ % 7];
       // Powder stops in the air quickly, so it is let go all along the plume
       const along = Math.random() ** 1.4;
-      crack.copy(CHIMNEYS[turn % 2]);
+      crack.copy(CHIMNEYS[turn % 3]);
       crack.x += along ** 1.5 * 13;
       crack.y += along * 9;
       powder.burst(crack, PAINT[name], 2, { size: 1.6 + along * 4, lasts: 5, force: 0.6, spread: 0.5 + along * 1.6, push: { x: 2.4, y: 2.2, z: 0 } });
@@ -241,7 +264,7 @@ export function createArrival(model, light, surfaces, wave, powder) {
 
     dispose() {
       owned.forEach((x) => x.dispose());
-      for (const x of [sky, land, bow]) { x.geometry.dispose(); x.material.dispose(); }
+      for (const x of [sky, woods, land, bow]) { x.geometry.dispose(); x.material.dispose(); }
     },
   };
 }

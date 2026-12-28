@@ -4,6 +4,7 @@ blender -b --factory-startup -t 8 -P tools/blender/outside.py -- [preview] [bake
 Uses the same coordinates as the grey room: its front wall stands at z = 9, and the gate is in that wall.
 Writes tools/blender/outside.blend, which can be opened and changed by hand.
 """
+import json
 import math
 import os
 import sys
@@ -14,9 +15,10 @@ import numpy as np
 from mathutils import Matrix, Vector
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from kit import BAKE, RANGE, ROOT, Part, add_points, at, bake_points, bar_between, choose, fade, leaf_on, path, shuffle, srgb, tube_between, vary  # noqa: E402
+from kit import BAKE, RANGE, ROOT, Part, add_points, at, bake_points, bar_between, choose, crown_shade, fade, path, shuffle, srgb, tube_between  # noqa: E402
 
 PI = math.pi
+PLAN = json.load(open(os.path.join(ROOT, 'src', 'garden.json')))
 FRONT = 9.6  # the face of the front wall
 bpy.ops.wm.read_factory_settings(use_empty=True)
 big = Part('big')  # ground, walls and roofs: these get a real light picture
@@ -82,7 +84,7 @@ def sheet(part, mat, a, b, z0, z1, thick=0.12):
 
 # ---------------------------------------------------------------- the yard
 # the hall and the garden have floors of their own
-for x, z, wide, deep in ((0, 39.15, 92, 59.7), (-28.3, -5.85, 35.4, 30.3), (28.3, -5.85, 35.4, 30.3), (-28.9, -33, 34.2, 24), (31.8, -33, 28.4, 24), (2.65, -43, 28.9, 4)):
+for x, z, wide, deep in ((9, 39.15, 110, 59.7), (-28.3, -5.85, 35.4, 30.3), (37.3, -5.85, 53.4, 30.3), (-28.9, -33, 34.2, 24), (40.8, -33, 46.4, 24), (2.65, -43, 28.9, 4)):
     big.box('ground', (x, -0.15, z), (wide, 0.3, deep), bevel=0)
 for x in (-1.0, 1.0):  # rails that run in under the gate
     fine.box('steel.steel', (x * 0.72, 0.035, 34), (0.07, 0.09, 49), bevel=0.012, segments=1)
@@ -93,201 +95,266 @@ for i in range(58):
 ways = Part('ways')
 path(ways, 'earth', [(0, 10.3), (-0.5, 14.5), (-5, 17.2), (-13, 16.4), (-18, 11), (-18.2, -10), (-17.6, -22), (-15, -27), (-11.5, -27)], 0.85, R)
 path(ways, 'earth', [(0.3, 13), (0.6, 22), (0.2, 40), (0, 60)], 1.5, R, 0.006)
-path(ways, 'earth', [(1, 16.5), (9, 18.6), (14.7, 18), (14.7, 16.7)], 0.7, R, 0.01)
+path(ways, 'earth', [(0.6, 20), (10, 23.5), (24, 27), (35, 27), (35, 21)], 1.1, R, 0.01)
+path(ways, 'earth', [(9, 23), (15.5, 17), (16.2, 9), (16.2, 4)], 0.9, R, 0.008)
+path(ways, 'earth', [(15.6, 9), (13, 7), (11.2, 6.5)], 0.6, R, 0.012)
 
-# ---------------------------------------------------------------- the low hall with the gate; the high one leans over it
-W, E = -11.4, 3.4  # its two sides
-LOW, HIGH = 7.4, 10.9  # its roof climbs from the first to the second
+# ---------------------------------------------------------------- three buildings of brick, joined to one L
+# On the left the paint house (the grey room is inside, and this is the way in), then a low wing with glass
+# on its roof, and on the right the great hall, which comes forward. Its doors are still locked.
+W, E = -11.4, 10.6          # the paint house
+WING, HX0, HX1 = 3.0, 26.0, 44.0  # the face of the wing; the two sides of the great hall
+HZ0, HZ1 = -14.0, 20.0
 BACK = -20.4
+LOW, EAVE, RIDGE = 6.7, 9.6, 14.8
 RAINBOW = ('red', 'flame', 'yellow', 'lime', 'blue', 'indigo', 'violet')
-BAY = (FRONT - BACK) / 7
-WALL, TALL = 'plaster.wall', 'plaster.sun'
-# the plinth it stands on
-for x, z, wide, deep in ((-12.5, -5.0, 2.4, 33.0), (-7.9, 10.55, 7.0, 1.9), (12.3, 13.1, 18.6, 7.0)):
-    big.box('concrete', (x, 0.14, z), (wide, 0.34, deep), bevel=0)
-    fine.box('concrete', (x, 0.32, z + deep / 2), (wide + 0.1, 0.12, 0.3), bevel=0.02, segments=1)
-fine.box('concrete', (-13.65, 0.32, -5.0), (0.3, 0.12, 33.1), bevel=0.02, segments=1)
+BRICK, STONE, ROOF = 'redbrick', 'stone', 'roof'
+MID = (HX0 + HX1) / 2
 
-up = (HIGH - LOW) / (E - W)
-for i, c in enumerate(RAINBOW):  # seven upright bands, with the gate cut out of them
-    cuts = [W + (E - W) * k / 7 for k in (i, i + 1)]
-    edges = sorted({*cuts, *(x for x in (-1.8, 1.8) if cuts[0] < x < cuts[1])})
-    for x0, x1 in zip(edges, edges[1:]):
-        foot = 4.15 if -1.8 <= (x0 + x1) / 2 <= 1.8 else 0
-        prism(big, f'plaster.{c}', [(x0, foot), (x1, foot), (x1, LOW + (x1 - W) * up), (x0, LOW + (x0 - W) * up)], 9.16, FRONT)
-for x in (W + 0.12, *(W + (E - W) * k / 7 for k in range(1, 7)), E - 0.12):  # upright irons on the end wall
-    top = LOW + (x - W) * up
-    foot = 5.0 if abs(x) < 2 else 0  # nothing stands in the gate
-    fine.box('iron', (x, (top + foot) / 2, FRONT + 0.06), (0.13, top - foot, 0.1), bevel=0.01, segments=1)
-fine.box('iron', ((W + E) / 2 - 0.5, 5.02, FRONT + 0.05), (E - W - 1, 0.14, 0.1), bevel=0.01, segments=1)
-for x in (-9.75, -6.5):
-    window(x, 2.7, FRONT, 2.3, 2.3, cols=5, rows=4)
 
-for i, c in enumerate(RAINBOW):  # seven bays, one for every colour, up the wall and over the roof
-    z1 = FRONT - BAY * i
-    z0, mid = z1 - BAY, z1 - BAY / 2
-    big.box(f'plaster.{c}', (W + 0.2, LOW / 2, mid), (0.4, LOW, BAY), bevel=0)
-    window(W, 3.75, mid, 2.9, 1.9, '-x', 9, 2)
-    fine.box(f'paint.{c}', (W - 0.06, 1.62, mid), (0.1, 1.9, 2.9), bevel=0.01, segments=1)
-    for k in range(5):
-        fine.box('iron', (W - 0.12, 1.62, mid - 1.3 + k * 0.65), (0.05, 1.9, 0.07), bevel=0, segments=1)
-    fine.box('iron', (W - 0.34, 5.12, mid), (0.75, 0.07, 3.5), (0, 0, 0.32), 0.01, 1)  # a small hood
-    fine.box('concrete', (W - 0.1, LOW / 2, z1 if i else z1 - 0.2), (0.44, LOW, 0.42), bevel=0.02, segments=1)
-    over = 0.7
-    sheet(big, f'paint.{c}', (W - over, LOW - over * up + 0.1), (E, HIGH + 0.1), z0, z1 + (0.55 if i == 0 else 0))
-    for z in (z1, z1 - BAY / 3, z1 - BAY * 2 / 3):
-        sheet(fine, 'iron' if z == z1 else f'paint.{c}', (W - over, LOW - over * up + 0.2), (E, HIGH + 0.2), z - 0.06, z + 0.06, 0.1)
-sheet(fine, 'iron', (W - 0.75, LOW - 0.75 * up + 0.06), (E, HIGH + 0.06), FRONT + 0.52, FRONT + 0.64, 0.34)
-fine.pipe('iron', [(W - 0.8, LOW - 0.12, FRONT + 0.5), (W - 0.8, LOW - 0.12, BACK)], 0.1, 0.1, 10, collars=2.4)  # the gutter
-for z in (FRONT - 0.2, FRONT - BAY * 3, FRONT - BAY * 6):
-    fine.pipe('iron', [(W - 0.8, LOW - 0.15, z), (W - 0.8, LOW - 0.6, z), (W - 0.34, LOW - 1.1, z), (W - 0.34, 0.3, z)], 0.07, 0.2, 10, collars=1.6)
+def pillar(x, z, top, wide=1.0, cap=True):
+    """A corner of stone that stands a little higher than the wall"""
+    fine.box(STONE, (x, top / 2, z), (wide, top, wide), bevel=0.05)
+    fine.box(STONE, (x, 0.3, z), (wide + 0.22, 0.62, wide + 0.22), bevel=0.05)
+    if cap:
+        fine.box(STONE, (x, top + 0.1, z), (wide + 0.36, 0.24, wide + 0.36), bevel=0.05)
+        fine.box(STONE, (x, top + 0.36, z), (wide + 0.14, 0.34, wide + 0.14), bevel=0.06)
+        fine.box(ROOF, (x, top + 0.58, z), (wide + 0.3, 0.12, wide + 0.3), bevel=0.02)
 
-# ---------------------------------------------------------------- the high hall
-E2, MID = 16.2, 9.8
-EAVE, RIDGE = 14.4, 19.4
-pitch = (RIDGE - EAVE) / (MID - E)
-prism(big, TALL, [(E, 0), (E2, 0), (E2, EAVE), (MID, RIDGE), (E, EAVE)], 9.16, FRONT)
-big.box(TALL, (E + 0.2, (HIGH + EAVE) / 2 - 0.3, (FRONT + BACK) / 2), (0.4, EAVE - HIGH + 0.6, FRONT - BACK), bevel=0)
-big.box(TALL, (E2 - 0.2, EAVE / 2, (FRONT + BACK) / 2), (0.4, EAVE, FRONT - BACK), bevel=0)
-for i in range(7):
-    z = FRONT - BAY * (i + 0.5)
-    window(E, 12.7, z, 2.2, 1.7, '-x', 4, 3, 0.75 if i == 4 else 0)
-    fine.box('iron', (E - 0.05, (HIGH + EAVE) / 2, z + BAY / 2 - (0.12 if i == 0 else 0)), (0.12, EAVE - HIGH, 0.2), bevel=0.01, segments=1)
-SHEETS = 14
-long = (FRONT + 0.6 - BACK) / SHEETS
-for s in (-1, 1):
-    a, b = (MID + s * 7.1, EAVE - 0.7 * pitch + 0.1), (MID, RIDGE + 0.1)
-    sheet(big, 'paint.sea', a, b, BACK, FRONT + 0.6, 0.14)
-    if s < 0:
-        for k in range(1, SHEETS):
-            sheet(fine, 'iron' if k % 2 else 'paint.sea', (a[0], a[1] + 0.12), (b[0], b[1] + 0.12), BACK + long * k - 0.06, BACK + long * k + 0.06, 0.1)
-    sheet(fine, 'iron', (a[0], a[1] - 0.04), (b[0], b[1] - 0.04), FRONT + 0.58, FRONT + 0.7, 0.38)
-fine.rod('iron', (MID, RIDGE + 0.2, (FRONT + 0.6 + BACK) / 2), 0.17, FRONT + 0.6 - BACK, (PI / 2, 0, 0), 12)
-for x in (E + 0.12, 7.4, 12.2, 14.2, E2 - 0.12):
-    top = EAVE + (6.4 - abs(x - MID)) * pitch
-    y0 = 4.8 if 8 < x < 16 else 0
-    fine.box('iron', (x, (top + y0) / 2, FRONT + 0.06), (0.13, top - y0, 0.1), bevel=0.01, segments=1)
-fine.box('iron', (MID, EAVE - 0.1, FRONT + 0.06), (12.7, 0.2, 0.14), bevel=0.01, segments=1)
-fine.pipe('steel.steel', [(6.9, 8.4, FRONT + 0.35), (E2 + 0.4, 8.4, FRONT + 0.35), (E2 + 0.4, 8.4, 4)], 0.14, 0.4, 12, collars=1.7)
-window(13.2, 11.6, FRONT, 1.5, 2.2, cols=3, rows=4)
-window(9.8, 11.6, FRONT, 1.5, 2.2, cols=3, rows=4, lit=0.35)
 
-# someone is up there, under the roof
-AT = (MID, 16.35, FRONT)
-fine.rod('iron', AT, 1.26, 0.24, (PI / 2, 0, 0), 48, 0.03)
-fine.rod('glow', (AT[0], AT[1], AT[2] + 0.09), 1.06, 0.1, (PI / 2, 0, 0), 48, 0.005)
-for r in (0, PI / 4, PI / 2, -PI / 4):
-    fine.box('iron', (AT[0], AT[1], AT[2] + 0.17), (2.12, 0.06, 0.05), (0, 0, r), 0)
-fine.ring('iron', (AT[0], AT[1], AT[2] + 0.16), 1.07, 0.06, (PI / 2, 0, 0), 48, 8)
-fine.ring('iron', (AT[0], AT[1], AT[2] + 0.16), 0.48, 0.035, (PI / 2, 0, 0), 36, 8)
+def on(side, x, z):
+    """Writes on a wall that faces +z, +x or -x: along it, up, out of it"""
+    if side == 'z':
+        return lambda u, y, d: (x + u, y, z + d), lambda a, h, t: (a, h, t)
+    s = 1 if side == 'x' else -1
+    return lambda u, y, d: (x + s * d, y, z - s * u), lambda a, h, t: (t, h, a)
 
-for z, c in ((3.2, 'red'), (-7.4, 'yellow')):  # two little houses on the roof
-    x0, x1, half = 4.9, 9.0, 1.45
-    y0, y1 = EAVE + (x0 - E) * pitch, 18.0
-    prism_x(big, TALL, [(z - half, y0 - 0.4), (z + half, y0 - 0.4), (z + half, y1), (z, y1 + 1.05), (z - half, y1)], x0, x1)
-    window(x0, (y0 + y1) / 2 + 0.15, z, 1.9, 1.7, '-x', 4, 3, 0.4 if c == 'red' else 0, False)
-    lean = math.atan2(1.05, half)
+
+def arched_door(x, z, wide, high, side='z', colour='green'):
+    """Two old leaves under a round arch of stone. high: up to the top of the arch"""
+    at_, size = on(side, x, z)
+    half, rise = wide / 2, wide * 0.3
+    r = (half * half + rise * rise) / (2 * rise)
+    spring, cy = high - rise, high - r
+    span = math.asin(half / r)
+    curve = lambda u, more=0.0: cy + math.sqrt(max((r + more) ** 2 - u * u, 0))
+    n = 12
+    boards = n * 2
+    for k in range(boards):  # upright boards
+        u0, u1 = -half + wide * k / boards, -half + wide * (k + 1) / boards
+        top = min(curve(u0), curve(u1))
+        fine.box(f'paint.{colour}', at_((u0 + u1) / 2, top / 2 + 0.02, 0.05), size(wide / boards - 0.012, top, 0.07), bevel=0.008, segments=1)
     for s in (-1, 1):
-        big.box(f'paint.{c}', ((x0 + x1) / 2 - 0.35, y1 + 0.47, z + s * (half / 2 + 0.12)), (x1 - x0 + 0.5, 0.12, math.hypot(half, 1.05) + 0.45), (s * lean, 0, 0), bevel=0)
-        fine.box('iron', (x0 - 0.56, y1 + 0.46, z + s * (half / 2 + 0.12)), (0.1, 0.26, math.hypot(half, 1.05) + 0.45), (s * lean, 0, 0), 0.01, 1)
+        for y in (0.32, spring * 0.52, spring - 0.12):
+            fine.box(f'paint.{colour}', at_(s * half / 2, y, 0.11), size(half - 0.1, 0.17, 0.05), bevel=0.01, segments=1)
+            fine.box('iron', at_(s * (half - 0.35), y, 0.145), size(0.62, 0.06, 0.02), bevel=0.004, segments=1)
+        fine.box('steel.steel', at_(s * 0.16, 1.2, 0.15), size(0.05, 0.36, 0.06), bevel=0.01, segments=1)
+        for k in range(int(spring / 0.42) + 1):  # stones up the side, one long, one short
+            w = 0.5 if k % 2 else 0.34
+            fine.box(STONE, at_(s * (half + w / 2 - 0.04), 0.21 + k * 0.42, 0.09), size(w, 0.405, 0.3), bevel=0.02, segments=1)
+    fine.box('paint.dark', at_(0, spring / 2, 0.095), size(0.03, spring + rise, 0.02), bevel=0)
+    fine.box('iron', at_(0.05, 1.5, 0.15), size(0.5, 0.05, 0.05), bevel=0.008, segments=1)  # the bar, and its lock
+    fine.box('steel.brass', at_(0, 1.4, 0.19), size(0.15, 0.17, 0.07), bevel=0.02, segments=1)
+    stones = 11
+    for k in range(stones):
+        a = -span + 2 * span * (k + 0.5) / stones
+        long = 0.5 if k == stones // 2 else 0.38
+        m = r + long / 2 - 0.03
+        turn = -a if side == 'z' else 0
+        rot = (0, 0, turn) if side == 'z' else ((-a if side == 'x' else a), 0, 0)
+        fine.box(STONE, at_(math.sin(a) * m, cy + math.cos(a) * m, 0.1), size(2 * span * (r + long / 2) / stones - 0.012, long, 0.32), rot, 0.02, 1)
+    fine.box(STONE, at_(0, 0.05, 0.35), size(wide + 0.9, 0.16, 0.9), bevel=0.03, segments=1)
 
-# ---------------------------------------------------------------- the two chimneys
-CX, CZ = 5.75, 12.4
-fine.lathe('paint.red', (CX, 0.3, CZ), [(1.62, 0), (1.62, 0.35), (1.5, 0.4), (1.5, 2.4), (1.66, 2.45), (1.66, 2.65), (1.5, 2.7), (1.5, 4.7), (1.72, 4.75), (1.72, 5.0), (1.2, 5.05)], sides=56)
-fine.lathe('paint.dark', (CX, 5.3, CZ), [(1.12, 0), (1.12, 6.6)], sides=44)
-for k in range(18):
-    a = 2 * PI * k / 18
-    fine.box('steel.steel', (CX + math.cos(a) * 1.34, 8.5, CZ + math.sin(a) * 1.34), (0.1, 6.5, 0.1), (0, -a, 0), 0)
-for k in range(6):
-    fine.ring('steel.steel', (CX, 5.75 + k * 1.15, CZ), 1.36, 0.07, sides=48, tube=6)
-fine.lathe('paint.flame', (CX, 11.7, CZ), [(1.2, 0), (1.5, 0.05), (1.5, 0.3), (1.38, 0.35), (1.34, 3), (1.3, 6), (1.27, 8.2), (1.42, 8.25), (1.42, 8.5), (1.26, 8.55), (1.22, 11.4), (1.42, 11.5), (1.42, 11.9), (1.16, 11.95), (1.05, 11.9), (1.05, 10.6), (0, 10.6)], sides=56)
-fine.lathe('paint.red', (MID + 0.4, 16.5, -12.5), [(1.15, 0), (1.12, 5), (1.3, 5.05), (1.3, 5.3), (1.1, 5.35), (1.05, 10.4), (1.24, 10.5), (1.24, 10.85), (1.0, 10.9), (0.9, 10.8), (0.9, 9.8), (0, 9.8)], sides=44)
-for a in (0.6, 2.7, 4.8):  # what holds the front one up
-    tube_between(fine, 'iron', (CX + math.cos(a) * 1.4, 20, CZ + math.sin(a) * 1.4), (CX + math.cos(a) * 1.4 * (1 if a > 3 else 2.2), EAVE + 1.2, FRONT + 0.1), 0.03, 6)
 
-# ---------------------------------------------------------------- the small house beside them, with a tank on its flat roof
-SX0, SX1, SZ, SH = 8.6, 17.4, 15.0, 4.7
-big.box('plaster.sea', ((SX0 + SX1) / 2, SH / 2, (SZ + FRONT) / 2), (SX1 - SX0, SH, SZ - FRONT), bevel=0)
-big.box('concrete', ((SX0 + SX1) / 2, SH + 0.1, (SZ + FRONT) / 2 + 0.1), (SX1 - SX0 + 0.5, 0.42, SZ - FRONT + 0.4), bevel=0)
-for x in (SX0 + 0.15, 13.0, SX1 - 0.15):
-    fine.box('concrete', (x, SH / 2, SZ + 0.05), (0.36, SH, 0.2), bevel=0.02, segments=1)
-window(10.8, 2.85, SZ, 2.0, 1.6, cols=4, rows=3, lit=0.3)
-window(SX0, 2.85, 12.6, 1.8, 1.6, '-x', cols=4, rows=3)
-fine.box('paint.red', (14.7, 1.6, SZ + 0.04), (1.5, 2.7, 0.1), bevel=0.02)
-fine.box('concrete', (14.7, 3.05, SZ + 0.1), (1.9, 0.2, 0.36), bevel=0.02)
-fine.box('steel.steel', (15.2, 1.6, SZ + 0.14), (0.06, 0.3, 0.06), bevel=0.01)
-window(16.4, 2.85, SZ, 0.9, 1.6, cols=2, rows=3)
-TX, TZ = 13.4, 12.0
-fine.lathe('steel.steel', (TX, SH + 0.35, TZ), [(0, 0), (1.0, 0), (1.05, 0.1), (1.05, 2.1), (0.8, 2.4), (0, 2.6)], sides=40)
+def small_door(x, z, side, colour):
+    at_, size = on(side, x, z)
+    fine.box(f'paint.{colour}', at_(0, 1.3, 0.06), size(1.3, 2.5, 0.08), bevel=0.015, segments=1)
+    for y, h in ((0.62, 0.8), (1.75, 1.1)):
+        for u in (-0.3, 0.3):
+            fine.box(f'paint.{colour}', at_(u, y, 0.11), size(0.48, h, 0.04), bevel=0.015, segments=1)
+    for s in (-1, 1):
+        fine.box(STONE, at_(s * 0.79, 1.3, 0.08), size(0.28, 2.6, 0.26), bevel=0.02, segments=1)
+    fine.box(STONE, at_(0, 2.72, 0.1), size(2.1, 0.34, 0.34), bevel=0.03, segments=1)
+    fine.box(STONE, at_(0, 0.05, 0.3), size(1.9, 0.16, 0.8), bevel=0.03, segments=1)
+    fine.lathe('steel.brass', at_(0.5, 1.22, 0.16), [(0, -0.05), (0.045, -0.03), (0.045, 0.03), (0, 0.05)], sides=14)
+
+
+def pane(x, y, z, w, h, side='z', cols=4, rows=4, lit=0.0):
+    """A window with a stone above and below it"""
+    window(x, y, z, w, h, side, cols, rows, lit, False)
+    at_, size = on(side, x, z)
+    fine.box(STONE, at_(0, y + h / 2 + 0.2, 0.06), size(w + 0.5, 0.36, 0.26), bevel=0.03, segments=1)
+    fine.box(STONE, at_(0, y - h / 2 - 0.12, 0.11), size(w + 0.4, 0.2, 0.36), bevel=0.03, segments=1)
+    for s in (-1, 1):
+        fine.box(BRICK, at_(s * (w / 2 + 0.13), y, 0.03), size(0.24, h, 0.1), bevel=0.01, segments=1)
+
+
+def courses(a, b, side, y=0.0):
+    """The foot of a wall, and a band of stone under its roof. a, b: from and to, along it"""
+    (x0, z0), (x1, z1) = a, b
+    out = {'z': (0, 0.06), 'x': (0.06, 0), '-x': (-0.06, 0)}[side]
+    x, z = (x0 + x1) / 2 + out[0], (z0 + z1) / 2 + out[1]
+    along = abs(x1 - x0) + abs(z1 - z0)
+    size = (lambda h, t: (along, h, t)) if side == 'z' else (lambda h, t: (t, h, along))
+    return x, z, size
+
+
+# --- the paint house
+for x0, x1, foot in ((W, -1.8, 0), (-1.8, 1.8, 4.15), (1.8, E, 0)):
+    prism(big, BRICK, [(x0, foot), (x1, foot), (x1, LOW), (x0, LOW)], 9.16, FRONT)
+big.box(BRICK, (W + 0.2, LOW / 2, (FRONT + BACK) / 2), (0.4, LOW, FRONT - BACK), bevel=0)
+big.box(BRICK, (E - 0.2, LOW / 2, (FRONT + WING) / 2), (0.4, LOW, FRONT - WING), bevel=0)
+# --- the wing
+prism(big, BRICK, [(E, 0), (HX0, 0), (HX0, LOW), (E, LOW)], WING - 0.4, WING)
+big.box(BRICK, ((17.4 + HX0) / 2, LOW / 2, BACK + 0.2), (HX0 - 17.4, LOW, 0.4), bevel=0)
+big.box(BRICK, (HX0 - 0.2, LOW / 2, (BACK + HZ0) / 2), (0.4, LOW, HZ0 - BACK), bevel=0)
+# one flat roof over both
+for x0, x1, z1 in ((W, E, FRONT), (E, HX0, WING)):
+    big.box(ROOF, ((x0 + x1) / 2, LOW + 0.02, (z1 + BACK) / 2), (x1 - x0, 0.2, z1 - BACK), bevel=0)
+for a, b, side in (((W, FRONT), (E, FRONT), 'z'), ((W, FRONT), (W, BACK), '-x'), ((E, FRONT), (E, WING), 'x'), ((E, WING), (HX0, WING), 'z')):
+    x, z, size = courses(a, b, side)
+    fine.box(STONE, (x, LOW + 0.14, z), size(0.3, 0.62), bevel=0.04, segments=1)
+    fine.box(STONE, (x, LOW - 0.36, z), size(0.16, 0.2), bevel=0.03, segments=1)
+    if side == 'z' and a[0] == W:  # not across the gate
+        for x0, x1 in ((W, -2.3), (2.3, E)):
+            fine.box(STONE, ((x0 + x1) / 2, 0.26, z), (x1 - x0, 0.54, 0.24), bevel=0.04, segments=1)
+    else:
+        fine.box(STONE, (x, 0.26, z), size(0.54, 0.24), bevel=0.04, segments=1)
+for x, z in ((W + 0.1, FRONT - 0.1), (E - 0.1, FRONT - 0.1), (W + 0.1, BACK + 0.4)):
+    pillar(x, z, 7.3, 1.05)
+for z in (2.1, -5.4, -12.9):
+    pillar(W, z, LOW - 0.2, 0.7, False)
+pane(-6.9, 3.0, FRONT, 2.7, 2.3, cols=5, lit=0.25)
+pane(6.4, 3.0, FRONT, 2.7, 2.3, cols=5)
+for z in (5.7, -1.6, -9.1, -16.6):
+    pane(W, 3.4, z, 3.0, 2.2, '-x', 6, 4)
+small_door(E, 6.5, 'x', 'blue')
+arched_door(16.2, WING, 3.3, 3.9)
+pane(22.2, 3.3, WING, 2.5, 2.1, cols=5, lit=0.2)
+fine.pipe('iron', [(12.2, LOW - 0.2, WING + 0.2), (12.2, 0.3, WING + 0.2)], 0.07, 0.1, 10, collars=1.6)
+fine.pipe('iron', [(-3.9, LOW - 0.2, FRONT + 0.2), (-3.9, 0.3, FRONT + 0.2)], 0.07, 0.1, 10, collars=1.6)
+
+# the glass on the roof: three wedges that look to the front
+TEETH = [(1.0, 0), (9.4, 0), (17.8, 0)]
+for x0, _ in TEETH:
+    x1, z1, z0, y0, y1 = x0 + 7.4, 1.6, -6.4, LOW + 0.1, LOW + 4.3
+    for x in (x0, x1):
+        prism_x(big, ROOF, [(z1, y0), (z1, y0 + 0.5), (z0, y1), (z0, y0)], x - 0.08, x + 0.08)
+    big.box(ROOF, ((x0 + x1) / 2, (y0 + y1) / 2, z0), (x1 - x0, y1 - y0, 0.16), bevel=0)
+    slope = Vector((0, y1 - y0 - 0.5, z0 - z1))
+    long, lean = slope.length, math.atan2(slope.y, -slope.z)
+    base = Vector((0, y0 + 0.5, z1))
+    fine.box('iron', ((x0 + x1) / 2, y0 + 0.27, z1), (x1 - x0, 0.5, 0.14), bevel=0.01, segments=1)
+    cols, rows = 8, 6
+    for i in range(cols):
+        for j in range(rows):
+            if R.random() < 0.05:
+                continue
+            p = base + slope * ((j + 0.5) / rows)
+            fine.box('lens.teal' if R.random() > 0.06 else 'glow', (x0 + (i + 0.5) * (x1 - x0) / cols, p.y, p.z), ((x1 - x0) / cols - 0.03, 0.03, long / rows - 0.03), (lean, 0, 0), 0)
+    for i in range(cols + 1):
+        p = base + slope * 0.5
+        fine.box('steel.steel', (x0 + i * (x1 - x0) / cols, p.y + 0.03, p.z), (0.07 if i % 4 else 0.13, 0.09, long), (lean, 0, 0), 0)
+    for j in range(rows + 1):
+        p = base + slope * (j / rows)
+        fine.box('steel.steel', ((x0 + x1) / 2, p.y + 0.02, p.z), (x1 - x0, 0.08, 0.07), (lean, 0, 0), 0)
+    fine.box('iron', ((x0 + x1) / 2, y1 + 0.05, z0), (x1 - x0 + 0.3, 0.14, 0.34), bevel=0.01, segments=1)
+
+# --- the great hall
+prism(big, BRICK, [(HX0, 0), (HX1, 0), (HX1, EAVE), (MID, RIDGE), (HX0, EAVE)], HZ0, HZ1)
+pitch = (RIDGE - EAVE) / (MID - HX0)
+for s in (-1, 1):
+    a, b = (MID + s * 9.5, EAVE - 0.5 * pitch + 0.14), (MID, RIDGE + 0.14)
+    sheet(big, ROOF, a, b, HZ0 - 0.4, HZ1 + 0.5, 0.2)
+    sheet(fine, STONE, (a[0], a[1] - 0.12), (b[0], b[1] - 0.12), HZ1 + 0.1, HZ1 + 0.52, 0.42)
+    fine.pipe('iron', [(MID + s * 9.6, EAVE - 0.3, HZ1), (MID + s * 9.6, EAVE - 0.3, HZ0)], 0.1, 0.1, 10, collars=3)
+fine.rod('iron', (MID, RIDGE + 0.24, (HZ0 + HZ1) / 2), 0.15, HZ1 - HZ0 + 0.9, (PI / 2, 0, 0), 12)
+for x in (HX0, HX1):
+    for z in (HZ1 - 0.1, HZ0 + 0.1):
+        pillar(x, z, EAVE + 0.9, 1.5)
+    side = '-x' if x == HX0 else 'x'
+    x_, z_, size = courses((x, HZ1), (x, HZ0), side)
+    fine.box(STONE, (x_, 0.3, z_), size(0.62, 0.26), bevel=0.04, segments=1)
+    fine.box(STONE, (x_, EAVE - 0.5, z_), size(0.24, 0.24), bevel=0.03, segments=1)
+    for z in (13.6, 8.0) if x == HX0 else (15.4, 10.2, 5.0, -5.0, -10.2):
+        pane(x, 5.4, z, 3.0, 2.7, side, 5, 4, 0.12)
+for u0, u1 in ((HX0, 31.4), (38.6, HX1)):
+    fine.box(STONE, ((u0 + u1) / 2, 0.3, HZ1 + 0.06), (u1 - u0, 0.62, 0.26), bevel=0.04, segments=1)
+arched_door(HX1, 0.0, 3.4, 4.4, 'x')
+arched_door(HX0, 17.0, 2.4, 3.4, '-x')
+arched_door(MID, HZ1, 5.2, 5.6)
+# the long lantern on the ridge
+prism(big, ROOF, [(MID - 2.0, RIDGE - 1.0), (MID + 2.0, RIDGE - 1.0), (MID + 2.0, RIDGE + 0.9), (MID, RIDGE + 1.95), (MID - 2.0, RIDGE + 0.9)], -1.0, 14.0)
+for s in (-1, 1):
+    window(MID + s * 2.0, RIDGE + 0.32, 6.5, 14.2, 0.95, 'x' if s > 0 else '-x', 20, 1, 0.1, False)
+    lean = math.atan2(1.05, 2.0)
+    fine.box(ROOF, (MID + s * 1.08, RIDGE + 1.5, 6.5), (2.5, 0.12, 15.8), (0, 0, -s * lean), 0.01, 1)
+window(MID, RIDGE + 0.42, 14.02, 2.6, 0.9, 'z', 4, 1, 0, False)
+# the small tower behind it, with two vents
+big.box(BRICK, (MID, RIDGE + 1.1, -7.5), (4.4, 4.6, 4.6), bevel=0)
+fine.box(STONE, (MID, RIDGE + 3.45, -7.5), (4.9, 0.26, 5.1), bevel=0.04, segments=1)
+pane(MID, RIDGE + 1.9, -5.2, 2.0, 1.4, cols=4, rows=3)
+for x in (MID - 1.0, MID + 1.0):
+    fine.lathe('steel.steel', (x, RIDGE + 3.5, -7.5), [(0.5, 0), (0.42, 0.3), (0.42, 1.3), (0.72, 1.5), (0.78, 2.1), (0.72, 2.7), (0.45, 2.9), (0.45, 3.2), (0.6, 3.3), (0.6, 3.5), (0, 3.6)], sides=32)
+
+# the clock in the gable
+AT = (MID, 11.75, HZ1)
+fine.rod(STONE, AT, 1.42, 0.4, (PI / 2, 0, 0), 56, 0.05)
+fine.rod('glow', (AT[0], AT[1], AT[2] + 0.17), 1.14, 0.1, (PI / 2, 0, 0), 56, 0.005)
+fine.ring('iron', (AT[0], AT[1], AT[2] + 0.23), 1.14, 0.06, (PI / 2, 0, 0), 56, 8)
 for k in range(12):
-    a = 2 * PI * k / 12
-    fine.box('iron', (TX + math.cos(a) * 1.4, SH + 1.6, TZ + math.sin(a) * 1.4), (0.06, 2.7, 0.06), (0, -a, 0), 0)
-for y in (0.6, 1.6, 2.9):
-    fine.ring('iron', (TX, SH + y, TZ), 1.4, 0.045, sides=36, tube=6)
-fine.pipe('steel.steel', [(TX, SH + 2.8, TZ), (TX, SH + 3.4, TZ), (TX, SH + 3.4, FRONT + 0.1)], 0.13, 0.3, 12)
-for a, b in (((SX0, SZ), (SX1, SZ)), ((SX0, SZ), (SX0, FRONT))):  # a rail around the roof
-    n = 5
-    for k in range(n + 1):
-        x, z = a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n
-        fine.box('iron', (x, SH + 0.8, z), (0.05, 1.1, 0.05), bevel=0)
-    for y in (0.85, 1.32):
-        bar_between(fine, 'iron', (a[0], SH + y, a[1]), (b[0], SH + y, b[1]), 0.045, 0.045)
+    a = PI * k / 6
+    fine.box('paint.night', (AT[0] + math.sin(a) * 0.93, AT[1] + math.cos(a) * 0.93, AT[2] + 0.24), (0.08 if k % 3 else 0.12, 0.24 if k % 3 else 0.32, 0.03), (0, 0, -a), 0)
+for a, long, w in ((-0.95, 0.62, 0.1), (0.95, 0.88, 0.07)):  # ten past ten, for ever
+    fine.box('paint.night', (AT[0] + math.sin(a) * long * 0.42, AT[1] + math.cos(a) * long * 0.42, AT[2] + 0.27), (w, long, 0.03), (0, 0, -a), 0)
 
-# the open shed on the far side
-sheet(big, 'paint.blue', (E2, 9.4), (25.2, 6.5), -8, 11.4)
-for k in range(11):
-    sheet(fine, 'iron', (E2, 9.5), (25.2, 6.6), -8 + k * 1.93, -7.88 + k * 1.93, 0.08)
-sheet(fine, 'iron', (E2, 9.3), (25.2, 6.4), 11.36, 11.5, 0.34)
-for z in (-7, -1, 5, 11):
-    fine.box('iron', (24.6, 3.3, z), (0.24, 6.6, 0.24), bevel=0.01, segments=1)
-    bar_between(fine, 'iron', (24.6, 5.0, z), (22.6, 7.2, z), 0.1, 0.1)
-    if z < 11:
-        tube_between(fine, 'iron', (24.6, 0.2, z), (24.6, 6.2, z + 6), 0.04, 6)
-        tube_between(fine, 'iron', (24.6, 6.2, z), (24.6, 0.2, z + 6), 0.04, 6)
+# --- three tall chimneys behind them
+STACKS = ((13.6, -15.5), (19.4, -16.0), (25.2, -16.5))
+for x, z in STACKS:
+    fine.box(BRICK, (x, 5.0, z), (3.9, 7.0, 3.9), bevel=0.04)
+    fine.box(STONE, (x, 8.6, z), (4.2, 0.3, 4.2), bevel=0.05)
+    r = lambda y: 1.62 - 0.6 * (y - 8.6) / 19
+    fine.lathe(BRICK, (x, 0, z), [(r(8.7), 8.7)] + [(r(y), y) for y in np.linspace(9.5, 24.2, 12)], sides=48)
+    fine.lathe('paint.white', (x, 0, z), [(r(24.2) + 0.02, 24.2), (r(26.2) + 0.02, 26.2)], sides=48)
+    fine.lathe(BRICK, (x, 0, z), [(r(26.2), 26.2), (1.25, 26.45), (1.25, 27.0), (0.78, 27.0), (0.78, 25), (0, 25)], sides=48)
+    for y in (12, 16, 20):
+        fine.ring('iron', (x, y, z), r(y) + 0.02, 0.045, sides=48, tube=6)
+    for k in range(38):  # irons to climb up on
+        y = 9.2 + k * 0.44
+        fine.box('iron', (x, y, z + r(y) + 0.09), (0.4, 0.03, 0.16), bevel=0)
 
-# the water tank behind
-WX, WZ = -24.5, -26
-for a in range(6):
-    c, s = math.cos(a * PI / 3), math.sin(a * PI / 3)
-    tube_between(fine, 'iron', (WX + c * 3.0, 0, WZ + s * 3.0), (WX + c * 2.2, 13, WZ + s * 2.2), 0.13, 8)
-    c2, s2 = math.cos((a + 1) * PI / 3), math.sin((a + 1) * PI / 3)
-    for y in (4, 8.4):
-        k, k2 = 3.0 - 0.8 * y / 13, 3.0 - 0.8 * (y + 4.4) / 13
-        tube_between(fine, 'iron', (WX + c * k, y, WZ + s * k), (WX + c2 * k, y, WZ + s2 * k), 0.06, 6)
-        tube_between(fine, 'iron', (WX + c * k, y, WZ + s * k), (WX + c2 * k2, y + 4.4, WZ + s2 * k2), 0.03, 6)
-fine.lathe('paint.blue', (WX, 13, WZ), [(0, -1.2), (1.6, -0.7), (2.7, 0), (2.75, 0.1), (2.75, 4), (2.85, 4.05), (1.4, 5), (0, 5.5)], sides=44)
-for y in (0.2, 2, 3.9):
-    fine.ring('iron', (WX, 13 + y, WZ), 2.76, 0.05, sides=44, tube=6)
-
-# ---------------------------------------------------------------- the name: iron letters that stand off the wall, one colour each
+# ---------------------------------------------------------------- the names, on dark boards
 font = bpy.data.fonts.load('C:/Windows/Fonts/BebasNeue-Regular.ttf')  # OFL
-NAME_Y, letters = 6.12, []
-for k, char in enumerate('MEETRAVANI'):
-    curve = bpy.data.curves.new('name', 'FONT')
-    curve.body, curve.font, curve.size, curve.extrude, curve.bevel_depth = char, font, 2.15, 0.08, 0.012
-    curve.align_y, curve.resolution_u, curve.bevel_resolution = 'CENTER', 5, 1
-    text = bpy.data.objects.new('name', curve)
-    bpy.context.scene.collection.objects.link(text)
-    bpy.context.view_layer.update()
-    bm = bmesh.new()
-    me = bpy.data.meshes.new_from_object(text.evaluated_get(bpy.context.evaluated_depsgraph_get()))
-    bm.from_mesh(me)
-    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=0.0005)
-    bpy.data.objects.remove(text)
-    xs = [v.co.x for v in bm.verts]
-    letters.append((bm, min(xs), max(xs) - min(xs)))
-GAP = 0.44
-wide = sum(l[2] for l in letters) + GAP * 9
-x = -4.3 - wide / 2
-print('NAME', round(x, 2), round(x + wide, 2))
-fine.box('paint.night', (-4.3, NAME_Y, FRONT + 0.15), (wide + 0.7, 1.86, 0.08), bevel=0.01, segments=1)  # a dark board, so it reads from the yard
-for y in (NAME_Y - 0.5, NAME_Y + 0.45):
-    fine.box('iron', (-4.3, y, FRONT + 0.2), (wide + 0.5, 0.07, 0.07), bevel=0.01, segments=1)
-for k, (bm, left, w) in enumerate(letters):
-    fine.place(bm, f'paint.{RAINBOW[k % 7]}', (x - left, NAME_Y, FRONT + 0.36), (0, 0, 0), 30)
-    for y in (NAME_Y - 0.5, NAME_Y + 0.45):
-        fine.box('iron', (x + w / 2, y, FRONT + 0.1), (0.05, 0.05, 0.2), bevel=0)
-    x += w + GAP
+
+
+def sign(word, cx, y, z, size, gap, colours):
+    letters = []
+    for char in word:
+        curve = bpy.data.curves.new('name', 'FONT')
+        curve.body, curve.font, curve.size, curve.extrude, curve.bevel_depth = char, font, size, 0.05, 0.01
+        curve.align_y, curve.resolution_u, curve.bevel_resolution = 'CENTER', 5, 1
+        text = bpy.data.objects.new('name', curve)
+        bpy.context.scene.collection.objects.link(text)
+        bpy.context.view_layer.update()
+        bm = bmesh.new()
+        bm.from_mesh(bpy.data.meshes.new_from_object(text.evaluated_get(bpy.context.evaluated_depsgraph_get())))
+        bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=0.0005)
+        bpy.data.objects.remove(text)
+        xs = [v.co.x for v in bm.verts]
+        letters.append((bm, min(xs), max(xs) - min(xs)))
+    wide = sum(l[2] for l in letters) + gap * (len(word) - 1)
+    print('NAME', word, round(wide, 2))
+    fine.box('paint.night', (cx, y, z + 0.13), (wide + size * 0.6, size * 0.92, 0.1), bevel=0.01, segments=1)
+    for s in (-1, 1):
+        fine.box('iron', (cx, y + s * size * 0.48, z + 0.15), (wide + size * 0.66, 0.07, 0.16), bevel=0.01, segments=1)
+    x = cx - wide / 2
+    for k, (bm, left, w) in enumerate(letters):
+        fine.place(bm, f'paint.{colours[k % len(colours)]}', (x - left, y, z + 0.24), (0, 0, 0), 30)
+        x += w + gap
+
+
+sign('MEETRAVANI', MID, 8.3, HZ1, 2.2, 0.42, ('cream',))
+sign('COLOURS', 0, 5.65, FRONT, 1.25, 0.24, RAINBOW)  # seven letters
 
 # the gate: two leaves on a rail. They are apart, so the game can slide them
 for s, name in ((-1, 'leaf_l'), (1, 'leaf_r')):
@@ -307,20 +374,23 @@ for s, name in ((-1, 'leaf_l'), (1, 'leaf_r')):
 fine.box('iron', (0, 4.34, FRONT + 0.2), (8.2, 0.1, 0.05), bevel=0.01, segments=1)
 for s in (-1, 1):  # the thickness of the wall beside the way in
     fine.box('concrete', (s * 1.82, 2.08, 9.3), (0.14, 4.16, 0.7), bevel=0.02, segments=1)
-    for y in range(6):  # black and yellow, chipped
-        fine.box('paint.yellow' if y % 2 else 'paint.dark', (s * 2.03, 0.18 + y * 0.3, FRONT + 0.03), (0.3, 0.29, 0.05), bevel=0.004, segments=1)
+    for k in range(10):  # stones up the side
+        w = 0.52 if k % 2 else 0.36
+        fine.box(STONE, (s * (1.8 + w / 2), 0.21 + k * 0.42, FRONT + 0.04), (w, 0.405, 0.2), bevel=0.02, segments=1)
 fine.box('concrete', (0, 4.18, 9.3), (3.9, 0.12, 0.7), bevel=0.02, segments=1)
+for k in range(9):  # and over it
+    fine.box(STONE, (-1.92 + k * 0.48, 4.7, FRONT + 0.05), (0.465, 0.62 if k == 4 else 0.5, 0.22), (0, 0, -(k - 4) * 0.03), 0.02, 1)
 fine.box('concrete', (0, -0.02, 9.6), (3.8, 0.06, 1.3), bevel=0.02, segments=1)
 # a lamp over it, on a bent arm
-fine.pipe('paint.green', [(0, 4.85, FRONT), (0, 5.2, FRONT + 0.5), (0, 5.2, FRONT + 1.15), (0, 5.0, FRONT + 1.15)], 0.03, 0.2, 10)
-LAMP = (0, 4.72, FRONT + 1.15)
+fine.pipe('paint.green', [(0, 6.35, FRONT), (0, 6.75, FRONT + 0.5), (0, 6.75, FRONT + 1.25), (0, 6.55, FRONT + 1.25)], 0.03, 0.2, 10)
+LAMP = (0, 6.27, FRONT + 1.25)
 for mat, k in (('paint.green', 1.0), ('paint.white', 0.96)):
     r = 0.38 * k
     fine.lathe(mat, LAMP, [(r, 0), (r * 0.94, 0.1), (r * 0.6, 0.21), (r * 0.26, 0.27), (0, 0.3)], sides=36)
 fine.lathe('glow', LAMP, [(0, 0), (0.08, 0.02), (0.1, 0.1), (0, 0.16)], sides=16)
 
 # ---------------------------------------------------------------- wires, and what was left lying in the yard
-poles = ((25.5, 27), (38, 30))
+poles = ((-20, 22), (-36, 36))
 for x, z in poles:
     lean = R.uniform(-0.02, 0.02)
     fine.rod('wood', (x, 4.4, z), 0.13, 8.9, (0, 0, lean), 12)
@@ -338,7 +408,7 @@ def wire(a, b, sag):
 for dx in (-0.8, -0.35, 0.35, 0.8):
     wire((poles[0][0] + dx, 8.4, poles[0][1]), (poles[1][0] + dx, 8.4, poles[1][1]), 0.7)
 for dx in (-0.35, 0.35):
-    wire((poles[0][0] + dx, 7.7, poles[0][1]), (E2 - 0.4, 9.6 + dx, FRONT + 0.2), 0.7)
+    wire((poles[0][0] + dx, 7.7, poles[0][1]), (W + 0.6, 6.4 + dx * 0.5, FRONT + 0.2), 0.7)
 
 for x, z, c, lie in ((-3.1, 12.3, 'red', 0), (-3.8, 12.7, 'dark', 0), (-3.0, 13.1, 'blue', 0), (3.4, 14.2, 'yellow', 1), (18.6, 9.4, 'violet', 0), (19.3, 9.0, 'dark', 0),
                      (19.0, 10.1, 'yellow', 0), (21.6, 9.6, 'lime', 0), (22.3, 9.9, 'flame', 0), (-15.2, 4.4, 'blue', 0), (-15.7, 3.7, 'dark', 0), (-16.4, 6.2, 'red', 1)):
@@ -373,60 +443,22 @@ for x, z, r, h, c, s in ((-1.25, 10.6, 0.42, 0.05, 'red', 3), (-0.7, 10.8, 0.4, 
 for x, z, r, h, s in ((2.9, 17.2, 0.75, 0.75, 6), (6.2, 17.6, 0.95, 0.6, 7), (-15.8, 9.6, 1.0, 0.55, 12)):
     fine.heap('concrete', (x, 0, z), r, h, s)
 
-# weeds along the walls and in the cracks
-bm = bmesh.new()
-
-
-def tuft(x, z, n, tall):
-    for _ in range(n):
-        a, h, w = R.uniform(0, 2 * PI), tall * R.uniform(0.4, 1), R.uniform(0.012, 0.026)
-        px, pz = x + R.gauss(0, 0.12), z + R.gauss(0, 0.12)
-        c, s = math.cos(a), math.sin(a)
-        lean = h * R.uniform(0.1, 0.55)
-        p = [(px - s * w, 0, pz + c * w), (px + s * w, 0, pz - c * w), (px + c * lean * 0.4 + s * w * 0.7, h * 0.65, pz + s * lean * 0.4 - c * w * 0.7), (px + c * lean, h, pz + s * lean)]
-        bm.faces.new([bm.verts.new(q) for q in p])
-
-
-for x0, x1, z in ((-11.2, -4.4, 11.65), (2.4, 21.0, 16.75)):
-    x = x0
-    while x < x1:
-        tuft(x, z + R.uniform(0, 0.25), R.randint(5, 16), R.uniform(0.25, 0.75))
-        x += R.uniform(0.25, 1.3)
-z = 9.0
-while z > -21:
-    tuft(-13.95 - R.uniform(0, 0.25), z, R.randint(5, 16), R.uniform(0.25, 0.8))
-    z -= R.uniform(0.25, 1.1)
-for k in range(2300):  # more of it where people walk
-    x, z = (R.uniform(-26, -13.9), R.uniform(-42, 18)) if k % 3 == 0 else (R.uniform(-41, 41), R.uniform(-43, 56))
-    if (-14.2 < x < 21.8 and -41 < z < 17) or (abs(x + 18) < 0.8 and -20 < z < 11):
-        continue
-    if abs(x) > 1.6 or R.random() < 0.35:
-        tuft(x, z, R.randint(4, 14), R.uniform(0.12, 0.6))
-fine.place(bm, 'grass.weed', (0, 0, 0), (0, 0, 0), 180)
-
-# bushes that nobody has cut for years, and ivy on the corner
-leaves = bmesh.new()
-for x, z, r in ((-23.5, 13, 1.1), (-25, 11.4, 0.8), (-22.4, -4.5, 1.2), (-24, -6.2, 0.9), (-21.8, -17, 1.0), (-13.4, -36, 1.0), (-16, -41, 1.3), (24.6, 19, 1.0), (27, 17.6, 1.3), (-31, 24, 1.4), (30, 6, 1.4), (19.6, -26, 1.1)):
-    for _ in range(int(330 * r * r)):
-        d = Vector((R.gauss(0, 1), abs(R.gauss(0, 0.8)), R.gauss(0, 1))).normalized()
-        k = r * R.uniform(0.72, 1.05) * (1 + 0.25 * math.sin(d.x * 5 + z) * math.cos(d.z * 4 + x))
-        leaf_on(leaves, R, (x + d.x * k, d.y * k * 0.95 + 0.05, z + d.z * k), d, 0.1)
-    fine.lathe('grass.hedge', (x, 0, z), [(r * 0.62, 0), (r * 0.74, r * 0.3), (r * 0.55, r * 0.6), (0, r * 0.75)], sides=14)
-for z0, tall in ((8.2, 5.2), (-3.4, 3.8), (-12, 4.6), (-19.6, 5.6)):
-    for _ in range(420):
-        y = R.uniform(0, 1) ** 1.4 * tall
-        leaf_on(leaves, R, (W - 0.38, y + 0.3, z0 + R.gauss(0, 0.5) * (1.15 - y / tall)), (-1, 0, 0), 0.095)
-fine.place(leaves, 'grass.leaf', (0, 0, 0), (0, 0, 0), 180)
+# what grows here is planted by the game (src/plants.js); this is only what it takes from the light
+shade = Part('shade')
+for tree in PLAN['trees'][1:]:
+    crown_shade(shade, R, *tree)
+for x, z, r in PLAN['bushes']:
+    fine.lathe('hedge', (x, 0, z), [(r * 0.62, 0), (r * 0.74, r * 0.3), (r * 0.55, r * 0.6), (0, r * 0.75)], sides=14)
 
 # a broken wall around the yard
-for s in (-1, 1):
+for side in (-43, 62):
     z = -43.0
     while z < 58:
         h = 2.3 + R.uniform(-0.12, 0.1) - (R.random() < 0.18) * R.uniform(0.6, 1.3)
-        big.box('brick', (s * 43, h / 2, z + 2), (0.36, h, 4), bevel=0)
-        fine.box('concrete', (s * 43, 1.35, z), (0.6, 2.7, 0.6), bevel=0.03, segments=1)
+        big.box('brick', (side, h / 2, z + 2), (0.36, h, 4), bevel=0)
+        fine.box('concrete', (side, 1.35, z), (0.6, 2.7, 0.6), bevel=0.03, segments=1)
         z += 4
-for k in range(21):
+for k in range(26):
     x = -41 + k * 4.1
     h = 2.3 + R.uniform(-0.12, 0.1) - (R.random() < 0.2) * R.uniform(0.5, 1.1)
     big.box('brick', (x, h / 2, -44.6), (4.1, h, 0.36), bevel=0)
@@ -440,7 +472,7 @@ bm.from_mesh(objects['big'].data)
 gone = []
 for f in bm.faces:
     c, n = f.calc_center_median(), f.normal
-    if (n.y > 0.9 and c.z > 3) or c.z < -0.01 or (n.z < -0.5 and c.z < 3) or (n.x > 0.9 and c.x < 3):
+    if (n.y > 0.9 and c.z > 3 and c.x < 17) or c.z < -0.01 or (n.z < -0.5 and c.z < 3) or (n.x > 0.9 and c.x < 3 and c.y > -10):
         gone.append(f)
 bmesh.ops.delete(bm, geom=gone, context='FACES')
 bm.to_mesh(objects['big'].data)
@@ -493,7 +525,7 @@ args = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
 if 'preview' in args:
     scene.cycles.samples, scene.cycles.use_denoising = 14, True
     scene.render.resolution_x, scene.render.resolution_y = 960, 540
-    for name, eye, target in (('far', (3, 5.5, 47), (3.4, 10, 0)), ('mid', (-6, 2.6, 25), (0, 4.6, 9))):
+    for name, eye, target in (('far', (10, 6.4, 62), (14, 9.6, 0)), ('mid', (4, 2.6, 27), (4, 4.6, 5)), ('right', (22, 3.4, 40), (33, 6, 14))):
         look(eye, target)
         scene.render.filepath = os.path.join(ROOT, '.playwright-mcp', f'outside-{name}.png')
         bpy.ops.render.render(write_still=True)
@@ -542,12 +574,11 @@ if 'bake' in args:
 
     for name in ('fine', 'leaf_l', 'leaf_r', 'ways'):
         bake_points(objects[name])
-    vary(objects['fine'])
     fade(objects['ways'])
 
     bpy.ops.object.select_all(action='DESELECT')
     for o in objects.values():
-        o.select_set(True)
+        o.select_set(o.name != 'shade')
     bpy.ops.export_scene.gltf(filepath=os.path.join(ROOT, 'public', 'room', 'outside.glb'), use_selection=True, export_format='GLB', export_image_format='NONE',
                               export_vertex_color='ACTIVE', export_all_vertex_colors=False, export_active_vertex_color_when_no_material=True, export_animations=False,
                               export_draco_mesh_compression_enable=True, export_draco_mesh_compression_level=7, export_draco_position_quantization=16,

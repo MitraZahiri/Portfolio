@@ -35,7 +35,7 @@ export async function createSurfaces(renderer, wave) {
   };
   const [light, around] = await Promise.all([
     load('light.webp'), load('around.webp', true),
-    ...['brick', 'paintwall', 'concrete', 'paint', 'iron', 'steel', 'wood', 'sack', 'canvas', 'plaster', 'ground', 'earth'].map(loadTile),
+    ...['brick', 'paintwall', 'concrete', 'paint', 'iron', 'steel', 'wood', 'sack', 'canvas', 'plaster', 'ground', 'earth', 'soil', 'bark', 'hedge', 'roof', 'redbrick', 'stone'].map(loadTile),
   ]);
   around.flipY = true;
   around.mapping = EquirectangularReflectionMapping;
@@ -76,6 +76,7 @@ export async function createSurfaces(renderer, wave) {
       Object.assign(shader.uniforms, { uTint: colour, uGlow: glow, uGuide: guide, uLight: { value: picture } });
       hide.apply(shader);
       let head = 'uniform vec3 uTint;\nuniform float uGlow;\nuniform vec3 uGuide;\n';
+      const wide = ['ground', 'redbrick', 'roof', 'stone', 'hedge'].includes(tile);
       if (kind === 'points') {
         head += 'varying vec4 vLight;\n';
         shader.vertexShader = shader.vertexShader
@@ -98,6 +99,17 @@ export async function createSurfaces(renderer, wave) {
           diffuseColor.rgb *= mix(vec3(1.0), uTint, texture2D(roughnessMap, vRoughnessMapUv).r);${soft ? `
           diffuseColor.a = smoothstep(0.12, 0.5, vLight.a + (dot(diffuseColor.rgb, vec3(1.0)) - 0.5) * 0.35);` : ''}`);
       }
+      if (wide) {
+        // A tile that covers a whole wall must not be seen again and again
+        f = f.replace('#include <map_fragment>', `#include <map_fragment>
+          {
+            float broad = texture2D(map, vMapUv * 0.073 + 0.31).g + texture2D(map, vMapUv.yx * 0.031 + 0.77).g;${tile === 'ground' ? `
+            vec3 other = texture2D(map, mat2(0.8, -0.6, 0.6, 0.8) * vMapUv * 0.57 + 0.37).rgb;
+            diffuseColor.rgb = mix(diffuseColor.rgb, other, smoothstep(0.42, 0.66, broad));
+            diffuseColor.rgb *= mix(vec3(0.95, 1.0, 0.86), vec3(1.16, 1.06, 0.8), smoothstep(0.35, 0.8, broad));` : `
+            diffuseColor.rgb *= 0.76 + 0.44 * smoothstep(0.1, 0.9, broad);`}
+          }`);
+      }
       f = f.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb * uGlow;');
       if (kind !== 'live') {
         f = f.replace('#include <lights_fragment_maps>', /* glsl */ `
@@ -113,7 +125,7 @@ export async function createSurfaces(renderer, wave) {
       }
       shader.fragmentShader = f;
     };
-    m.customProgramCacheKey = () => `${kind}${set ? 'tile' : ''}${cut ? 'cut' : ''}${soft ? 'soft' : ''}${hide.key}`;
+    m.customProgramCacheKey = () => `${kind}${set ? 'tile' : ''}${cut ? 'cut' : ''}${soft ? 'soft' : ''}${['ground', 'redbrick', 'roof', 'stone', 'hedge'].includes(tile) ? (tile === 'ground' ? 'ground' : 'wide') : ''}${hide.key}`;
     materials.push(m);
     return m;
   }

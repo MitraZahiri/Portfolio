@@ -1,5 +1,5 @@
 import { BoxGeometry, DoubleSide, Group, MathUtils, Mesh, MeshBasicMaterial } from 'three';
-import { CAGES, OUTSIDE } from './layout.js';
+import { CAGES, DOORS, OUTSIDE } from './layout.js';
 
 /** The back garden and its five covered cages. Modelled and lit in tools/blender/garden.py. */
 export function createGarden(model, surfaces, wave) {
@@ -50,6 +50,16 @@ export function createGarden(model, surfaces, wave) {
     home: cages[home],
     /** The cloth over Pofi moves with every bark. */
     stir() { shake = 1; },
+
+    /** The locked door in front of the visitor, if there is one. */
+    knock(me, spot) {
+      const door = DOORS.find((d) => Math.hypot(me.x - d.x, me.z - d.z) < spot.reach);
+      spot.label = door ? 'Press E to try the door' : '';
+      if (!door) return;
+      spot.x = door.x;
+      spot.z = door.z;
+      spot.mark.set(door.x + Math.sin(door.face) * 0.2, 1.5, door.z + Math.cos(door.face) * 0.2);
+    },
 
     /** Which cage can be used from here; fills `spot`, or empties its label. */
     find(me, spot) {
