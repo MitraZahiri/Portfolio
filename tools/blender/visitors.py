@@ -840,12 +840,88 @@ def push(t):
     hang('R', 1.42, 0.12, 0.42 - 0.05 * math.sin(4 * PI * t))
 
 
+THIGH, SHIN = ((JOINT[f'{b}.L'][1] - JOINT[f'{b}.L'][0]).length for b in ('thigh', 'shin'))
+
+
+def reach(side, ahead, up, drop, foot=0.0, out=0.0):
+    """Bends a leg so that the ankle comes `ahead` of the hip and `up` from the floor, with the hips `drop` lower"""
+    down = (THIGH + SHIN) * 0.995 - drop - up
+    d = min(math.hypot(ahead, down), (THIGH + SHIN) * 0.999)
+    inner = lambda a, b, c: math.acos(max(-1, min(1, (a * a + b * b - c * c) / (2 * a * b))))
+    leg(side, math.atan2(ahead, down) + inner(THIGH, d, SHIN), PI - inner(THIGH, SHIN, d), foot, out)
+
+
+def run(t):
+    """Longer than a walk, leaning in, with a moment in the air"""
+    def one(side, p):
+        p %= 1
+        if p < 0.36:  # on the floor
+            u = p / 0.36
+            reach(side, (0.30 - 0.78 * u) * S, 0.10 * smooth(0.6, 1, u) * S, 0.07 * S + 0.02 * math.sin(PI * u), -0.75 * smooth(0.55, 1, u))
+        else:
+            u = (p - 0.36) / 0.64
+            ahead = -0.48 + 0.78 * smooth(0.05, 0.92, u) + 0.12 * math.sin(PI * u)
+            reach(side, ahead * S, (0.10 + 0.40 * math.sin(PI * min(1, u * 1.08)) ** 1.1 * (1 - 0.45 * u) - 0.10 * u) * S, 0.07 * S, -0.75 * (1 - smooth(0, 0.45, u)) + 0.15 * smooth(0.7, 1, u))
+    one('L', t)
+    one('R', t + 0.5)
+    a = 2 * PI * t
+    lift(0, -0.05 * S + 0.035 * math.sin(2 * a - 1.9))
+    turn('spine', (Za, -0.10 * math.cos(a)), (Xa, 0.14))
+    turn('chest', (Za, -0.17 * math.cos(a)), (Xa, 0.12))
+    turn('head', (Za, 0.16 * math.cos(a)), (Xa, -0.18))
+    hang('L', -0.85 * math.cos(a) + 0.05, 0.16, 1.45)
+    hang('R', 0.85 * math.cos(a) + 0.05, 0.16, 1.45)
+    turn('tail1', (Xa, 0.75 + 0.12 * math.sin(2 * a)), (Ya, 0.10 * math.sin(a)))
+    turn('tail2', (Xa, 0.25 + 0.2 * math.sin(2 * a - 1)), (Ya, 0.14 * math.sin(a - 0.8)))
+
+
+LOW = 0.40
+
+
+def bent(a=0.0):
+    """The upper body while ducking: folded forward, eyes ahead"""
+    turn('spine', (Xa, 0.42), (Za, -0.05 * a))
+    turn('chest', (Xa, 0.50), (Za, -0.07 * a))
+    turn('neck', (Xa, -0.25))
+    turn('head', (Xa, -0.50), (Za, 0.08 * a))
+    hang('L', 0.10 - 0.22 * a, 0.2, 0.95)
+    hang('R', 0.10 + 0.22 * a, 0.2, 0.95)
+    turn('tail1', (Xa, -0.55))
+    turn('tail2', (Xa, -0.2))
+
+
+def duck(t):
+    a = math.sin(2 * PI * t)
+    bent(0.1 * a)
+    lift(0, (-LOW + 0.006 * a) * S)
+    reach('L', 0.14 * S, 0, (LOW - 0.006 * a) * S)
+    reach('R', -0.16 * S, 0.05 * S, (LOW - 0.006 * a) * S, -0.35)
+
+
+def sneak(t):
+    def one(side, p):
+        p %= 1
+        if p < 0.58:
+            u = p / 0.58
+            reach(side, (0.30 - 0.58 * u) * S, 0.05 * smooth(0.7, 1, u) * S, LOW * S, -0.35 * smooth(0.65, 1, u))
+        else:
+            u = (p - 0.58) / 0.42
+            reach(side, (-0.28 + 0.58 * smooth(0, 1, u)) * S, (0.05 * (1 - u) + 0.10 * math.sin(PI * u)) * S, LOW * S, -0.35 * (1 - u))
+    one('L', t)
+    one('R', t + 0.5)
+    bent(math.cos(2 * PI * t))
+    lift(0.012 * math.sin(2 * PI * t), -LOW * S)
+
+
 scene.render.fps = 30
 action('idle', 120, idle, 6)
 action('walk', 32, walk)
 action('valve', 36, valve)
 action('tug', 27, tug, 1)
 action('push', 40, push)
+action('run', 20, run, 1)
+action('duck', 90, duck, 6)
+action('sneak', 30, sneak, 1)
 
 if 'export' in args:
     bpy.ops.object.select_all(action='DESELECT')
@@ -874,7 +950,8 @@ if 'preview' in args:
     scene.camera = cam
     scene.render.resolution_x, scene.render.resolution_y = 420, 560
     tracks = skeleton.animation_data.nla_tracks
-    for name, clip, frame, eye in (('rest', None, 0, (-0.9, -4, 1.3)), ('front', 'idle', 0, (-0.9, -4, 1.3)), ('back', 'idle', 0, (1.2, 4, 1.4)), ('walk', 'walk', 0, (-4, -0.6, 1.1)), ('walk2', 'walk', 10, (-4, -0.6, 1.1)), ('tug', 'tug', 8, (-3, -2.6, 1.2))):
+    for name, clip, frame, eye in (('rest', None, 0, (-0.9, -4, 1.3)), ('front', 'idle', 0, (-0.9, -4, 1.3)), ('back', 'idle', 0, (1.2, 4, 1.4)), ('walk', 'walk', 0, (-4, -0.6, 1.1)), ('walk2', 'walk', 10, (-4, -0.6, 1.1)), ('tug', 'tug', 8, (-3, -2.6, 1.2)),
+                                   *((f'run{f}', 'run', f, (-4, -0.6, 1.1)) for f in (0, 4, 8, 12)), ('duck', 'duck', 0, (-4, -0.6, 1.1)), ('sneak', 'sneak', 0, (-4, -0.6, 1.1)), ('sneak2', 'sneak', 10, (-4, -0.6, 1.1))):
         for t in tracks:
             t.mute = t.name != clip
         skeleton.data.pose_position = 'REST' if clip is None else 'POSE'

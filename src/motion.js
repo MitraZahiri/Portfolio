@@ -5,12 +5,14 @@ export const clampDt = (seconds) => Math.min(Math.max(seconds, 0), 0.05);
 
 const clamp = (v, lo, hi) => Math.min(Math.max(v, lo), hi);
 
-export function move(pos, delta, radius, boxes, bounds) {
+/** height: how tall the one who walks is. A box with a `gap` lets anyone lower than that pass. */
+export function move(pos, delta, radius, boxes, bounds, height = Infinity) {
   const p = {
     x: clamp(pos.x + delta.x, bounds.minX + radius, bounds.maxX - radius),
     z: clamp(pos.z + delta.z, bounds.minZ + radius, bounds.maxZ - radius),
   };
   for (const b of boxes) {
+    if (height < b.gap) continue;
     const dx = p.x - b.x;
     const dz = p.z - b.z;
     const overX = b.hw + radius - Math.abs(dx);
@@ -22,6 +24,10 @@ export function move(pos, delta, radius, boxes, bounds) {
   }
   return p;
 }
+
+/** True while something hangs too low overhead to stand up. */
+export const isUnder = (pos, radius, boxes, tall) => boxes.some((b) => b.gap < tall
+  && Math.abs(pos.x - b.x) < b.hw + radius && Math.abs(pos.z - b.z) < b.hd + radius);
 
 /** Where the crate ends up when someone leans on it from its side. */
 export function pushCrate(crate, pos, dirX, radius, step) {

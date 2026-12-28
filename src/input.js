@@ -4,6 +4,8 @@ const KEYS = {
   KeyA: 'left', ArrowLeft: 'left',
   KeyD: 'right', ArrowRight: 'right',
   KeyE: 'act',
+  ShiftLeft: 'run', ShiftRight: 'run',
+  KeyC: 'duck', Space: 'duck',
 };
 
 /** Keyboard, mouse look and the on-screen action button, as one small state. */
@@ -24,6 +26,7 @@ export function createInput(canvas, button) {
   on(window, 'keydown', (e) => {
     const name = KEYS[e.code];
     if (!name || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.code === 'Space' && e.target.closest?.('button, a')) return; // there it presses the button
     e.preventDefault();
     press(name);
   });
@@ -58,6 +61,8 @@ export function createInput(canvas, button) {
       const length = Math.hypot(x, z) || 1;
       return { x: x / length, z: z / length };
     },
+    get running() { return held.has('run'); },
+    get ducking() { return held.has('duck'); },
     get acting() { return held.has('act'); },
     get pressed() { return presses > 0; },
     get dragging() { return dragging; },

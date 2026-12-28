@@ -3,6 +3,8 @@ import { LAMPS } from './room.js';
 import { createWorn } from './wave.js';
 
 const STRIDE = 1.38; // metres walked in one second of the walking clip
+const RUN = 4.5; // the same for running
+const SNEAK = 1.0; // and for walking ducked
 const CLOTHES = { 'canvas.red': 'red', 'canvas.blue': 'blue', 'canvas.yellow': 'yellow' };
 
 /** The person who walks in, dressed and animated in tools/blender/visitors.py. */
@@ -81,17 +83,21 @@ export function createVisitor(model, surfaces) {
     group,
     stage,
     /** The poured colour becomes something the visitor wears. */
-    wear(name) { goals.add(name); },
+    wear(name) { if (worn[name]) goals.add(name); },
     /** One pull with both hands. */
     tug() { tugging = clips.tug.getClip().duration; clips.tug.reset().play(); },
-    /** doing: null, 'valve' or 'push' */
-    update(dt, speed, doing) {
+    /** doing: null, 'valve' or 'push'. low: ducking */
+    update(dt, speed, doing, low = false) {
       tugging = Math.max(0, tugging - dt);
       const walking = Math.min(speed / 0.9, 1);
       const busy = tugging > 0.12 ? 'tug' : doing;
-      const goal = { idle: 0, walk: 0, valve: 0, tug: 0, push: 0 };
+      const goal = { idle: 0, walk: 0, valve: 0, tug: 0, push: 0, run: 0, duck: 0, sneak: 0 };
       if (busy) goal[busy] = 1;
-      else { goal.walk = walking; goal.idle = 1 - walking; }
+      else if (low) { goal.sneak = Math.min(speed / 0.5, 1); goal.duck = 1 - goal.sneak; } else {
+        goal.run = Math.min(1, Math.max(0, (speed - 2.6) / 1.2));
+        goal.walk = walking * (1 - goal.run);
+        goal.idle = 1 - walking;
+      }
       const ease = 1 - Math.exp(-dt * 11);
       let sum = 0;
       for (const [name, action] of Object.entries(clips)) {
@@ -100,6 +106,8 @@ export function createVisitor(model, surfaces) {
       }
       if (sum > 0) for (const action of Object.values(clips)) action.setEffectiveWeight(action.weight / sum);
       clips.walk.timeScale = Math.max(0.6, speed / STRIDE);
+      clips.run.timeScale = Math.max(0.7, speed / RUN);
+      clips.sneak.timeScale = Math.max(0.3, Math.min(speed, 2.4) / SNEAK);
       clips.push.timeScale = Math.max(0, speed / 0.95);
       mixer.update(dt);
       for (const name of goals) worn[name].worn.value += (1 - worn[name].worn.value) * (1 - Math.exp(-dt * 1.8));
