@@ -16,8 +16,9 @@ I am building this in the open, one small piece at a time.
 
 - [x] The grey room, first rough version: three colours are stuck, one machine needs them
 - [x] **The grey room as a real powder paint factory**: modelled and lit in Blender, and two people to walk in as
+- [x] The whole factory from outside: scroll, the gate opens, and you are in
 - [ ] Sound, and colours you can mix
-- [ ] The entrance, and the card that lets you in
+- [ ] The card that lets you in
 - [ ] More rooms: the workshop, the music room, the mirrors, the tapes, the attic, the basement
 - [ ] The back garden, where someone small is waiting
 - [ ] The ending, which is not really an end
@@ -26,6 +27,7 @@ I am building this in the open, one small piece at a time.
 
 | | |
 |---|---|
+| Go in | turn the mouse wheel, or press the button |
 | Walk | `W` `A` `S` `D` or the arrow keys |
 | Look around | drag with the mouse |
 | Use something | `E` beside it, or press the button that appears |
@@ -45,6 +47,8 @@ npm run build
 
 | File | What it holds |
 |---|---|
+| `src/arrival.js` | the factory from outside and the ride through the gate |
+| `src/journey.js` | how far the wheel has brought you |
 | `src/state.js` | the rules: stuck, freed, carried, poured, lit |
 | `src/motion.js` | walking, walls and the crate |
 | `src/room.js` | the room, the machine and the three stuck colours |
@@ -61,6 +65,7 @@ To rebuild the models (Blender 5.3, Python with NumPy and Pillow):
 python tools/blender/textures.py
 blender -b --factory-startup -P tools/blender/factory.py                    # factory.blend, to open and change
 blender -b --factory-startup -P tools/blender/factory.py -- bake around     # light and model for the game
+blender -b --factory-startup -P tools/blender/outside.py -- bake            # the building and the yard
 blender -b --factory-startup -P tools/blender/visitors.py -- woman preview export   # and again with: man
 python tools/blender/pictures.py
 ```
