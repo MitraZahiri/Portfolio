@@ -6,11 +6,13 @@
 
 **[Enter the factory →](https://mitrazahiri.github.io/Portfolio/)** (on a computer)
 
-![The whole factory in colour: seven painted bays, two smoking chimneys and a rainbow standing over the roof](./docs/images/outside.jpg)
+![The whole factory in colour, seen from the front: seven painted bands, a tall red chimney and a rainbow standing over the roof](./docs/images/outside.jpg)
 
 ![Clouds of red, blue and yellow powder roll across a grey factory as a figure in a yellow coat pulls a lever](./docs/images/wave.jpg)
 
 ![The same room in colour: seven glass tubes full of powder, and a rainbow standing over the red mixer](./docs/images/rainbow.jpg)
+
+![A small black dog with a white chest in a walled garden, beside an open cage and a figure in a yellow coat](./docs/images/pofi.jpg)
 
 ## Where it is now
 
@@ -21,10 +23,10 @@ I am building this in the open, one small piece at a time.
 - [x] The whole factory from outside: scroll, the gate opens, and you are in
 - [x] All seven colours of the rainbow, each in a harder place, and legs that can run and duck
 - [x] The colour leaves the room: it paints the whole factory, and the rainbow stands over the roof
-- [ ] Sound, and colours you can mix
+- [x] The back garden, where Pofi is waiting: walk out of the gate, listen, and find them
+- [ ] More sound, and colours you can mix
 - [ ] The card that lets you in
 - [ ] More rooms: the workshop, the music room, the mirrors, the tapes, the attic, the basement
-- [ ] The back garden, where someone small is waiting
 - [ ] The ending, which is not really an end
 
 ## How to play
@@ -40,7 +42,9 @@ I am building this in the open, one small piece at a time.
 
 Seven colours are hidden in the hall. Some are behind low pipes, one runs away, one is behind a shutter that does not wait, and one is guarded by steam.
 
-When all seven are in the machine, pull the lever. The gate opens, and the colour goes out over the whole factory. Turn the wheel to go back in.
+When all seven are in the machine, pull the lever. The gate opens. Walk out the way you came in, and the colour goes out over the whole factory.
+
+Then turn your speakers up. Somebody is calling from behind the factory: the closer you are, the louder and the faster. With the sound off, an arrow shows where the bark comes from.
 
 There are no instructions inside. If you stay lost for a while, watch the lamps.
 
@@ -67,9 +71,13 @@ npm run build
 | `src/surface.js` | paint, rust, brick and cloth, lit by the stored light |
 | `src/powder.js` | clouds of powder and the beams under the lamps |
 | `src/wave.js` | how colour comes back |
+| `src/garden.js`, `src/garden.json` | the back garden, its five covered cages and the plan of it |
+| `src/pofi.js` | Pofi: the fur, and how a small dog moves |
+| `src/sound.js` | the bark, where it comes from, and how near it is |
 | `src/visitor.js` | you |
 | `src/game.js` | the loop that ties it together |
-| `tools/blender/` | the factory, the two visitors and every texture |
+| `tools/blender/` | the factory, the garden, Pofi, the two visitors and every texture |
+| `tools/sounds.py` | makes Pofi's voice out of pulses and noise |
 
 To rebuild the models (Blender 5.3, Python with NumPy and Pillow):
 
@@ -78,8 +86,11 @@ python tools/blender/textures.py
 blender -b --factory-startup -P tools/blender/factory.py                    # factory.blend, to open and change
 blender -b --factory-startup -P tools/blender/factory.py -- bake around     # light and model for the game
 blender -b --factory-startup -P tools/blender/outside.py -- bake            # the building and the yard
+blender -b --factory-startup -P tools/blender/garden.py -- bake             # the back garden
+blender -b --factory-startup -P tools/blender/pofi.py                       # Pofi
 blender -b --factory-startup -P tools/blender/visitors.py -- woman preview export   # and again with: man
 python tools/blender/pictures.py
+python tools/sounds.py                                                      # the bark (needs ffmpeg)
 ```
 
 The two `.glb` files of the visitors land in `tools/blender/out/`; copy them to `public/room/`.
