@@ -1,0 +1,246 @@
+import {
+  CanvasTexture, Group, InstancedBufferAttribute, InstancedBufferGeometry, MathUtils, Mesh, MeshBasicMaterial, MeshStandardMaterial, PlaneGeometry,
+  ShaderMaterial, SphereGeometry, Vector3,
+} from 'three';
+
+const LAYERS = 24; // the fur is this many skins, each a little further out and with more holes
+const CLOSE = 0.85; // how near Pofi stays, in metres
+const { damp, lerp } = MathUtils;
+const SUN = new Vector3(-0.7, 0.8, 0.5).normalize();
+
+/** Pofi: a small black dog. The shapes come from tools/blender/pofi.py; the fur and the moving are here. */
+export function createPofi(model, environment) {
+  const group = new Group();
+  const owned = [];
+  const own = (x) => { owned.push(x); return x; };
+  const uniforms = { uDay: { value: 1 }, uTime: { value: 0 }, uSun: { value: SUN } };
+  const fur = own(new ShaderMaterial({
+    uniforms,
+    vertexShader: /* glsl */ `
+      attribute float layer; attribute vec4 color;
+      uniform float uTime;
+      varying float vLayer; varying vec3 vSkin; varying vec3 vN; varying vec3 vEye; varying vec2 vWhite;
+      void main() {
+        float far = color.r * 1.4 * 0.034;
+        vec3 p = position + normal * layer * far * 0.8;
+        // Long hair hangs, and leans back; the air moves its tips
+        p += (vec3(0.0, -0.85, -0.4) + 0.12 * vec3(sin(uTime * 2.1 + position.z * 30.0), 0.0, cos(uTime * 1.7 + position.x * 30.0))) * far * layer * layer;
+        vec4 world = modelMatrix * vec4(p, 1.0);
+        vLayer = layer; vSkin = position; vWhite = color.gb; vN = normalize(mat3(modelMatrix) * normal); vEye = cameraPosition - world.xyz;
+        gl_Position = projectionMatrix * viewMatrix * world;
+      }`,
+    fragmentShader: /* glsl */ `
+      varying float vLayer; varying vec3 vSkin; varying vec3 vN; varying vec3 vEye; varying vec2 vWhite;
+      uniform float uDay; uniform vec3 uSun;
+      float hash(vec3 p) { p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
+      float soft(vec3 p) {
+        vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+        return mix(mix(mix(hash(i), hash(i + vec3(1, 0, 0)), f.x), mix(hash(i + vec3(0, 1, 0)), hash(i + vec3(1, 1, 0)), f.x), f.y),
+          mix(mix(hash(i + vec3(0, 0, 1)), hash(i + vec3(1, 0, 1)), f.x), mix(hash(i + vec3(0, 1, 1)), hash(i + vec3(1, 1, 1)), f.x), f.y), f.z);
+      }
+      void main() {
+        // Strands are long and thin, and lie in locks
+        vec3 wave = vSkin + 0.004 * vec3(sin(vSkin.y * 90.0), 0.0, sin(vSkin.y * 70.0 + vSkin.x * 40.0));
+        float lock = soft(wave * vec3(95.0, 22.0, 60.0));
+        vec3 at = wave * vec3(560.0, 130.0, 430.0);
+        float hair = hash(floor(at)) * 0.65 + lock * 0.45;
+        if (vLayer > 0.01 && hair < vLayer * 0.92) discard;
+        float white = vWhite.x;
+        float grizzled = 0.0;
+        if (vWhite.y > 0.5) {
+          // The face: a white patch over the nose, a thin line up the forehead, and a grey chin. From the head's own middle
+          float x = abs(vSkin.x), z = vSkin.z, y = vSkin.y;
+          float patchy = smoothstep(0.019, 0.008, x + max(0.0, 0.125 - z) * 0.32) * smoothstep(0.075, 0.1, z) * smoothstep(0.155, 0.14, z) * smoothstep(0.05, 0.062, y);
+          float line = smoothstep(0.0048, 0.0018, x) * smoothstep(0.02, 0.05, z) * step(0.06, y) * 0.85;
+          float lips = smoothstep(0.115, 0.15, z) * smoothstep(0.068, 0.045, y) * 0.5;
+          white = max(patchy, line);
+          grizzled = lips;
+        }
+        white = smoothstep(0.3, 0.7, white + (hair - 0.5) * 0.5);
+        white = max(white, grizzled * smoothstep(0.35, 0.75, hair) * 0.42);
+        vec3 n = normalize(vN); vec3 eye = normalize(vEye);
+        float sun = max(dot(n, uSun) * 0.6 + 0.4, 0.0);
+        // Hair shines in a band across the strands
+        vec3 along = normalize(vec3(0.0, -0.85, -0.4) - n * dot(n, vec3(0.0, -0.85, -0.4)) + 0.001);
+        float across = dot(along, normalize(uSun + eye));
+        float sheen = pow(max(1.0 - across * across, 0.0), 22.0) * max(dot(n, uSun) + 0.35, 0.0);
+        float rim = pow(1.0 - max(dot(n, eye), 0.0), 2.5);
+        float depth = 0.35 + 0.65 * vLayer;
+        vec3 black = mix(vec3(0.0035), vec3(0.0125, 0.0105, 0.0105), vLayer * (0.4 + 0.8 * lock));
+        vec3 pale = vec3(0.62, 0.59, 0.55) * depth * (0.7 + 0.42 * lock);
+        vec3 c = mix(black, pale, white) * (0.45 + 1.3 * sun);
+        c += (vec3(0.075, 0.075, 0.085) * sheen * (0.4 + lock) + vec3(0.008, 0.011, 0.017) * rim) * vLayer * (1.0 - white * 0.7);
+        gl_FragColor = vec4(c * uDay, 1.0);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }`,
+  }));
+  const layers = own(new InstancedBufferAttribute(new Float32Array(LAYERS).map((_, i) => i / (LAYERS - 1)), 1));
+  const parts = {};
+  for (const mesh of model.scene.children.slice()) {
+    const g = own(new InstancedBufferGeometry());
+    g.index = mesh.geometry.index;
+    for (const name of ['position', 'normal', 'color']) g.setAttribute(name, mesh.geometry.attributes[name]);
+    g.setAttribute('layer', layers);
+    g.instanceCount = LAYERS;
+    const part = new Mesh(g, fur);
+    part.frustumCulled = false;
+    part.position.copy(mesh.position);
+    parts[mesh.name] = part;
+  }
+  const { body, head, jaw, tail } = parts;
+  const under = (child, parent) => { child.position.sub(parent.position); parent.add(child); };
+  under(jaw, head);
+  under(parts.ear_l, head);
+  under(parts.ear_r, head);
+  for (const part of [head, tail, parts.fore_l, parts.fore_r]) under(part, body);
+  group.add(body, parts.hind_l, parts.hind_r);
+
+  // Brown eyes, a big black nose and a pink tongue
+  const bodyAt = body.position.clone();
+  const headAt = head.position.clone().add(bodyAt);
+  const jawAt = jaw.position.clone().add(headAt);
+  const shine = (color, roughness, strength) => own(new MeshStandardMaterial({ color, roughness, envMap: environment, envMapIntensity: strength }));
+  const wet = shine('#050404', 0.34, 0.45);
+  const iris = shine('#3a1608', 0.12, 0.5);
+  const pupil = shine('#020101', 0.08, 0.5);
+  const pink = shine('#c9566a', 0.42, 1.1);
+  const glint = own(new MeshBasicMaterial({ color: '#fff' }));
+  const ball = own(new SphereGeometry(1, 24, 16));
+  const stick = (parent, material, [x, y, z], [sx, sy, sz]) => {
+    const mesh = new Mesh(ball, material);
+    // Places are written as if Pofi stood still
+    mesh.position.set(x, y, z).sub(parent === head ? headAt : jawAt);
+    mesh.scale.set(sx, sy, sz);
+    parent.add(mesh);
+    return mesh;
+  };
+  for (const s of [-1, 1]) {
+    stick(head, wet, [s * 0.0355, 0.4515, 0.2885], [0.0182, 0.0162, 0.0125]); // the dark rim
+    stick(head, iris, [s * 0.0363, 0.4517, 0.2915], [0.0145, 0.014, 0.0118]);
+    stick(head, pupil, [s * 0.0368, 0.4517, 0.2977], [0.0088, 0.0088, 0.0068]);
+    stick(head, glint, [s * 0.0368 - 0.004, 0.4565, 0.303], [0.0023, 0.0023, 0.0018]);
+    stick(head, pupil, [s * 0.0085, 0.4165, 0.3825], [0.0036, 0.0028, 0.003]); // nostrils
+  }
+  stick(head, wet, [0, 0.419, 0.373], [0.0185, 0.0132, 0.0125]);
+  const tongue = stick(jaw, pink, [0, 0.388, 0.342], [0.0175, 0.0042, 0.042]);
+  tongue.rotation.x = 0.25;
+
+  // A soft shadow under the belly
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = 64;
+  const pen = canvas.getContext('2d');
+  const fade = pen.createRadialGradient(32, 32, 4, 32, 32, 32);
+  fade.addColorStop(0, 'rgb(0 0 0 / 0.75)');
+  fade.addColorStop(1, 'rgb(0 0 0 / 0)');
+  pen.fillStyle = fade;
+  pen.fillRect(0, 0, 64, 64);
+  const shadow = new Mesh(own(new PlaneGeometry(0.42, 0.72).rotateX(-Math.PI / 2)), own(new MeshBasicMaterial({ map: own(new CanvasTexture(canvas)), transparent: true, depthWrite: false })));
+  shadow.position.y = 0.035;
+  group.add(shadow);
+
+  const at = group.position;
+  const trail = []; // where the visitor has walked, so Pofi never runs into anything
+  let free = false;
+  let sit = 0;
+  let still = 0;
+  let gait = 0;
+  let speed = 0;
+  let joy = 0;
+  let woof = 0;
+  let turn = 0;
+  let open = 0;
+  const face = (goal, ease) => { const d = goal - group.rotation.y; group.rotation.y += Math.atan2(Math.sin(d), Math.cos(d)) * ease; };
+
+  return {
+    group,
+    get free() { return free; },
+    get joy() { return joy > 0; },
+    get path() { return trail.length; },
+    /** Puts Pofi somewhere, looking at the visitor's side. */
+    place(x, z, y = 0, way = 0) {
+      at.set(x, y, z);
+      group.rotation.y = way;
+      trail.length = 0;
+      speed = 0;
+    },
+    release() { free = true; joy = 3.4; still = 0; },
+    bark() { woof = 1; },
+
+    /** me: where the visitor is. day: how bright it is around Pofi. */
+    update(dt, t, me, day) {
+      uniforms.uTime.value = t;
+      uniforms.uDay.value = damp(uniforms.uDay.value, day, 4, dt);
+      const away = Math.hypot(me.x - at.x, me.z - at.z);
+      const toMe = Math.atan2(me.x - at.x, me.z - at.z);
+      let goal = 0;
+      if (free) {
+        at.y = damp(at.y, 0, 9, dt);
+        const last = trail.at(-1);
+        if (!last || Math.hypot(me.x - last.x, me.z - last.z) > 0.16) trail.push({ x: me.x, z: me.z });
+        let way = 0;
+        let from = at;
+        for (const p of trail) { way += Math.hypot(p.x - from.x, p.z - from.z); from = p; }
+        const near = joy > 0 ? 0.5 : CLOSE;
+        if (way > near && away > near * 0.8) goal = Math.min(5.4, 0.7 + (way - near) * 2.4);
+        speed = damp(speed, goal, 8, dt);
+        let step = speed * dt;
+        while (step > 0 && trail.length && goal) {
+          const p = trail[0];
+          const d = Math.hypot(p.x - at.x, p.z - at.z);
+          if (d <= step) { at.x = p.x; at.z = p.z; step -= d; trail.shift(); continue; }
+          at.x += ((p.x - at.x) / d) * step;
+          at.z += ((p.z - at.z) / d) * step;
+          face(Math.atan2(p.x - at.x, p.z - at.z), 1 - Math.exp(-dt * 12));
+          step = 0;
+        }
+        if (joy > 0 && away < 1.5) {
+          joy -= dt;
+          group.rotation.y += dt * 8 * Math.sin(joy * 1.9); // round and round
+        } else if (!goal) face(toMe, 1 - Math.exp(-dt * 5));
+      } else {
+        speed = 0;
+        if (away < 5) face(Math.max(-0.7, Math.min(0.7, toMe)), 1 - Math.exp(-dt * 4));
+      }
+      still = goal || joy > 0 ? 0 : still + dt;
+      sit = damp(sit, still > 1.6 && (free || Math.sin(t * 0.35) > 0.2) ? 1 : 0, 6, dt);
+      gait += speed * dt * (speed > 2.4 ? 10 : 17);
+      woof = Math.max(0, woof - dt * 4);
+
+      const jump = joy > 0 && away < 1.5 ? Math.abs(Math.sin(t * 7.5)) * 0.13 : 0;
+      const moving = Math.min(1, speed / 0.8);
+      const swing = moving * Math.min(0.85, 0.42 + speed * 0.1);
+      const kick = Math.sin(woof * Math.PI);
+      const breathe = Math.sin(t * 5.5) * 0.004;
+      body.position.y = lerp(0.2, 0.125, sit) + jump + moving * Math.abs(Math.sin(gait)) * 0.014 + breathe;
+      body.rotation.x = -0.42 * sit - jump * 1.6 - kick * 0.07 + (speed > 2.4 ? Math.sin(gait) * 0.1 : 0);
+      body.rotation.z = Math.sin(t * 11) * 0.03 * (1 - sit) * (1 - moving);
+      turn = damp(turn, free && !goal && joy <= 0 ? Math.sin(t * 0.6) * 0.3 : 0, 4, dt);
+      const up = Math.min(0.5, Math.atan2(1.1, Math.max(away, 0.4)) * 0.6) * (goal ? 0 : 1);
+      head.rotation.set(0.34 * sit - up * 0.7 - kick * 0.32, turn, Math.sin(t * 0.8) * 0.12 * sit);
+      const flap = Math.max(0, Math.sin(gait * 2)) * 0.5 * Math.min(1, speed / 3) + kick * 0.25 + jump * 3;
+      parts.ear_l.rotation.z = -flap;
+      parts.ear_r.rotation.z = flap;
+      tail.rotation.z = Math.sin(t * (joy > 0 ? 24 : 13)) * (joy > 0 ? 0.6 : 0.36);
+      for (const [name, beat] of [['fore_l', 0], ['fore_r', Math.PI], ['hind_l', Math.PI], ['hind_r', 0]]) {
+        const leg = parts[name];
+        const swung = Math.sin(gait + beat) * swing;
+        if (name.startsWith('fore')) {
+          leg.rotation.x = swung + 0.42 * sit - jump * 3;
+          leg.scale.y = 1 + 0.17 * sit;
+        } else {
+          leg.rotation.x = swung - 1.15 * sit + jump * 2.5;
+          leg.position.y = lerp(0.22, 0.095, sit) + jump;
+          leg.position.z = lerp(-0.17, -0.13, sit);
+        }
+      }
+      // Out of breath, happy, or saying something
+      const pants = free ? 0.3 + Math.sin(t * 15) * 0.05 : 0.07;
+      open = damp(open, Math.max(pants, kick * 0.55), 22, dt);
+      jaw.rotation.x = open;
+      tongue.scale.z = 0.03 + Math.min(0.018, open * 0.05);
+      shadow.material.opacity = 1 - jump * 4;
+    },
+    dispose() { owned.forEach((x) => x.dispose?.()); },
+  };
+}
