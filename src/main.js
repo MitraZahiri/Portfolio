@@ -7,6 +7,19 @@ const ui = {
   found(name) { $('found').children[RAINBOW.indexOf(name)].className = name; },
   /** All seven are in: the real rainbow takes over. */
   lit() { $('found').classList.add('gone'); },
+  /** The ride out begins: nothing but the picture. */
+  leave() {
+    ui.walkKeys.hidden = ui.moreKeys.hidden = ui.action.hidden = true;
+    ui.enter.querySelector('.go').textContent = 'Scroll to go back in';
+    ui.enter.classList.add('gone');
+    ui.enter.hidden = false;
+  },
+  /** Back in the room. */
+  inside() {
+    ui.enter.hidden = true;
+    ui.walkKeys.hidden = ui.moreKeys.hidden = false;
+    $('world').focus({ preventScroll: true });
+  },
   /** The factory can be seen now. */
   outside() {
     $('veil').classList.add('gone');

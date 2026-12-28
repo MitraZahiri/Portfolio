@@ -1,6 +1,6 @@
 import {
-  AgXToneMapping, BufferAttribute, BufferGeometry, Fog, Group, IcosahedronGeometry, Mesh, PCFShadowMap, PerspectiveCamera,
-  Points, PointsMaterial, Raycaster, Scene, Timer, Vector3, WebGLRenderer,
+  AgXToneMapping, BufferAttribute, BufferGeometry, Fog, Group, IcosahedronGeometry, MathUtils, Mesh, PCFShadowMap, PerspectiveCamera,
+  Points, PointsMaterial, Quaternion, Raycaster, Scene, Timer, Vector3, WebGLRenderer,
 } from 'three';
 import { createArrival, GATE } from './arrival.js';
 import { createInput } from './input.js';
@@ -21,10 +21,12 @@ const RUN = 4.6;
 const SNEAK = 1.4;
 const LYING = ['orange', 'green', 'indigo', 'violet']; // loose already, but not easy to reach
 const LOST_AFTER = 12; // seconds without progress before a light shows the way
+const LOOK_FIRST = 3.2; // seconds with the rainbow in the room before the ride out
 const flat = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 
 /**
- * First the factory from outside, then in through the gate, then the room.
+ * First the factory from outside, then in through the gate, then the room. When
+ * the room is alive the way leads out again, and the colour paints the whole factory.
  * askWho: shows the question and promises 'woman' or 'man'.
  */
 export async function startGame(canvas, ui, askWho) {
@@ -40,6 +42,7 @@ export async function startGame(canvas, ui, askWho) {
   const camera = new PerspectiveCamera(52, 1, 0.08, 520);
   const state = createState();
   const wave = createWave(MACHINE);
+  const outer = createWave(MACHINE, { speed: 13, reach: 80, wide: 2.4, rich: 2 }); // the one that paints the factory from outside
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const timer = new Timer();
   timer.connect(document);
@@ -78,29 +81,34 @@ export async function startGame(canvas, ui, askWho) {
 
   // --- the way in ---
   const journey = createJourney(GATE);
-  const arrival = createArrival(building, outsideLight, surfaces, wave, powder);
+  const arrival = createArrival(building, outsideLight, surfaces, outer, powder);
   scene.add(arrival.group);
   const inner = []; // everything that waits behind the gate
   const sway = { x: 0, y: 0, toX: 0, toY: 0 };
   let arrived;
   const arriving = new Promise((done) => { arrived = done; });
-  const leave = new AbortController();
-  const on = (type, fn, more) => addEventListener(type, fn, { signal: leave.signal, ...more });
-  on('wheel', (e) => {
-    if (e.ctrlKey) return; // that is the browser's own zoom
-    e.preventDefault();
-    journey.wheel(e.deltaY, e.deltaMode);
-  }, { passive: false });
-  on('keydown', (e) => {
-    const way = { ArrowDown: 1, PageDown: 3, ArrowUp: -1, PageUp: -3, KeyW: 1, KeyS: -1 }[e.code];
-    if (!way || e.ctrlKey || e.metaKey || e.altKey) return;
-    e.preventDefault();
-    journey.wheel(way * 100);
-  });
-  on('pointermove', (e) => { sway.toX = (e.clientX / innerWidth) * 2 - 1; sway.toY = (e.clientY / innerHeight) * 2 - 1; });
-  ui.enter.addEventListener('click', () => journey.glide(), { signal: leave.signal });
+  let hands = null; // what listens to the wheel and the keys during a ride
+  function takeWheel() {
+    hands = new AbortController();
+    const { signal } = hands;
+    addEventListener('wheel', (e) => {
+      if (e.ctrlKey) return; // that is the browser's own zoom
+      e.preventDefault();
+      journey.wheel(e.deltaY, e.deltaMode);
+    }, { signal, passive: false });
+    addEventListener('keydown', (e) => {
+      const way = { ArrowDown: 1, PageDown: 3, ArrowUp: -1, PageUp: -3, KeyW: 1, KeyS: -1 }[e.code];
+      if (!way || e.ctrlKey || e.metaKey || e.altKey) return;
+      e.preventDefault();
+      journey.wheel(way * 100);
+    }, { signal });
+    addEventListener('pointermove', (e) => { sway.toX = (e.clientX / innerWidth) * 2 - 1; sway.toY = (e.clientY / innerHeight) * 2 - 1; }, { signal });
+    ui.enter.addEventListener('click', () => journey.glide(), { signal });
+  }
+  takeWheel();
 
-  function arrivalFrame(now) {
+  /** One frame of the ride, in or out. aside: what else has to happen before it is drawn. */
+  function ride(now, aside) {
     timer.update(now);
     const raw = timer.getDelta();
     const dt = clampDt(raw);
@@ -112,14 +120,18 @@ export async function startGame(canvas, ui, askWho) {
     const ease = reduced.matches ? 0 : 1 - Math.exp(-dt * 2.5);
     sway.x += (sway.toX - sway.x) * ease;
     sway.y += (sway.toY - sway.y) * ease;
-    arrival.update(dt, reduced.matches ? 0 : t, p, sway, camera, scene.fog, renderer);
-    for (const x of inner) x.visible = p > GATE;
+    arrival.update(dt, reduced.matches ? 0 : t, p, sway, camera, scene.fog, renderer, state.lit);
+    for (const x of inner) x.visible = p > GATE || state.lit;
     arrival.group.visible = !journey.done;
+    aside?.(dt, t, p);
     powder.update(t);
     ui.enter.classList.toggle('waiting', journey.waiting || (reduced.matches && journey.started && !inner.length));
-    ui.enter.classList.toggle('gone', p > GATE + 0.12);
+    ui.enter.classList.toggle('gone', p > GATE + 0.12 || journey.leaving);
     renderer.render(scene, camera);
     if (raw < 0.25 && inner.length) watchSpeed(raw);
+  }
+  function arrivalFrame(now) {
+    ride(now);
     if (journey.done) arrived();
   }
   await renderer.compileAsync(scene, camera);
@@ -183,14 +195,11 @@ export async function startGame(canvas, ui, askWho) {
     journey.unlock();
   }
   await arriving;
-  leave.abort();
+  hands.abort();
   gate.visible = true;
   const visitor = createVisitor(await loadModel(await askWho()), surfaces);
   visitor.group.position.set(0, 0, 4.6);
   visitor.group.rotation.y = Math.PI;
-  arrival.group.removeFromParent();
-  arrival.dispose();
-  outsideLight.dispose();
   scene.add(visitor.group, visitor.stage);
 
   const input = createInput(canvas, ui.action);
@@ -217,6 +226,10 @@ export async function startGame(canvas, ui, askWho) {
   let gap = 0;
   let idle = 0; // seconds since the last pull on the chain
   let leak = 0;
+  let wait = 0; // seconds until the ride out
+  let since = 0; // seconds since it began
+  let painting = false; // the wave has left the building
+  const from = { place: new Vector3(), turn: new Quaternion() };
   const used = new Set();
   const runner = createRunner(TRACK, HIDES);
 
@@ -269,6 +282,7 @@ export async function startGame(canvas, ui, askWho) {
       room.pullLever(works);
       visitor.tug();
       if (works) {
+        wait = 0;
         ui.lit();
         wave.start(reduced.matches);
         cloud = reduced.matches ? 0 : 1.5;
@@ -278,7 +292,7 @@ export async function startGame(canvas, ui, askWho) {
       }
     }
     if (room.yellowIsLoose && state.has('stuck', 'yellow')) { room.clearSplat(); free('yellow'); }
-    if (wave.done && !announced) { announced = true; room.showRainbow(); say('Colour fills the whole room, and a rainbow stands in the dust.'); }
+    if (wave.done && !announced) { announced = true; room.showRainbow(); wait = LOOK_FIRST; say('Colour fills the whole room, and a rainbow stands in the dust.'); }
   }
 
   /** What moves by itself: the chain slips, the shutter falls, the cart rolls back, steam blows. */
@@ -473,6 +487,62 @@ export async function startGame(canvas, ui, askWho) {
     }
   }
 
+  /** Out through the gate, and the colour comes too. */
+  function goOut() {
+    from.place.copy(camera.position);
+    from.turn.copy(camera.quaternion);
+    since = 0;
+    painting = false;
+    near = null;
+    arrival.reset();
+    outer.start(reduced.matches);
+    gate.visible = false;
+    visitor.group.visible = true;
+    sway.x = sway.y = sway.toX = sway.toY = 0;
+    journey.leave(reduced.matches);
+    ui.leave();
+    takeWheel();
+    say('The colour runs out through the gate and over the whole factory. A rainbow stands above it.');
+    renderer.setAnimationLoop(outFrame);
+  }
+
+  /** The visitor waits where the game began, so the ride back in ends behind them. */
+  function goIn() {
+    hands.abort();
+    gate.visible = true;
+    yaw = 0;
+    pitch = 0.24;
+    distance = 4;
+    tall = 1.5;
+    ducked = false;
+    pace = WALK;
+    ui.inside();
+    say('You are back in the room.');
+    renderer.setAnimationLoop(frame);
+  }
+
+  function outFrame(now) {
+    ride(now, (dt, t, p) => {
+      since += dt;
+      if (!reduced.matches && since < 1.8) {
+        // From wherever the visitor stood, over to the way out
+        const k = MathUtils.smootherstep(since, 0, 1.8);
+        camera.position.lerpVectors(from.place, camera.position, k);
+        camera.quaternion.slerpQuaternions(from.turn, camera.quaternion, k);
+      }
+      painting ||= p < 0.7;
+      if (painting) outer.update(dt);
+      if (p < 0.3) {
+        visitor.group.position.set(0, 0, 4.6);
+        visitor.group.rotation.y = Math.PI;
+      }
+      visitor.update(dt, 0, null, false);
+      room.update(dt, t, false);
+      input.endFrame();
+    });
+    if (journey.done) goIn();
+  }
+
   function frame(now) {
     timer.update(now);
     const raw = timer.getDelta();
@@ -495,23 +565,26 @@ export async function startGame(canvas, ui, askWho) {
     input.endFrame();
     renderer.render(scene, camera);
     if (raw < 0.25) watchSpeed(raw);
+    if (wait > 0 && (wait -= dt) <= 0) goOut();
   }
   await renderer.compileAsync(scene, camera);
   renderer.setAnimationLoop(frame);
 
   if (import.meta.env.DEV) {
-    window.__game = { state, room, visitor, wave, renderer, input, runner, camera, get gap() { return gap; }, get now() { return timer.getElapsed(); }, get ducked() { return ducked; }, get yaw() { return yaw; }, set yaw(v) { yaw = v; }, free, get quality() { return quality; } };
+    window.__game = { state, room, visitor, wave, outer, journey, renderer, input, runner, camera, get gap() { return gap; }, get now() { return timer.getElapsed(); }, get ducked() { return ducked; }, get yaw() { return yaw; }, set yaw(v) { yaw = v; }, free, get quality() { return quality; } };
   }
 
   return {
     dispose() {
       renderer.setAnimationLoop(null);
-      leave.abort();
+      hands.abort();
       removeEventListener('resize', resize);
       input.dispose();
       timer.dispose();
       room.dispose();
       visitor.dispose();
+      arrival.dispose();
+      outsideLight.dispose();
       [surfaces, powder, beams].forEach((x) => x.dispose());
       [dust, dustMaterial, orbGeometry].forEach((x) => x.dispose());
       renderer.dispose();
