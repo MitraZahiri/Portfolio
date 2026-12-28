@@ -23,7 +23,7 @@ test('a colour is poured once', () => {
   assert.equal(s.count('poured'), 1);
 });
 
-test('the lever does nothing until all three colours are in', () => {
+test('the lever does nothing until all seven colours are in', () => {
   const s = createState();
   assert.equal(s.pull(), false);
   fill(s);
@@ -39,7 +39,7 @@ test('the hint walks through the room', () => {
   s.free('red');
   assert.equal(s.hint(), 'red', 'the loose colour still has to be picked up');
   s.pick('red');
-  assert.equal(s.hint(), 'blue');
+  assert.equal(s.hint(), 'orange');
   fill(s);
   assert.equal(s.hint(), 'machine');
   s.pour();

@@ -1,5 +1,5 @@
 /** The rules of the grey room. Knows nothing about the page or three.js. */
-export const COLORS = ['red', 'blue', 'yellow'];
+export const COLORS = ['red', 'orange', 'yellow', 'green', 'blue', 'indigo', 'violet'];
 
 export function createState() {
   // Every colour goes: stuck -> freed -> carried -> poured
@@ -27,7 +27,7 @@ export function createState() {
       return carried;
     },
 
-    /** The lever only works once all three colours are in. */
+    /** The lever only works once all seven colours are in. */
     pull() {
       if (inStage('poured').length < COLORS.length) return false;
       lit = true;
