@@ -129,16 +129,16 @@ for dx, dy, r in ((-1.0, 1.78, 0.13), (1.0, 1.78, 0.13), (0.0, 3.02, 0.1)):
     room.box('paint.dark', (f[0] + math.sin(a) * 0.012, dy + 0.02, f[2] + math.cos(a) * 0.012), (0.01, r * 1.1, 0.006), (0, a, 0.7), 0)
 # the gear bracket and three feed tubes; the glass and the powder in them belong to the game
 room.box('paint.dark', (mx, 2.38, mz + 1.24), (2.2, 0.16, 0.05), bevel=0.01)
-for i, x in enumerate((-0.56, 0, 0.56)):
-    z = mz + 1.62 - abs(i - 1) * 0.12
-    room.box('iron', (x, 0.64, z - 0.12), (0.12, 0.1, 0.5), bevel=0.01)
-    for y in (0.8, 1.8):
-        room.rod('steel.brass', (x, y, z), 0.22, 0.07, sides=30)
-        room.bolts('steel.steel', (x, y + 0.04, z), 0.19, 6, 0.014)
-    room.rod('steel.brass', (x, 1.88, z), 0.08, 0.14, sides=20)
-    room.pipe('steel.brass', [(x, 1.9, z), (x, 2.08, z), (x, 2.08, z - 0.5)], 0.05, 0.1, 12)
-    for a in (0.6, 2.2, 3.9, 5.4):
-        room.rod('steel.steel', (x + math.cos(a) * 0.2, 1.3, z + math.sin(a) * 0.2), 0.011, 1.0, sides=8)
+for i in range(7):  # one for every colour of the rainbow, in an arc (the same numbers as TUBES in src/layout.js)
+    a = (i - 3) * 0.21
+    x, z = mx + math.sin(a) * 1.62, mz + math.cos(a) * 1.62
+    room.box('iron', (mx + math.sin(a) * 1.4, 0.56, mz + math.cos(a) * 1.4), (0.08, 0.08, 0.5), (0, a, 0), 0.01)
+    for y in (0.64, 1.56):
+        room.rod('steel.brass', (x, y, z), 0.155, 0.06, sides=26)
+        room.bolts('steel.steel', (x, y + 0.034, z), 0.137, 6, 0.011)
+    room.pipe('steel.brass', [(x, 1.58, z), (x, 1.7, z), (mx + math.sin(a) * 1.2, 1.7, mz + math.cos(a) * 1.2)], 0.035, 0.08, 10)
+    for q in (0.6, 2.2, 3.9, 5.4):
+        room.rod('steel.steel', (x + math.cos(q) * 0.142, 1.1, z + math.sin(q) * 0.142), 0.008, 0.9, sides=6)
 room.heap('powder.white', (mx, 0.18, mz), 0.75, 0.24, 1)
 gears = []
 for n, (x, y, z, r, t, c) in {'gear_a': (-0.92, 2.42, -0.17, 0.58, 22, 'paint.blue'), 'gear_b': (-0.02, 2.42, -0.17, 0.25, 10, 'paint.yellow'),
@@ -436,6 +436,58 @@ tube_between(room, 'wood', (-3.6, 0.12, 8.5), (-3.3, 1.65, 8.85), 0.015)
 room.box('wood', (-3.62, 0.12, 8.47), (0.5, 0.06, 0.09), (0.2, 0, 0.0), 0.01)
 room.box('sack.kraft', (-3.63, 0.055, 8.45), (0.47, 0.1, 0.07), (0.2, 0, 0), 0.01)
 
+# ---------------------------------------------------------------- the hard places (their walls for the game are in src/layout.js)
+# red: fallen pipes across the corner of the valve, just high enough to duck under
+for y, r, c in ((1.36, 0.1, 'paint.yellow'), (1.66, 0.07, 'steel.steel'), (1.9, 0.045, 'paint.blue')):
+    room.pipe(c, [(-9.95, y, -5.25), (-7.4, y, -5.25), (-7.4, y, -0.55), (-9.95, y, -0.55)], r, 0.24, 16, collars=1.1)
+for zz in (-5.05, -0.75):
+    room.box('paint.dark', (-7.4, 1.0, zz), (0.07, 2.0, 0.07), bevel=0.008)
+    room.box('iron', (-7.4, 0.02, zz), (0.26, 0.04, 0.26), bevel=0.006)
+
+# orange: the old drying oven, a tunnel one metre thirty high
+for zz in (7.09, 8.51):
+    room.box('paint.cream', (5.7, 0.68, zz), (4.8, 1.36, 0.1), bevel=0.012)
+    for i in range(7):
+        room.box('paint.green', (3.36 + i * 0.78, 0.68, zz + (-0.07 if zz < 8 else 0.07)), (0.08, 1.4, 0.06), bevel=0.008, segments=1)
+    room.box('iron', (5.7, 0.05, zz), (4.86, 0.1, 0.16), bevel=0.01)
+room.box('paint.cream', (8.05, 0.68, 7.8), (0.1, 1.36, 1.4), bevel=0.012)
+for i in range(10):  # plates with gaps, so stripes of light fall in
+    room.box('steel.steel', (3.5 + i * 0.49, 1.34, 7.8), (0.35, 0.05, 1.5), bevel=0.008, segments=1)
+room.box('paint.orange', (3.32, 1.4, 7.8), (0.1, 0.2, 1.62), bevel=0.02)
+for zz in (7.12, 8.48):
+    room.box('paint.orange', (3.32, 0.68, zz), (0.1, 1.36, 0.2), bevel=0.02)
+room.pipe('steel.steel', [(7.6, 1.34, 8.2), (7.6, 3.0, 8.2), (7.6, 3.0, 8.95)], 0.13, 0.25, 20, collars=0.6)
+
+# indigo: a store with a shutter that does not wait
+for x, wide in ((-4.75, 0.7), (-2.85, 0.7)):
+    room.box('paint.cream', (x, 1.25, 6.55), (wide, 2.5, 0.1), bevel=0.012)
+for x in (-5.05, -2.55):
+    room.box('paint.cream', (x, 1.25, 7.65), (0.1, 2.5, 2.2), bevel=0.012)
+    for zz in (6.55, 7.6, 8.62):
+        room.box('paint.green', (x, 1.27, zz), (0.16, 2.54, 0.12), bevel=0.01, segments=1)
+room.box('paint.green', (-3.8, 2.33, 6.53), (2.6, 0.42, 0.34), bevel=0.03)
+for x in (-4.42, -3.18):
+    room.box('steel.steel', (x, 1.07, 6.47), (0.07, 2.14, 0.06), bevel=0.008)
+shutter = Part('shutter', (-3.8, 0, 6.55))
+for i in range(15):
+    shutter.box('paint.blue', (-3.8, 0.075 + i * 0.142, 6.55), (1.2, 0.138, 0.05), bevel=0.018)
+shutter.box('paint.yellow', (-3.8, 0.04, 6.52), (1.2, 0.08, 0.05), bevel=0.01)
+# and the button that lifts it, on the other side of the hall
+room.box('paint.yellow', (9.47, 1.42, -3.3), (0.1, 0.26, 0.26), bevel=0.015)
+button = Part('button', (9.4, 1.42, -3.3))
+button.rod('paint.red', (9.4, 1.42, -3.3), 0.085, 0.07, (0, 0, PI / 2), 28, 0.02)
+
+# violet: a passage behind two fat steam pipes that leak
+for y in (0.36, 1.0):
+    room.pipe('paint.cream', [(-2.35, y, -7.1), (3.3, y, -7.1), (3.3, y, -8.95)], 0.3, 0.42, 26, collars=0.9)
+    room.rod('iron', (-2.38, y, -7.1), 0.34, 0.07, (0, 0, PI / 2), 26)
+    room.bolts('steel.steel', (-2.42, y, -7.1), 0.29, 8, 0.022, axis='x')
+for x, y in ((-1.65, 0.36), (-1.65, 1.0), (-0.05, 0.36), (-0.05, 1.0)):
+    room.rod('paint.red', (x, y, -7.42), 0.09, 0.12, (PI / 2, 0, 0), 20)
+room.pipe('paint.red', [(1.35, 1.2, -7.1), (1.35, 1.5, -7.1), (1.35, 1.5, -7.42)], 0.07, 0.12, 16)
+for x in (-1.65, -0.05, 1.35):
+    room.box('paint.red', (x, 1.31, -7.1), (0.5, 0.012, 0.2), bevel=0)
+
 # ---------------------------------------------------------------- lamps
 LAMPS = [(0.6, 5.55, 3.2, 0.42), (-7.0, 4.7, -3.0, 0.3), (7.0, 4.7, 3.5, 0.3), (4.9, 4.7, -5.4, 0.3), (-5.4, 4.7, 5.6, 0.3), (-4.0, 4.9, -6.3, 0.26)]
 for x, y, zz, r in LAMPS:
@@ -488,8 +540,8 @@ def add_points(o, longest=0.6):
 trim_shell(objects['shell'])
 add_points(objects['static'])
 add_points(objects['gate'], 0.35)
-for n in ('gear_a', 'gear_b', 'gear_c', 'lever_arm', 'valve'):
-    add_points(objects[n], 0.1)
+for n in ('gear_a', 'gear_b', 'gear_c', 'lever_arm', 'valve', 'shutter', 'button'):
+    add_points(objects[n], 0.1 if n != 'shutter' else 0.25)
 tris = {n: sum(len(p.vertices) - 2 for p in o.data.polygons) for n, o in objects.items()}
 print('TRIANGLES', tris, sum(tris.values()))
 
