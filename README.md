@@ -8,7 +8,7 @@
 
 ![Clouds of red, blue and yellow powder roll across a grey factory as a figure in a yellow coat pulls a lever](./docs/images/wave.jpg)
 
-![The same room in colour: a red mixer with three gears, brick walls and green columns](./docs/images/factory.jpg)
+![The same room in colour: seven glass tubes full of powder, and a rainbow standing over the red mixer](./docs/images/rainbow.jpg)
 
 ## Where it is now
 
@@ -17,6 +17,7 @@ I am building this in the open, one small piece at a time.
 - [x] The grey room, first rough version: three colours are stuck, one machine needs them
 - [x] **The grey room as a real powder paint factory**: modelled and lit in Blender, and two people to walk in as
 - [x] The whole factory from outside: scroll, the gate opens, and you are in
+- [x] All seven colours of the rainbow, each in a harder place, and legs that can run and duck
 - [ ] Sound, and colours you can mix
 - [ ] The card that lets you in
 - [ ] More rooms: the workshop, the music room, the mirrors, the tapes, the attic, the basement
@@ -29,8 +30,12 @@ I am building this in the open, one small piece at a time.
 |---|---|
 | Go in | turn the mouse wheel, or press the button |
 | Walk | `W` `A` `S` `D` or the arrow keys |
+| Run | hold `Shift` |
+| Duck | hold `C` or the space bar; out of a run it becomes a slide |
 | Look around | drag with the mouse |
 | Use something | `E` beside it, or press the button that appears |
+
+Seven colours are hidden in the hall. Some are behind low pipes, one runs away, one is behind a shutter that does not wait, and one is guarded by steam.
 
 There are no instructions inside. If you stay lost for a while, watch the lamps.
 
@@ -50,8 +55,10 @@ npm run build
 | `src/arrival.js` | the factory from outside and the ride through the gate |
 | `src/journey.js` | how far the wheel has brought you |
 | `src/state.js` | the rules: stuck, freed, carried, poured, lit |
-| `src/motion.js` | walking, walls and the crate |
-| `src/room.js` | the room, the machine and the three stuck colours |
+| `src/layout.js` | what stands where, as plain numbers, so the tests can walk through the room too |
+| `src/motion.js` | walking, ducking, walls and the cart |
+| `src/tricks.js` | what will not wait: the shutter, the steam and the colour that runs away |
+| `src/room.js` | the room, the machine and the seven colours |
 | `src/surface.js` | paint, rust, brick and cloth, lit by the stored light |
 | `src/powder.js` | clouds of powder and the beams under the lamps |
 | `src/wave.js` | how colour comes back |
