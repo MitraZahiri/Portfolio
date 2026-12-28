@@ -6,6 +6,7 @@ import random
 
 import bmesh
 import bpy
+import numpy as np
 from mathutils import Euler, Matrix, Vector, noise
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
@@ -13,7 +14,7 @@ TILES = os.path.join(ROOT, 'public', 'room')
 TINTS = json.load(open(os.path.join(ROOT, 'src', 'tints.json')))
 # How many metres one tile covers
 SIZE = {'brick': (1.76, 1.5), 'paintwall': (1.76, 1.5), 'concrete': (4.5, 4.5), 'paint': (1.7, 1.7), 'iron': (1.3, 1.3),
-        'steel': (0.9, 0.9), 'wood': (1.1, 1.1), 'sack': (0.8, 0.8), 'canvas': (0.6, 0.6), 'plaster': (7, 7)}
+        'steel': (0.9, 0.9), 'wood': (1.1, 1.1), 'sack': (0.8, 0.8), 'canvas': (0.6, 0.6), 'plaster': (7, 7), 'ground': (4.2, 4.2), 'earth': (2.6, 2.6)}
 FLIP = Matrix(((1, 0, 0, 0), (0, 0, -1, 0), (0, 1, 0, 0), (0, 0, 0, 1)))  # game -> Blender
 
 
@@ -300,3 +301,120 @@ def bar_between(part, mat, a, b, w, d):
 
 def shuffle(seed):
     return random.Random(seed)
+
+
+# ---------------------------------------------------------------- light that is worked out once and kept
+RANGE = 3.0  # light up to this strength is kept; stored as a square root
+BAKE = dict(type='DIFFUSE', pass_filter={'DIRECT', 'INDIRECT'})
+
+
+def choose(o):
+    bpy.ops.object.select_all(action='DESELECT')
+    o.select_set(True)
+    bpy.context.view_layer.objects.active = o
+
+
+def add_points(o, longest):
+    """Light is stored on the corners, so a long face needs more of them"""
+    bm = bmesh.new()
+    bm.from_mesh(o.data)
+    for _ in range(6):
+        long = [e for e in bm.edges if e.calc_length() > longest]
+        if not long:
+            break
+        bmesh.ops.subdivide_edges(bm, edges=long, cuts=1, use_grid_fill=True)
+    bm.to_mesh(o.data)
+    bm.free()
+
+
+def leaf_on(bm, rnd, p, n, size):
+    """One pointed leaf, folded along its middle, lying more or less along a surface that faces n"""
+    n = (Vector(n) + Vector((rnd.gauss(0, 0.45), rnd.gauss(0, 0.45), rnd.gauss(0, 0.45)))).normalized()
+    u = n.orthogonal().normalized()
+    a = rnd.uniform(0, 2 * math.pi)
+    u = (u * math.cos(a) + n.cross(u) * math.sin(a)).normalized()
+    v, p, s = n.cross(u), Vector(p), size * rnd.uniform(0.65, 1.3)
+    q = [bm.verts.new(p + u * (s * x) + v * (s * y) + n * (s * z)) for x, y, z in
+         ((-1, 0, 0), (-0.35, -0.5, 0.22), (0.35, -0.36, 0.16), (1, 0, -0.12), (0.35, 0.36, 0.16), (-0.35, 0.5, 0.22))]
+    bm.faces.new((q[0], q[1], q[2], q[3]))
+    bm.faces.new((q[0], q[3], q[4], q[5]))
+
+
+def vary(o):
+    """No two leaves have the same green: some are darker, some have more sun in them"""
+    green = {i for i, m in enumerate(o.data.materials) if m.name.startswith('grass')}
+    mine = {v for f in o.data.polygons if f.material_index in green for v in f.vertices}
+    layer = o.data.color_attributes.active_color
+    for i in mine:
+        p = o.data.vertices[i].co
+        k = 1 + 0.42 * noise.noise(p * 5.3) + 0.24 * noise.noise(p * 0.9)
+        warm = 1 + 0.3 * noise.noise(p * 2.1 + Vector((9, 0, 0)))
+        c = layer.data[i].color
+        layer.data[i].color = (min(1, c[0] * math.sqrt(k * warm)), min(1, c[1] * math.sqrt(k)), min(1, c[2] * math.sqrt(k * 0.9)), 1)
+
+
+def fade(o):
+    """The edge of a trodden way is let go into the grass: the game reads it from the alpha of the corners"""
+    earth = {i for i, m in enumerate(o.data.materials) if m.name.startswith('earth')}
+    sides = {}
+    for f in o.data.polygons:
+        if f.material_index in earth:
+            for k in f.edge_keys:
+                sides[k] = sides.get(k, 0) + 1
+    layer = o.data.color_attributes.active_color
+    for k, n in sides.items():
+        if n == 1:
+            for v in k:
+                c = layer.data[v].color
+                layer.data[v].color = (c[0], c[1], c[2], 0)
+
+
+def path(part, mat, points, half, rnd, y=0.014):
+    """A trodden way with a ragged edge"""
+    pts = [Vector((a, 0, b)) for a, b in points]
+    line = [a.lerp(b, k / n) for a, b in zip(pts, pts[1:]) for n in [max(1, int((b - a).length / 0.45))] for k in range(n)] + [pts[-1]]
+    for _ in range(5):  # round corners
+        line = [line[0]] + [(a + b * 2 + c) / 4 for a, b, c in zip(line, line[1:], line[2:])] + [line[-1]]
+    bm = bmesh.new()
+    rows = []
+    for i, p in enumerate(line):
+        t = (line[min(i + 1, len(line) - 1)] - line[max(i - 1, 0)]).normalized()
+        side = Vector((-t.z, 0, t.x))
+        l, r = (half * (1 + 0.5 * noise.noise(p * 1.1 + Vector((s, 0, 0))) + rnd.uniform(-0.12, 0.12)) for s in (0, 7))
+        rows.append([bm.verts.new(p + side * k + Vector((0, y, 0))) for k in (-l, 0, r)])
+    for a, b in zip(rows, rows[1:]):
+        for k in (0, 1):
+            f = bm.faces.new((a[k], a[k + 1], b[k + 1], b[k]))
+            f.normal_update()
+            if f.normal.y < 0:
+                f.normal_flip()
+    me = part.place(bm, mat, (0, 0, 0), (0, 0, 0), 80)
+    if me.data.polygons[0].normal.z < 0:
+        me.data.flip_normals()
+
+
+def bake_points(o):
+    layer = o.data.color_attributes.new('Col', 'FLOAT_COLOR', 'POINT')
+    o.data.color_attributes.active_color = layer
+    choose(o)
+    bpy.ops.object.bake(target='VERTEX_COLORS', **BAKE)
+    c = np.empty(len(o.data.vertices) * 4, np.float32)
+    layer.data.foreach_get('color', c)
+    c = c.reshape(-1, 4)
+    print('LIGHT', o.name, np.percentile(c[:, :3], (5, 50, 95, 99)).round(3))
+    # a point buried inside another piece is black: it takes the light of its neighbours
+    e = np.empty(len(o.data.edges) * 2, np.int32)
+    o.data.edges.foreach_get('vertices', e)
+    a, b = e.reshape(-1, 2).T
+    for _ in range(4):
+        dark = c[:, :3].max(1) < 0.02
+        total, count = np.zeros((len(c), 3)), np.zeros(len(c))
+        for i, j in ((a, b), (b, a)):
+            ok = ~dark[j]
+            np.add.at(total, i[ok], c[j[ok], :3])
+            np.add.at(count, i[ok], 1)
+        fix = dark & (count > 0)
+        c[fix, :3] = total[fix] / count[fix, None] * 0.75
+    c[:, :3] = np.sqrt(np.clip(c[:, :3] / RANGE, 0, 1))
+    c[:, 3] = 1
+    layer.data.foreach_set('color', c.ravel())

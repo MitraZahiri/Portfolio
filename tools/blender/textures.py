@@ -9,7 +9,7 @@ Run: python tools/blender/textures.py
 """
 import os
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageDraw
 
 N = 1024
 OUT = os.path.join(os.path.dirname(__file__), '..', '..', 'public', 'room')
@@ -236,7 +236,58 @@ def make_plaster():
     save('plaster', colour, height, 4, (1 - gone) * (1 - rust * 0.75), 0.8 + fine * 0.12, 0)
 
 
+def make_earth():
+    """Trodden soil with small stones in it. Returns what the grass grows on."""
+    big, mid, fine = noise(100, 2.3, 1, 30), noise(101, 1.7, 6, 300), noise(102, 0.6, 80)
+    colour = mix(rgb('#7a6850'), rgb('#54452f'), step(0.3, 0.75, big)) * (0.72 + 0.5 * (mid * 0.6 + fine * 0.4))[..., None]
+    height = mid * 0.5 + fine * 0.12
+    rng = np.random.default_rng(5)
+    for _ in range(620):
+        cx, cy, r = rng.integers(0, N), rng.integers(0, N), rng.uniform(2.5, 10) * rng.uniform(0.5, 1)
+        k, a, w = int(r) + 3, rng.uniform(0, 3.14), rng.uniform(0.6, 1)
+        gy, gx = np.mgrid[-k:k + 1, -k:k + 1]
+        u, v = gx * np.cos(a) + gy * np.sin(a), (gy * np.cos(a) - gx * np.sin(a)) / w
+        dome = np.clip(1 - (u * u + v * v) / (r * r), 0, 1)
+        at = np.ix_((np.arange(-k, k + 1) + cy) % N, (np.arange(-k, k + 1) + cx) % N)
+        cover = np.clip(dome * 4, 0, 1)
+        tone = rgb(('#9a9184', '#84796a', '#aaa396', '#6f675c')[rng.integers(4)]) * rng.uniform(0.75, 1.05)
+        colour[at] = colour[at] * (1 - cover[..., None]) + tone * (0.75 + 0.3 * dome[..., None]) * cover[..., None]
+        height[at] = np.maximum(height[at], 0.35 + np.sqrt(dome) * r * 0.045)
+    save('earth', colour, height, 5, 0, 0.93, 0)
+    return colour, height
+
+
+def make_ground(earth):
+    """The same soil, grown over: short grass, moss and dry blades, with bare places left."""
+    colour, height = earth
+    bare = step(0.6, 0.72, noise(110, 2.4, 1, 40))
+    moss = step(0.35, 0.6, noise(111, 1.9, 3, 200)) * (1 - bare)
+    colour = mix(colour * 0.8, rgb('#4b5a2b') * (0.7 + 0.6 * noise(112, 1, 30)[..., None]), moss * 0.8)
+    img = Image.fromarray((np.clip(colour, 0, 1) * 255).astype(np.uint8))
+    up = Image.fromarray((np.clip(height * 0.4, 0, 1) * 255).astype(np.uint8))
+    pen, lift = ImageDraw.Draw(img), ImageDraw.Draw(up)
+    rng = np.random.default_rng(6)
+    tones = [rgb(h) for h in ('#4f6a2a', '#5f7c33', '#3f5722', '#74883f', '#8d8a4c', '#55702f')]
+    for i in range(52000):
+        x, y = rng.uniform(0, N, 2)
+        if bare[int(y), int(x)] > rng.uniform(0, 1.05):
+            continue
+        a, l = rng.uniform(0, 6.283), rng.uniform(7, 21)
+        light = 0.5 + 0.62 * i / 52000  # the last ones lie on top, in the sun
+        c = tuple(int(255 * v) for v in np.clip(tones[rng.integers(6)] * light * rng.uniform(0.85, 1.12), 0, 1))
+        bend = a + rng.uniform(-0.6, 0.6)
+        mx, my = x + np.cos(a) * l * 0.5, y + np.sin(a) * l * 0.5
+        line = [(x, y), (mx, my), (mx + np.cos(bend) * l * 0.5, my + np.sin(bend) * l * 0.5)]
+        for ox in (0, -N, N) if min(p[0] for p in line) < 2 or max(p[0] for p in line) > N - 2 else (0,):
+            for oy in (0, -N, N) if min(p[1] for p in line) < 2 or max(p[1] for p in line) > N - 2 else (0,):
+                q = [(px + ox, py + oy) for px, py in line]
+                pen.line(q, fill=c, width=2)
+                lift.line(q, fill=int(60 + 190 * i / 52000), width=2)
+    save('ground', np.asarray(img) / 255, blur(np.asarray(up) / 255, 0.8), 1.6, 0, 0.92, 0)
+
+
 if __name__ == '__main__':
     os.makedirs(OUT, exist_ok=True)
     for make in (make_brick, make_concrete, make_metals, make_wood, make_soft, make_plaster):
         make()
+    make_ground(make_earth())

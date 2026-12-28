@@ -14,7 +14,7 @@ import numpy as np
 from mathutils import Matrix, Vector
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from kit import FLIP, ROOT, Part, at, bar_between, shuffle, srgb, tube_between  # noqa: E402
+from kit import BAKE, RANGE, ROOT, Part, add_points, at, bake_points, bar_between, choose, fade, leaf_on, path, shuffle, srgb, tube_between, vary  # noqa: E402
 
 PI = math.pi
 FRONT = 9.6  # the face of the front wall
@@ -81,12 +81,19 @@ def sheet(part, mat, a, b, z0, z1, thick=0.12):
 
 
 # ---------------------------------------------------------------- the yard
-for x, z, wide, deep in ((0, 39.15, 92, 59.7), (-28.3, -17.85, 35.4, 54.3), (28.3, -17.85, 35.4, 54.3)):  # the hall has its own floor
-    big.box('concrete.moss', (x, -0.15, z), (wide, 0.3, deep), bevel=0)
+# the hall and the garden have floors of their own
+for x, z, wide, deep in ((0, 39.15, 92, 59.7), (-28.3, -5.85, 35.4, 30.3), (28.3, -5.85, 35.4, 30.3), (-28.9, -33, 34.2, 24), (31.8, -33, 28.4, 24), (2.65, -43, 28.9, 4)):
+    big.box('ground', (x, -0.15, z), (wide, 0.3, deep), bevel=0)
 for x in (-1.0, 1.0):  # rails that run in under the gate
     fine.box('steel.steel', (x * 0.72, 0.035, 34), (0.07, 0.09, 49), bevel=0.012, segments=1)
 for i in range(58):
     fine.box('wood', (R.uniform(-0.05, 0.05), 0.012, 10.4 + i * 0.84), (2.3, 0.05, 0.24), (0, R.uniform(-0.03, 0.03), 0), 0.015, 1)
+
+# where feet have gone: out of the gate, round the corner and along the wall to the garden
+ways = Part('ways')
+path(ways, 'earth', [(0, 10.3), (-0.5, 14.5), (-5, 17.2), (-13, 16.4), (-18, 11), (-18.2, -10), (-17.6, -22), (-15, -27), (-11.5, -27)], 0.85, R)
+path(ways, 'earth', [(0.3, 13), (0.6, 22), (0.2, 40), (0, 60)], 1.5, R, 0.006)
+path(ways, 'earth', [(1, 16.5), (9, 18.6), (14.7, 18), (14.7, 16.7)], 0.7, R, 0.01)
 
 # ---------------------------------------------------------------- the low hall with the gate; the high one leans over it
 W, E = -11.4, 3.4  # its two sides
@@ -101,13 +108,17 @@ for x, z, wide, deep in ((-12.5, -5.0, 2.4, 33.0), (-7.9, 10.55, 7.0, 1.9), (12.
     fine.box('concrete', (x, 0.32, z + deep / 2), (wide + 0.1, 0.12, 0.3), bevel=0.02, segments=1)
 fine.box('concrete', (-13.65, 0.32, -5.0), (0.3, 0.12, 33.1), bevel=0.02, segments=1)
 
-for x0, x1 in ((W, -1.8), (1.8, E)):
-    big.box(WALL, ((x0 + x1) / 2, 2.075, 9.38), (x1 - x0, 4.15, 0.44), bevel=0)
-prism(big, WALL, [(W, 4.15), (E, 4.15), (E, HIGH), (W, LOW)], 9.16, FRONT)
 up = (HIGH - LOW) / (E - W)
-for x in (W + 0.12, -8.1, -4.9, 2.4):  # upright irons on the end wall
+for i, c in enumerate(RAINBOW):  # seven upright bands, with the gate cut out of them
+    cuts = [W + (E - W) * k / 7 for k in (i, i + 1)]
+    edges = sorted({*cuts, *(x for x in (-1.8, 1.8) if cuts[0] < x < cuts[1])})
+    for x0, x1 in zip(edges, edges[1:]):
+        foot = 4.15 if -1.8 <= (x0 + x1) / 2 <= 1.8 else 0
+        prism(big, f'plaster.{c}', [(x0, foot), (x1, foot), (x1, LOW + (x1 - W) * up), (x0, LOW + (x0 - W) * up)], 9.16, FRONT)
+for x in (W + 0.12, *(W + (E - W) * k / 7 for k in range(1, 7)), E - 0.12):  # upright irons on the end wall
     top = LOW + (x - W) * up
-    fine.box('iron', (x, top / 2, FRONT + 0.06), (0.13, top, 0.1), bevel=0.01, segments=1)
+    foot = 5.0 if abs(x) < 2 else 0  # nothing stands in the gate
+    fine.box('iron', (x, (top + foot) / 2, FRONT + 0.06), (0.13, top - foot, 0.1), bevel=0.01, segments=1)
 fine.box('iron', ((W + E) / 2 - 0.5, 5.02, FRONT + 0.05), (E - W - 1, 0.14, 0.1), bevel=0.01, segments=1)
 for x in (-9.75, -6.5):
     window(x, 2.7, FRONT, 2.3, 2.3, cols=5, rows=4)
@@ -385,22 +396,41 @@ z = 9.0
 while z > -21:
     tuft(-13.95 - R.uniform(0, 0.25), z, R.randint(5, 16), R.uniform(0.25, 0.8))
     z -= R.uniform(0.25, 1.1)
-for _ in range(1100):
-    x, z = R.uniform(-38, 32), R.uniform(-12, 54)
-    if x > -14.2 and z < 17:
+for k in range(2300):  # more of it where people walk
+    x, z = (R.uniform(-26, -13.9), R.uniform(-42, 18)) if k % 3 == 0 else (R.uniform(-41, 41), R.uniform(-43, 56))
+    if (-14.2 < x < 21.8 and -41 < z < 17) or (abs(x + 18) < 0.8 and -20 < z < 11):
         continue
     if abs(x) > 1.6 or R.random() < 0.35:
         tuft(x, z, R.randint(4, 14), R.uniform(0.12, 0.6))
 fine.place(bm, 'grass.weed', (0, 0, 0), (0, 0, 0), 180)
 
+# bushes that nobody has cut for years, and ivy on the corner
+leaves = bmesh.new()
+for x, z, r in ((-23.5, 13, 1.1), (-25, 11.4, 0.8), (-22.4, -4.5, 1.2), (-24, -6.2, 0.9), (-21.8, -17, 1.0), (-13.4, -36, 1.0), (-16, -41, 1.3), (24.6, 19, 1.0), (27, 17.6, 1.3), (-31, 24, 1.4), (30, 6, 1.4), (19.6, -26, 1.1)):
+    for _ in range(int(330 * r * r)):
+        d = Vector((R.gauss(0, 1), abs(R.gauss(0, 0.8)), R.gauss(0, 1))).normalized()
+        k = r * R.uniform(0.72, 1.05) * (1 + 0.25 * math.sin(d.x * 5 + z) * math.cos(d.z * 4 + x))
+        leaf_on(leaves, R, (x + d.x * k, d.y * k * 0.95 + 0.05, z + d.z * k), d, 0.1)
+    fine.lathe('grass.hedge', (x, 0, z), [(r * 0.62, 0), (r * 0.74, r * 0.3), (r * 0.55, r * 0.6), (0, r * 0.75)], sides=14)
+for z0, tall in ((8.2, 5.2), (-3.4, 3.8), (-12, 4.6), (-19.6, 5.6)):
+    for _ in range(420):
+        y = R.uniform(0, 1) ** 1.4 * tall
+        leaf_on(leaves, R, (W - 0.38, y + 0.3, z0 + R.gauss(0, 0.5) * (1.15 - y / tall)), (-1, 0, 0), 0.095)
+fine.place(leaves, 'grass.leaf', (0, 0, 0), (0, 0, 0), 180)
+
 # a broken wall around the yard
 for s in (-1, 1):
-    z = 13.0
+    z = -43.0
     while z < 58:
         h = 2.3 + R.uniform(-0.12, 0.1) - (R.random() < 0.18) * R.uniform(0.6, 1.3)
         big.box('brick', (s * 43, h / 2, z + 2), (0.36, h, 4), bevel=0)
         fine.box('concrete', (s * 43, 1.35, z), (0.6, 2.7, 0.6), bevel=0.03, segments=1)
         z += 4
+for k in range(21):
+    x = -41 + k * 4.1
+    h = 2.3 + R.uniform(-0.12, 0.1) - (R.random() < 0.2) * R.uniform(0.5, 1.1)
+    big.box('brick', (x, h / 2, -44.6), (4.1, h, 0.36), bevel=0)
+    fine.box('concrete', (x - 2, 1.35, -44.6), (0.6, 2.7, 0.6), bevel=0.03, segments=1)
 
 # ================================================================ put together
 objects = {p.name: p.join() for p in Part.all}
@@ -410,27 +440,15 @@ bm.from_mesh(objects['big'].data)
 gone = []
 for f in bm.faces:
     c, n = f.calc_center_median(), f.normal
-    if n.y > 0.9 or c.z < -0.01 or (n.z < -0.5 and c.z < 3) or (n.x > 0.9 and c.x < 3):
+    if (n.y > 0.9 and c.z > 3) or c.z < -0.01 or (n.z < -0.5 and c.z < 3) or (n.x > 0.9 and c.x < 3):
         gone.append(f)
 bmesh.ops.delete(bm, geom=gone, context='FACES')
 bm.to_mesh(objects['big'].data)
 bm.free()
 
 
-def add_points(o, longest):
-    bm = bmesh.new()
-    bm.from_mesh(o.data)
-    for _ in range(6):
-        long = [e for e in bm.edges if e.calc_length() > longest]
-        if not long:
-            break
-        bmesh.ops.subdivide_edges(bm, edges=long, cuts=1, use_grid_fill=True)
-    bm.to_mesh(o.data)
-    bm.free()
-
-
 add_points(objects['fine'], 1.3)
-for n in ('leaf_l', 'leaf_r'):
+for n in ('leaf_l', 'leaf_r', 'ways'):
     add_points(objects[n], 0.4)
 print('TRIANGLES', {n: sum(len(p.vertices) - 2 for p in o.data.polygons) for n, o in objects.items()})
 
@@ -440,7 +458,7 @@ scene.cycles.device = 'CPU'
 scene.world = bpy.data.worlds.new('dusk')
 scene.world.use_nodes = True
 sky = scene.world.node_tree.nodes['Background']
-sky.inputs[0].default_value, sky.inputs[1].default_value = (0.62, 0.72, 0.9, 1), 0.34
+sky.inputs[0].default_value, sky.inputs[1].default_value = (0.62, 0.72, 0.9, 1), 0.38
 
 
 def light(name, kind, place, energy, colour, **more):
@@ -454,8 +472,8 @@ def light(name, kind, place, energy, colour, **more):
     return o
 
 
-sun = light('sun', 'SUN', (0, 30, 0), 1.5, (1, 0.86, 0.7), angle=0.05)
-sun.rotation_euler = (at(0.8, -0.62, -0.6)).to_track_quat('-Z', 'Y').to_euler()  # low, from the left
+sun = light('sun', 'SUN', (0, 30, 0), 1.7, (1, 0.87, 0.72), angle=0.04)
+sun.rotation_euler = (at(0.7, -0.8, -0.5)).to_track_quat('-Z', 'Y').to_euler()  # from the left; the garden has the same one
 light('gate', 'POINT', (LAMP[0], LAMP[1] - 0.12, LAMP[2]), 260, srgb('#ffcf96')[:3], shadow_soft_size=0.1)
 light('attic', 'POINT', (AT[0], AT[1], AT[2] + 1.0), 60, srgb('#ffcf96')[:3], shadow_soft_size=0.5)
 
@@ -475,16 +493,15 @@ args = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
 if 'preview' in args:
     scene.cycles.samples, scene.cycles.use_denoising = 14, True
     scene.render.resolution_x, scene.render.resolution_y = 960, 540
-    for name, eye, target in (('far', (-23, 7.5, 35), (0.5, 9.4, 0)), ('mid', (-6, 2.6, 25), (0, 4.6, 9))):
+    for name, eye, target in (('far', (3, 5.5, 47), (3.4, 10, 0)), ('mid', (-6, 2.6, 25), (0, 4.6, 9))):
         look(eye, target)
         scene.render.filepath = os.path.join(ROOT, '.playwright-mcp', f'outside-{name}.png')
         bpy.ops.render.render(write_still=True)
 
 OUT = os.path.join(ROOT, 'tools', 'blender', 'out')
-RANGE = 3.0  # light up to this strength is kept; stored as a square root
 if 'bake' in args:
     os.makedirs(OUT, exist_ok=True)
-    scene.cycles.samples = 16 if 'draft' in args else 72
+    scene.cycles.samples = 16 if 'draft' in args else 48
     scene.cycles.use_adaptive_sampling = False
     for m in bpy.data.materials:  # metal has no diffuse light of its own to store
         b = m.node_tree.nodes['Principled BSDF']
@@ -492,13 +509,7 @@ if 'bake' in args:
             m.node_tree.links.remove(l)
         b.inputs['Metallic'].default_value = 0
 
-    def choose(o):
-        bpy.ops.object.select_all(action='DESELECT')
-        o.select_set(True)
-        bpy.context.view_layer.objects.active = o
-
-    bake = dict(type='DIFFUSE', pass_filter={'DIRECT', 'INDIRECT'})
-    side = 2048
+    side = 3072
     img = bpy.data.images.new('light', side, side, float_buffer=True)
     img.colorspace_settings.name = 'Non-Color'
     o = objects['big']
@@ -512,7 +523,7 @@ if 'bake' in args:
     for f in o.data.polygons:  # the ground is large and plain: it gets a smaller share of the picture
         if abs(f.center.z) < 0.01:
             for l in f.loop_indices:
-                o.data.uv_layers['Light'].data[l].uv *= 0.45
+                o.data.uv_layers['Light'].data[l].uv *= 0.75
     bpy.ops.object.mode_set(mode='EDIT')
     bpy.ops.uv.select_all(action='SELECT')
     bpy.ops.uv.pack_islands(margin=0.003, rotate=True, scale=True)
@@ -522,37 +533,17 @@ if 'bake' in args:
         n = m.node_tree.nodes.new('ShaderNodeTexImage')
         n.image = img
         m.node_tree.nodes.active = n
-    bpy.ops.object.bake(target='IMAGE_TEXTURES', margin=8, use_clear=True, **bake)
+    objects['ways'].hide_render = True  # it is thin air at its edges, so it must not darken the grass below
+    bpy.ops.object.bake(target='IMAGE_TEXTURES', margin=8, use_clear=True, **BAKE)
+    objects['ways'].hide_render = False
     px = np.empty(side * side * 4, np.float32)
     img.pixels.foreach_get(px)
     np.save(os.path.join(OUT, 'outside.npy'), px.reshape(side, side, 4)[::-1, :, :3])
 
-    for name in ('fine', 'leaf_l', 'leaf_r'):
-        o = objects[name]
-        layer = o.data.color_attributes.new('Col', 'FLOAT_COLOR', 'POINT')
-        o.data.color_attributes.active_color = layer
-        choose(o)
-        bpy.ops.object.bake(target='VERTEX_COLORS', **bake)
-        c = np.empty(len(o.data.vertices) * 4, np.float32)
-        layer.data.foreach_get('color', c)
-        c = c.reshape(-1, 4)
-        print('LIGHT', name, np.percentile(c[:, :3], (5, 50, 95, 99)).round(3))
-        # a point buried inside another piece is black: it takes the light of its neighbours
-        e = np.empty(len(o.data.edges) * 2, np.int32)
-        o.data.edges.foreach_get('vertices', e)
-        a, b = e.reshape(-1, 2).T
-        for _ in range(4):
-            dark = c[:, :3].max(1) < 0.02
-            total, count = np.zeros((len(c), 3)), np.zeros(len(c))
-            for i, j in ((a, b), (b, a)):
-                ok = ~dark[j]
-                np.add.at(total, i[ok], c[j[ok], :3])
-                np.add.at(count, i[ok], 1)
-            fix = dark & (count > 0)
-            c[fix, :3] = total[fix] / count[fix, None] * 0.75
-        c[:, :3] = np.sqrt(np.clip(c[:, :3] / RANGE, 0, 1))
-        c[:, 3] = 1
-        layer.data.foreach_set('color', c.ravel())
+    for name in ('fine', 'leaf_l', 'leaf_r', 'ways'):
+        bake_points(objects[name])
+    vary(objects['fine'])
+    fade(objects['ways'])
 
     bpy.ops.object.select_all(action='DESELECT')
     for o in objects.values():
