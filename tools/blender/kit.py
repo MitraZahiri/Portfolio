@@ -36,7 +36,7 @@ def material(name):
     nodes, links = m.node_tree.nodes, m.node_tree.links
     b = nodes['Principled BSDF']
     tile, _, tint = name.partition('.')
-    if tile == 'powder':
+    if tile in ('powder', 'grass'):
         b.inputs['Base Color'].default_value = srgb(TINTS[tint])
         b.inputs['Roughness'].default_value = 1
         return m

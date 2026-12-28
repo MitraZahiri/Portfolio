@@ -18,6 +18,10 @@ for x0, x1 in zip(X, X[1:]):
         box = (round(x0 * w), round(y0 * h), round(x1 * w), round(y1 * h))
         img.paste(img.crop(box).filter(ImageFilter.MedianFilter(3)).filter(ImageFilter.GaussianBlur(1.1)), box)
 img.save(os.path.join(ROOM, 'light.webp'), quality=90, method=6)
+outside = os.path.join(OUT, 'outside.npy')
+if os.path.exists(outside):
+    img = Image.fromarray((np.sqrt(np.clip(np.load(outside) / RANGE, 0, 1)) * 255 + 0.5).astype(np.uint8))
+    img.filter(ImageFilter.MedianFilter(3)).save(os.path.join(ROOM, 'outside.webp'), quality=86, method=6)
 Image.open(os.path.join(OUT, 'around.png')).convert('RGB').save(os.path.join(ROOM, 'around.webp'), quality=85)
 for who in ('woman', 'man'):
     f = os.path.join(OUT, f'{who}.png')
