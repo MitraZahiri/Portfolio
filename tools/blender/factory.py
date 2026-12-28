@@ -30,8 +30,10 @@ for x, z, sx, sz in ((0, -D / 2 - 0.1, W, 0.2), (0, D / 2 + 0.1, W, 0.2), (-W / 
     shell.box('brick', (x, 4.3, z), (sx, 5.4, sz), bevel=0)
     shell.box('paintwall.teal', (x, 0.8, z), (sx, 1.6, sz), bevel=0)
     inx, inz = (0.1 if sx < 1 else 0), (0.1 if sz < 1 else 0)
-    room.box('concrete', (x, 1.63, z), (sx + inx, 0.09, sz + inz), bevel=0.015, segments=1)
-    room.box('concrete', (x, 0.08, z), (sx + inx, 0.16, sz + inz), bevel=0.02, segments=1)
+    # the visitor comes in through the wall in front, so nothing may cross the gate there
+    for px, wide in ((-5.9, 8.2), (5.9, 8.2)) if z > 9 else ((x, sx + inx),):
+        room.box('concrete', (px, 1.63, z), (wide, 0.09, sz + inz), bevel=0.015, segments=1)
+        room.box('concrete', (px, 0.08, z), (wide, 0.16, sz + inz), bevel=0.02, segments=1)
 
 
 def column(x, z, along):
@@ -65,6 +67,19 @@ for x in (-6, -2, 2, 6):  # roof trusses
         bar_between(room, 'paint.green', (x, 6.1 if up else 6.7, z), (x, 6.7 if up else 6.1, z + 0.9), 0.07, 0.05)
         z += 0.9
         up = not up
+
+# the gate, shut behind whoever came in (outside.py builds the side that opens)
+gate = Part('gate')
+for s in (-1, 1):
+    gate.box('paint.green', (s * 0.9, 2.05, 8.93), (1.78, 4.1, 0.06), bevel=0.01)
+    for y in (0.14, 1.4, 2.7, 3.96):
+        gate.box('paint.green', (s * 0.9, y, 8.885), (1.74, 0.14, 0.05), bevel=0.01, segments=1)
+    for x in (0.1, 1.7):
+        gate.box('paint.green', (s * x, 2.05, 8.885), (0.13, 4.0, 0.05), bevel=0.01, segments=1)
+    for y in (0.77, 2.05, 3.33):
+        bar_between(gate, 'paint.green', (s * 0.16, y - 0.52, 8.885), (s * 1.64, y + 0.52, 8.885), 0.08, 0.03)
+    gate.box('steel.steel', (s * 0.24, 1.25, 8.84), (0.04, 0.34, 0.04), bevel=0.008)
+gate.box('iron', (0, 4.2, 8.87), (3.66, 0.14, 0.12), bevel=0.01)
 
 # a drain with an iron grating, running across the floor
 room.box('iron', (0, 0.004, 2.1), (W - 1, 0.02, 0.34), bevel=0.004, segments=1)
@@ -417,9 +432,9 @@ for x, zz, r, h, c, s in ((-7.35, 4.6, 0.5, 0.09, 'blue', 41), (-7.3, 6.7, 0.42,
 # a shovel and a broom left against the wall
 tube_between(room, 'wood', (9.05, 0.28, 7.55), (9.8, 1.6, 7.3), 0.017)
 room.box('steel.steel', (8.98, 0.2, 7.58), (0.02, 0.36, 0.26), (0.0, 0.3, -0.5), 0.006)
-tube_between(room, 'wood', (-1.0, 0.12, 8.5), (-0.7, 1.65, 8.85), 0.015)
-room.box('wood', (-1.02, 0.12, 8.47), (0.5, 0.06, 0.09), (0.2, 0, 0.0), 0.01)
-room.box('sack.kraft', (-1.03, 0.055, 8.45), (0.47, 0.1, 0.07), (0.2, 0, 0), 0.01)
+tube_between(room, 'wood', (-3.6, 0.12, 8.5), (-3.3, 1.65, 8.85), 0.015)
+room.box('wood', (-3.62, 0.12, 8.47), (0.5, 0.06, 0.09), (0.2, 0, 0.0), 0.01)
+room.box('sack.kraft', (-3.63, 0.055, 8.45), (0.47, 0.1, 0.07), (0.2, 0, 0), 0.01)
 
 # ---------------------------------------------------------------- lamps
 LAMPS = [(0.6, 5.55, 3.2, 0.42), (-7.0, 4.7, -3.0, 0.3), (7.0, 4.7, 3.5, 0.3), (4.9, 4.7, -5.4, 0.3), (-5.4, 4.7, 5.6, 0.3), (-4.0, 4.9, -6.3, 0.26)]
@@ -472,6 +487,7 @@ def add_points(o, longest=0.6):
 
 trim_shell(objects['shell'])
 add_points(objects['static'])
+add_points(objects['gate'], 0.35)
 for n in ('gear_a', 'gear_b', 'gear_c', 'lever_arm', 'valve'):
     add_points(objects[n], 0.1)
 tris = {n: sum(len(p.vertices) - 2 for p in o.data.polygons) for n, o in objects.items()}

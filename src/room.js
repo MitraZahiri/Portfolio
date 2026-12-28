@@ -152,7 +152,7 @@ export function createRoom(model, surfaces, powder, wave) {
   arm.rotation.x = -0.55;
 
   return {
-    group, solids, boxes, crate, pigment,
+    group, solids, boxes, crate, pigment, gate: parts.gate,
 
     /** Where each thing is used from, and how. */
     spots: {
