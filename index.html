@@ -15,12 +15,19 @@
       <canvas id="world" inert tabindex="0" aria-describedby="how" aria-label="An old powder paint factory"></canvas>
       <p id="how" class="sr-only">
         Walk with W A S D or the arrow keys. Drag to look around. Press or hold E beside a thing to use it.
-        Three colours are stuck in this room, and the machine in the middle needs them.
+        Hold Shift to run. Hold C or the space bar to duck under low things.
+        The seven colours of the rainbow are hidden in this room, and the machine in the middle needs them all.
       </p>
 
       <div id="walk-keys" class="walk-keys" aria-hidden="true" hidden>
         <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd>
       </div>
+      <div id="more-keys" class="more-keys gone" aria-hidden="true" hidden>
+        <span><kbd>Shift</kbd>Run</span><span class="duck"><kbd>C</kbd>Duck</span>
+      </div>
+      <ul id="found" class="found" aria-hidden="true" hidden>
+        <li></li><li></li><li></li><li></li><li></li><li></li><li></li>
+      </ul>
       <button id="action" class="action" type="button" hidden><kbd>E</kbd></button>
 
       <div id="veil" class="veil" aria-hidden="true"><p>Meetravani</p></div>

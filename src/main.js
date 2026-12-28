@@ -1,7 +1,12 @@
 const $ = (id) => document.getElementById(id);
 
+const RAINBOW = ['red', 'orange', 'yellow', 'green', 'blue', 'indigo', 'violet'];
 const ui = {
-  action: $('action'), walkKeys: $('walk-keys'), status: $('status'), enter: $('enter'),
+  action: $('action'), walkKeys: $('walk-keys'), moreKeys: $('more-keys'), status: $('status'), enter: $('enter'),
+  /** A colour was found: its place in the little bow fills. */
+  found(name) { $('found').children[RAINBOW.indexOf(name)].className = name; },
+  /** All seven are in: the real rainbow takes over. */
+  lit() { $('found').classList.add('gone'); },
   /** The factory can be seen now. */
   outside() {
     $('veil').classList.add('gone');
@@ -11,7 +16,7 @@ const ui = {
 
 function showStill(text) {
   $('world').hidden = true;
-  ui.walkKeys.hidden = true;
+  ui.walkKeys.hidden = ui.moreKeys.hidden = $('found').hidden = true;
   ui.action.hidden = true;
   $('who').hidden = $('veil').hidden = $('enter').hidden = true;
   $('still').hidden = false;
@@ -43,7 +48,7 @@ if (matchMedia('(any-pointer: fine)').matches) {
     const { startGame } = await import('./game.js');
     await startGame($('world'), ui, askWho);
     $('who').hidden = true;
-    ui.walkKeys.hidden = false;
+    ui.walkKeys.hidden = ui.moreKeys.hidden = $('found').hidden = false;
     $('world').inert = false;
     $('world').focus({ preventScroll: true });
   } catch (error) {

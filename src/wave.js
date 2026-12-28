@@ -45,8 +45,11 @@ export function createWave(origin) {
             float colour = max(smoothstep(0.0, 0.7, edge), uFade);
             float grey = dot(gl_FragColor.rgb, vec3(0.2126, 0.7152, 0.0722));
             gl_FragColor.rgb = mix(vec3(0.96, 0.99, 1.04) * grey, gl_FragColor.rgb * 1.2, colour);
-            float band = smoothstep(0.0, 0.25, edge) * (1.0 - smoothstep(0.25, 1.5, edge)) * (1.0 - uFade);
-            vec3 paint = edge < 0.55 ? vec3(0.8, 0.42, 0.02) : edge < 0.95 ? vec3(0.55, 0.04, 0.02) : vec3(0.02, 0.09, 0.5);
+            float band = smoothstep(0.0, 0.25, edge) * (1.0 - smoothstep(1.7, 2.7, edge)) * (1.0 - uFade);
+            // The front carries all seven, red first
+            float n = floor(clamp((2.45 - edge) / 0.33, 0.0, 6.0));
+            vec3 paint = n > 5.5 ? vec3(0.6, 0.03, 0.02) : n > 4.5 ? vec3(0.8, 0.17, 0.01) : n > 3.5 ? vec3(0.85, 0.52, 0.02)
+              : n > 2.5 ? vec3(0.03, 0.35, 0.06) : n > 1.5 ? vec3(0.02, 0.14, 0.6) : n > 0.5 ? vec3(0.04, 0.02, 0.33) : vec3(0.32, 0.03, 0.5);
             gl_FragColor.rgb = mix(gl_FragColor.rgb, paint, band * 0.7);
           }`,
         );

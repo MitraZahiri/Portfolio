@@ -5,17 +5,21 @@ import {
 import { createArrival, GATE } from './arrival.js';
 import { createInput } from './input.js';
 import { createJourney } from './journey.js';
+import { BOUNDS, DUCKED, HIDES, JETS, RADIUS, TALL, TRACK, TUBES } from './layout.js';
 import { loadModel } from './load.js';
-import { clampDt, move, pushCrate } from './motion.js';
+import { clampDt, isUnder, move, pushCrate } from './motion.js';
 import { createBeams, createPowder } from './powder.js';
-import { BOUNDS, createRoom, LAMPS, MACHINE, PAINT } from './room.js';
+import { createRoom, LAMPS, MACHINE, PAINT } from './room.js';
 import { COLORS, createState } from './state.js';
 import { createSurfaces } from './surface.js';
+import { createRunner, SHUTTER_TOP, shutterGap, steamAt, steamHits } from './tricks.js';
 import { createVisitor } from './visitor.js';
 import { createWave } from './wave.js';
 
 const WALK = 2.35;
-const RADIUS = 0.34;
+const RUN = 4.6;
+const SNEAK = 1.4;
+const LYING = ['orange', 'green', 'indigo', 'violet']; // loose already, but not easy to reach
 const LOST_AFTER = 12; // seconds without progress before a light shows the way
 const flat = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 
@@ -27,6 +31,7 @@ export async function startGame(canvas, ui, askWho) {
   const renderer = new WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
   renderer.toneMapping = AgXToneMapping;
   renderer.toneMappingExposure = 1.4;
+  renderer.localClippingEnabled = true; // for the shutter
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = PCFShadowMap;
 
@@ -150,7 +155,8 @@ export async function startGame(canvas, ui, askWho) {
   const orbs = {};
   for (const name of COLORS) {
     orbs[name] = new Mesh(orbGeometry, room.pigment[name]);
-    orbs[name].visible = false;
+    orbs[name].visible = LYING.includes(name);
+    orbs[name].position.copy(room.exits[name]);
     orbs[name].castShadow = true;
     scene.add(orbs[name]);
   }
@@ -204,6 +210,15 @@ export async function startGame(canvas, ui, askWho) {
   let trail = 0;
   let cloud = 0;
   let pushing = false;
+  let ducked = false;
+  let pace = WALK;
+  let tall = 1.5; // where the camera looks: the head
+  let lifted = Infinity; // seconds since the button of the shutter was pressed
+  let gap = 0;
+  let idle = 0; // seconds since the last pull on the chain
+  let leak = 0;
+  const used = new Set();
+  const runner = createRunner(TRACK, HIDES);
 
   const progress = () => { quiet = 0; };
 
@@ -218,6 +233,7 @@ export async function startGame(canvas, ui, askWho) {
 
   function usable(name) {
     if (name === 'lever') return !wave.running;
+    if (name === 'indigo') return state.has('stuck', name) && !shutterGap(lifted);
     return state.has('stuck', name);
   }
 
@@ -225,7 +241,7 @@ export async function startGame(canvas, ui, askWho) {
     const me = visitor.group.position;
     near = null;
     let best = Infinity;
-    for (const name of ['red', 'blue', 'lever']) {
+    for (const name of ['red', 'blue', 'indigo', 'lever']) {
       const spot = room.spots[name];
       const d = flat(me, spot);
       if (d < spot.reach && d < best && usable(name)) { near = name; best = d; }
@@ -236,25 +252,64 @@ export async function startGame(canvas, ui, askWho) {
       if (input.acting) progress();
       if (done.red === 1) free('red');
     } else if (near === 'blue' && input.pressed) {
-      done.blue += 1;
-      room.pullChain(done.blue);
+      done.blue = Math.min(1, done.blue + 0.22);
+      idle = 0;
+      room.tugChain();
       visitor.tug();
       progress();
-      if (done.blue === room.spots.blue.taps) free('blue');
+      if (done.blue === 1) free('blue');
+    } else if (near === 'indigo' && input.pressed) {
+      lifted = 0;
+      room.pressButton();
+      visitor.tug();
+      say('The shutter is open. It will not wait.');
+      progress();
     } else if (near === 'lever' && input.pressed) {
       const works = state.pull();
       room.pullLever(works);
       visitor.tug();
       if (works) {
+        ui.lit();
         wave.start(reduced.matches);
         cloud = reduced.matches ? 0 : 1.5;
         announced = false;
       } else {
-        say('The machine needs three colours.');
+        say('The machine needs all seven colours.');
       }
     }
     if (room.yellowIsLoose && state.has('stuck', 'yellow')) { room.clearSplat(); free('yellow'); }
-    if (wave.done && !announced) { announced = true; say('Colour fills the whole room.'); }
+    if (wave.done && !announced) { announced = true; room.showRainbow(); say('Colour fills the whole room, and a rainbow stands in the dust.'); }
+  }
+
+  /** What moves by itself: the chain slips, the shutter falls, the cart rolls back, steam blows. */
+  function resist(dt, t) {
+    const me = visitor.group.position;
+    idle += dt;
+    if (state.has('stuck', 'blue') && idle > 0.35) done.blue = Math.max(0, done.blue - dt * 0.35);
+    room.hangBucket(done.blue);
+    if (state.has('stuck', 'yellow') && !pushing) room.crate.x = Math.max(room.crate.min, room.crate.x - dt * 0.3);
+
+    lifted += dt;
+    // It never shuts anybody in, and once the store is empty it stays open
+    const inside = me.z > 6.7 && me.x > -5 && me.x < -2.6;
+    gap = inside || !state.has('stuck', 'indigo') ? Math.min(SHUTTER_TOP, gap + dt * 3) : shutterGap(lifted);
+    room.openShutter(gap);
+
+    if (!state.has('stuck', 'violet')) return;
+    if (me.z < -7.4 && me.x > -2.6 && me.x < 3) {
+      const jet = steamHits(JETS, me.x, ducked ? DUCKED : TALL, t);
+      if (jet) me.x = Math.max(jet.x - jet.half, me.x - dt * 8);
+    }
+    leak += dt;
+    if (leak < 0.03 || flat(me, { x: 0, z: -7.4 }) > 11) return;
+    leak = 0;
+    for (const jet of JETS) {
+      const { on, soon } = steamAt(jet, t);
+      if (!on && !soon) continue;
+      for (const y of jet.over ? [1.5] : [0.36, 1]) {
+        powder.burst(point.set(jet.x, y, -7.5), '#eef2f3', on ? 3 : 1, { size: on ? 0.7 : 0.2, lasts: 0.75, force: 0.4, spread: 0.06, push: { x: 0, y: 0, z: on ? -3.3 : -0.8 } });
+      }
+    }
   }
 
   function walk(dt) {
@@ -265,17 +320,28 @@ export async function startGame(canvas, ui, askWho) {
       x: -Math.sin(yaw) * axis.z + Math.cos(yaw) * axis.x,
       z: -Math.cos(yaw) * axis.z - Math.sin(yaw) * axis.x,
     };
+    ducked = input.ducking || (ducked && isUnder(me, RADIUS, room.boxes, TALL));
+    const running = input.running && moving && !ducked;
+    const goalPace = ducked ? SNEAK : running ? RUN : WALK;
+    // Ducking out of a run becomes a slide
+    pace = moving ? pace + (goalPace - pace) * (1 - Math.exp(-dt * (ducked ? 2.6 : 9))) : Math.min(pace, WALK);
     const { crate } = room;
     const before = crate.x;
-    if (moving && Math.abs(dir.x) > 0.35) crate.x = pushCrate(crate, me, dir.x, RADIUS, 1.15 * dt);
+    if (moving && Math.abs(dir.x) > 0.35) crate.x = pushCrate(crate, me, dir.x, RADIUS, (running ? 1.9 : 1.15) * dt);
     pushing = crate.x !== before;
     if (pushing) progress();
-    const next = move(me, { x: dir.x * WALK * dt, z: dir.z * WALK * dt }, RADIUS, room.boxes, BOUNDS);
+    const next = move(me, { x: dir.x * pace * dt, z: dir.z * pace * dt }, RADIUS, room.boxes, BOUNDS, ducked ? DUCKED : TALL);
     const covered = Math.hypot(next.x - me.x, next.z - me.z);
     me.x = next.x;
     me.z = next.z;
     walked += covered;
-    if (walked > 2.5) ui.walkKeys.classList.add('gone');
+    if (running) used.add('run');
+    if (ducked) used.add('duck');
+    // The keys come back when someone walks into a thing they could duck under
+    const low = !ducked && room.boxes.some((b) => b.gap >= DUCKED && b.gap < TALL && Math.abs(me.x - b.x) < b.hw + RADIUS + 0.1 && Math.abs(me.z - b.z) < b.hd + RADIUS + 0.1);
+    ui.walkKeys.classList.toggle('gone', walked > 2.5);
+    ui.moreKeys.classList.toggle('gone', walked <= 2.5 || (used.size === 2 && !low));
+    ui.moreKeys.classList.toggle('low', low);
     if (moving) {
       const goal = Math.atan2(dir.x, dir.z);
       const turn = goal - visitor.group.rotation.y;
@@ -291,7 +357,7 @@ export async function startGame(canvas, ui, askWho) {
       const turn = goal - visitor.group.rotation.y;
       visitor.group.rotation.y += Math.atan2(Math.sin(turn), Math.cos(turn)) * (near === 'red' ? 1 - Math.exp(-dt * 9) : 0.6);
     }
-    visitor.update(dt, dt ? covered / dt : 0, turning ? 'valve' : pushing ? 'push' : null);
+    visitor.update(dt, dt ? covered / dt : 0, turning ? 'valve' : pushing ? 'push' : null, ducked);
   }
 
   /** Powder that follows whatever is loose, and the big cloud when the lever works. */
@@ -307,7 +373,7 @@ export async function startGame(canvas, ui, askWho) {
     for (const name of COLORS) {
       const a = Math.random() * Math.PI * 2;
       point.set(MACHINE.x + Math.cos(a) * 1.4, 0.5 + Math.random() * 3, MACHINE.z + Math.sin(a) * 1.4);
-      powder.burst(point, PAINT[name], Math.ceil(dt * 190), {
+      powder.burst(point, PAINT[name], Math.ceil(dt * 80), {
         size: 1.3, lasts: 3.4, force: 1.8, spread: 0.7, push: { x: Math.cos(a) * 9, y: 1.5, z: Math.sin(a) * 9 },
       });
     }
@@ -315,21 +381,33 @@ export async function startGame(canvas, ui, askWho) {
 
   function carry(dt, t) {
     const me = visitor.group.position;
+    const got = (name) => {
+      ui.found(name);
+      say(`You are carrying the ${name}. ${COLORS.length - state.count('stuck') - state.count('freed')} of ${COLORS.length}.`);
+      progress();
+    };
+    const run = state.has('stuck', 'green') && runner.update(dt, me);
     let i = 0;
     for (const name of COLORS) {
       const orb = orbs[name];
-      if (state.has('freed', name)) {
+      if (state.has('stuck', name) && LYING.includes(name)) {
+        point.copy(room.exits[name]);
+        if (name === 'green') { point.x = orb.position.x = run.x; point.z = orb.position.z = run.z; }
+        point.y += Math.sin(t * (name === 'green' ? 7 : 2)) * 0.07;
+        if (flat(me, orb.position) < 0.95 && state.free(name) && state.pick(name)) {
+          powder.burst(orb.position, PAINT[name], 30, { size: 0.35, lasts: 1.8, force: 1.1 });
+          got(name);
+        }
+      } else if (state.has('freed', name)) {
         point.copy(room.exits[name]);
         point.y += Math.sin(t * 2) * 0.08;
-        if (flat(me, orb.position) < 0.95 && state.pick(name)) {
-          say(`You are carrying the ${name}.`);
-          progress();
-        }
+        if (flat(me, orb.position) < 0.95 && state.pick(name)) got(name);
       } else if (state.has('carried', name)) {
-        const a = t * 0.9 + i++ * 2.1;
+        const a = t * 0.9 + (i++ * Math.PI * 2) / 7;
         point.set(me.x + Math.cos(a) * 0.6, 1.55 + Math.sin(t * 2.2 + i) * 0.1, me.z + Math.sin(a) * 0.6);
       } else if (state.has('poured', name)) {
-        point.set(MACHINE.x + (COLORS.indexOf(name) - 1) * 0.56, 1.95, MACHINE.z + 1.6);
+        const tube = TUBES[COLORS.indexOf(name)];
+        point.set(tube.x, 1.62, tube.z);
         if (orb.visible && orb.position.distanceTo(point) < 0.12) {
           orb.visible = false;
           room.fill(name);
@@ -351,8 +429,9 @@ export async function startGame(canvas, ui, askWho) {
   function film(dt) {
     yaw -= input.look.x * 0.0045;
     pitch = Math.min(0.95, Math.max(-0.12, pitch + input.look.y * 0.0035));
-    head.copy(visitor.group.position).setY(1.5);
+    head.copy(visitor.group.position).setY(tall);
     back.set(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch));
+    tall += ((ducked ? 0.95 : 1.5) - tall) * (1 - Math.exp(-dt * 8));
     let room4 = 4;
     // Stay inside the walls, then in front of anything solid
     const limit = (at, along, lo, hi) => {
@@ -366,7 +445,7 @@ export async function startGame(canvas, ui, askWho) {
     ray.far = room4;
     const hit = ray.intersectObjects(room.solids, false)[0];
     if (hit) room4 = hit.distance - 0.2;
-    room4 = Math.max(room4, 0.9);
+    room4 = Math.max(room4, ducked ? 0.55 : 0.9);
     // Come closer at once, drift back slowly
     distance = room4 < distance ? room4 : distance + (room4 - distance) * (1 - Math.exp(-dt * 3));
     camera.position.copy(head).addScaledVector(back, distance);
@@ -385,7 +464,7 @@ export async function startGame(canvas, ui, askWho) {
     const x = seen ? (point.x * 0.5 + 0.5) * canvas.clientWidth : canvas.clientWidth / 2;
     const y = seen ? (-point.y * 0.5 + 0.5) * canvas.clientHeight : canvas.clientHeight - 80;
     ui.action.style.transform = `translate(${x}px, ${y}px) translate(-50%, -50%)`;
-    ui.action.style.setProperty('--turn', `${near === 'red' ? done.red : near === 'blue' ? done.blue / 3 : 0}turn`);
+    ui.action.style.setProperty('--turn', `${near === 'red' ? done.red : near === 'blue' ? done.blue : 0}turn`);
     if (ui.action.getAttribute('aria-label') !== spot.label) {
       ui.action.setAttribute('aria-label', spot.label);
       say(spot.label);
@@ -399,9 +478,10 @@ export async function startGame(canvas, ui, askWho) {
     const t = timer.getElapsed();
     walk(dt);
     handleAction(dt);
+    resist(dt, t);
     carry(dt, t);
     quiet += dt;
-    room.guide(quiet > LOST_AFTER ? state.hint() : null, t);
+    room.guide(quiet > LOST_AFTER ? state.hint() : null, t, runner.position);
     room.update(dt, t, state.count('poured') === COLORS.length && !state.lit);
     wave.update(dt);
     powder.update(t);
@@ -418,7 +498,7 @@ export async function startGame(canvas, ui, askWho) {
   renderer.setAnimationLoop(frame);
 
   if (import.meta.env.DEV) {
-    window.__game = { state, room, visitor, wave, renderer, input, get yaw() { return yaw; }, set yaw(v) { yaw = v; }, free, get quality() { return quality; } };
+    window.__game = { state, room, visitor, wave, renderer, input, runner, camera, get gap() { return gap; }, get now() { return timer.getElapsed(); }, get ducked() { return ducked; }, get yaw() { return yaw; }, set yaw(v) { yaw = v; }, free, get quality() { return quality; } };
   }
 
   return {
