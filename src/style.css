@@ -96,7 +96,7 @@ kbd {
 }
 .cv:hover { background: #000; }
 
-:is(.cv, .action):focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
+:is(.cv, .action, .enter):focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
 
 .still {
   position: fixed;
@@ -121,10 +121,13 @@ kbd {
   justify-items: center;
   gap: 1rem;
   padding: clamp(1.25rem, 5vh, 3.5rem) 1.5rem 0.5rem;
-  background: radial-gradient(ellipse 60% 70% at 50% 46%, #57534d, #1b1b1c);
+  background: radial-gradient(ellipse 60% 70% at 50% 46%, rgb(87 83 77 / 0.72), rgb(22 22 23 / 0.93));
+  animation: appear 0.7s ease-out;
 }
+@keyframes appear { from { opacity: 0; } }
 .who h2 {
   margin: 0;
+  outline: none;
   font-size: clamp(1.75rem, 4.5vh, 2.75rem);
   font-weight: 650;
   letter-spacing: -0.02em;
@@ -166,7 +169,49 @@ kbd {
 .opening { margin: 0; animation: breathe 1.8s ease-in-out infinite alternate; }
 @keyframes breathe { from { opacity: 0.45; } }
 
+.veil {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  background: #4a4d51;
+  pointer-events: none;
+  transition: opacity 1.6s ease-out;
+}
+.veil p { margin: 0; font-size: 1.25rem; animation: breathe 1.8s ease-in-out infinite alternate; }
+.veil.gone { opacity: 0; }
+.veil.gone p { visibility: hidden; }
+
+.enter {
+  position: fixed;
+  left: 50%;
+  bottom: max(1.75rem, env(safe-area-inset-bottom));
+  display: grid;
+  justify-items: center;
+  gap: 0.6rem;
+  padding: 0.75rem 1.25rem;
+  border: 0;
+  border-radius: 1rem;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  font-size: 1.125rem;
+  text-shadow: 0 1px 6px rgb(0 0 0 / 0.8);
+  transform: translateX(-50%);
+  cursor: pointer;
+  transition: opacity 0.4s, background 0.2s;
+}
+.enter:hover { background: var(--shade); }
+.enter svg { width: 1.75rem; fill: rgb(18 18 19 / 0.45); stroke: currentcolor; stroke-width: 2.5; stroke-linecap: round; }
+.enter .wheel { animation: roll 1.7s cubic-bezier(0.3, 0, 0.3, 1) infinite; }
+@keyframes roll { 0% { transform: translateY(0); } 55%, 100% { transform: translateY(11px); opacity: 0; } }
+.enter .wait, .enter.waiting .go { display: none; }
+.enter.waiting .wait { display: block; animation: breathe 0.9s ease-in-out infinite alternate; }
+.enter.gone { opacity: 0; pointer-events: none; }
+
 @media (prefers-reduced-motion: reduce) {
+  .who, .veil p, .enter .wheel, .enter.waiting .wait { animation: none; }
+  .veil { transition: none; }
   .people img { transition: none; }
   .people button img { transform: none !important; }
   .opening { animation: none; }

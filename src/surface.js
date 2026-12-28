@@ -46,7 +46,7 @@ export async function createSurfaces(renderer, wave) {
    * kind 'points': light stored on the corners; 'picture': light stored in a
    * picture; 'live': lit by the lamps that follow the visitor.
    */
-  function make(name, kind = 'points', hide = wave) {
+  function make(name, kind = 'points', hide = wave, picture = light) {
     const [tile, tint] = name.split('.');
     const m = new MeshStandardMaterial({ envMap: environment.texture, roughness: 1, metalness: 0 });
     m.name = name;
@@ -69,7 +69,7 @@ export async function createSurfaces(renderer, wave) {
       m.color.copy(colour.value);
     }
     m.onBeforeCompile = (shader) => {
-      Object.assign(shader.uniforms, { uTint: colour, uGlow: glow, uGuide: guide, uLight: { value: light } });
+      Object.assign(shader.uniforms, { uTint: colour, uGlow: glow, uGuide: guide, uLight: { value: picture } });
       hide.apply(shader);
       let head = 'uniform vec3 uTint;\nuniform float uGlow;\nuniform vec3 uGuide;\n';
       if (kind === 'points') {
@@ -111,6 +111,7 @@ export async function createSurfaces(renderer, wave) {
 
   return {
     make,
+    loadLight: load,
     guide,
     environment: environment.texture,
     dispose() {

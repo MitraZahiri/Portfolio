@@ -1,8 +1,10 @@
 import {
-  AgXToneMapping, BufferAttribute, BufferGeometry, Fog, IcosahedronGeometry, Mesh, PCFShadowMap, PerspectiveCamera,
+  AgXToneMapping, BufferAttribute, BufferGeometry, Fog, Group, IcosahedronGeometry, Mesh, PCFShadowMap, PerspectiveCamera,
   Points, PointsMaterial, Raycaster, Scene, Timer, Vector3, WebGLRenderer,
 } from 'three';
+import { createArrival, GATE } from './arrival.js';
 import { createInput } from './input.js';
+import { createJourney } from './journey.js';
 import { loadModel } from './load.js';
 import { clampDt, move, pushCrate } from './motion.js';
 import { createBeams, createPowder } from './powder.js';
@@ -17,8 +19,11 @@ const RADIUS = 0.34;
 const LOST_AFTER = 12; // seconds without progress before a light shows the way
 const flat = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 
-/** who: a promise of 'woman' or 'man'. The room loads while the visitor decides. */
-export async function startGame(canvas, ui, who) {
+/**
+ * First the factory from outside, then in through the gate, then the room.
+ * askWho: shows the question and promises 'woman' or 'man'.
+ */
+export async function startGame(canvas, ui, askWho) {
   const renderer = new WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
   renderer.toneMapping = AgXToneMapping;
   renderer.toneMappingExposure = 1.4;
@@ -27,17 +32,97 @@ export async function startGame(canvas, ui, who) {
 
   const scene = new Scene();
   scene.fog = new Fog('#23211f', 12, 46);
-  const camera = new PerspectiveCamera(52, 1, 0.08, 60);
+  const camera = new PerspectiveCamera(52, 1, 0.08, 520);
   const state = createState();
   const wave = createWave(MACHINE);
-  const [surfaces, factory] = await Promise.all([createSurfaces(renderer, wave), loadModel('factory')]);
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  const timer = new Timer();
+  timer.connect(document);
+  const loading = loadModel('factory');
+  loading.catch(() => {}); // it is awaited later, and fails there
+  const [surfaces, building] = await Promise.all([createSurfaces(renderer, wave), loadModel('outside')]);
+  const outsideLight = await surfaces.loadLight('outside.webp');
   const powder = createPowder();
-  const room = createRoom(factory, surfaces, powder, wave);
-  const visitor = createVisitor(await loadModel(await who), surfaces);
+  scene.add(powder.points);
+
+  // --- size and speed ---
+  let quality = Math.min(devicePixelRatio, 1.75);
+  let slow = 0;
+  let frames = -60; // the first second is always uneven
+  function resize() {
+    const w = innerWidth;
+    const h = innerHeight;
+    camera.aspect = w / Math.max(h, 1);
+    camera.updateProjectionMatrix();
+    renderer.setPixelRatio(quality);
+    renderer.setSize(w, h, false);
+    powder.uniforms.uHeight.value = h * quality * 0.96;
+  }
+  function watchSpeed(raw) {
+    if (++frames <= 0) return;
+    slow += raw;
+    if (frames < 90) return;
+    if (slow / frames > 0.024 && quality > 0.75) {
+      quality = Math.max(0.75, quality - 0.25);
+      resize();
+    }
+    slow = frames = 0;
+  }
+  addEventListener('resize', resize);
+  resize();
+
+  // --- the way in ---
+  const journey = createJourney(GATE);
+  const arrival = createArrival(building, outsideLight, surfaces, wave, powder);
+  scene.add(arrival.group);
+  const inner = []; // everything that waits behind the gate
+  const sway = { x: 0, y: 0, toX: 0, toY: 0 };
+  let arrived;
+  const arriving = new Promise((done) => { arrived = done; });
+  const leave = new AbortController();
+  const on = (type, fn, more) => addEventListener(type, fn, { signal: leave.signal, ...more });
+  on('wheel', (e) => {
+    if (e.ctrlKey) return; // that is the browser's own zoom
+    e.preventDefault();
+    journey.wheel(e.deltaY, e.deltaMode);
+  }, { passive: false });
+  on('keydown', (e) => {
+    const way = { ArrowDown: 1, PageDown: 3, ArrowUp: -1, PageUp: -3, KeyW: 1, KeyS: -1 }[e.code];
+    if (!way || e.ctrlKey || e.metaKey || e.altKey) return;
+    e.preventDefault();
+    journey.wheel(way * 100);
+  });
+  on('pointermove', (e) => { sway.toX = (e.clientX / innerWidth) * 2 - 1; sway.toY = (e.clientY / innerHeight) * 2 - 1; });
+  ui.enter.addEventListener('click', () => journey.glide(), { signal: leave.signal });
+
+  function arrivalFrame(now) {
+    timer.update(now);
+    const raw = timer.getDelta();
+    const dt = clampDt(raw);
+    const t = timer.getElapsed();
+    journey.update(dt);
+    // Without motion there is no ride: one cut, from the yard into the room
+    if (reduced.matches && journey.started && inner.length) journey.jump();
+    const p = reduced.matches && !journey.done ? 0 : journey.at;
+    const ease = reduced.matches ? 0 : 1 - Math.exp(-dt * 2.5);
+    sway.x += (sway.toX - sway.x) * ease;
+    sway.y += (sway.toY - sway.y) * ease;
+    arrival.update(dt, reduced.matches ? 0 : t, p, sway, camera, scene.fog, renderer);
+    for (const x of inner) x.visible = p > GATE;
+    arrival.group.visible = !journey.done;
+    powder.update(t);
+    ui.enter.classList.toggle('waiting', journey.waiting || (reduced.matches && journey.started && !inner.length));
+    ui.enter.classList.toggle('gone', p > GATE + 0.12);
+    renderer.render(scene, camera);
+    if (raw < 0.25 && inner.length) watchSpeed(raw);
+    if (journey.done) arrived();
+  }
+  await renderer.compileAsync(scene, camera);
+  renderer.setAnimationLoop(arrivalFrame);
+  ui.outside();
+
+  const room = createRoom(await loading, surfaces, powder, wave);
   const beams = createBeams(LAMPS);
-  scene.add(room.group, visitor.group, visitor.stage, beams.group, powder.points);
-  visitor.group.position.set(0, 0, 4.6);
-  visitor.group.rotation.y = Math.PI;
 
   // Dust hanging in the light
   const dust = new BufferGeometry();
@@ -50,7 +135,6 @@ export async function startGame(canvas, ui, who) {
   dust.setAttribute('position', new BufferAttribute(specks, 3));
   const dustMaterial = new PointsMaterial({ color: '#fff', size: 0.014, transparent: true, opacity: 0.35, depthWrite: false });
   const dustCloud = new Points(dust, dustMaterial);
-  scene.add(dustCloud);
 
   // A clump of loose powder
   const orbGeometry = new IcosahedronGeometry(0.115, 9);
@@ -71,11 +155,40 @@ export async function startGame(canvas, ui, who) {
     scene.add(orbs[name]);
   }
 
+  const { gate } = room;
+  gate.visible = false; // it would stand in the way; it is shut again once the visitor is in
+  {
+    const all = [room.group, beams.group, dustCloud];
+    const hidden = new Group();
+    hidden.add(...all);
+    await renderer.compileAsync(hidden, camera, scene);
+    // Handed to the graphics card one by one, behind the shut gate, so nothing stumbles when it opens
+    const meshes = [];
+    for (const x of all) x.traverse((m) => { if ((m.isMesh || m.isPoints) && m.visible) meshes.push(m); });
+    for (const m of meshes) m.visible = false;
+    scene.add(...all);
+    for (const m of meshes) {
+      m.visible = true;
+      await new Promise(requestAnimationFrame);
+    }
+    inner.push(...all);
+    slow = 0;
+    frames = -60; // loading is no measure of speed
+    journey.unlock();
+  }
+  await arriving;
+  leave.abort();
+  gate.visible = true;
+  const visitor = createVisitor(await loadModel(await askWho()), surfaces);
+  visitor.group.position.set(0, 0, 4.6);
+  visitor.group.rotation.y = Math.PI;
+  arrival.group.removeFromParent();
+  arrival.dispose();
+  outsideLight.dispose();
+  scene.add(visitor.group, visitor.stage);
+
   const input = createInput(canvas, ui.action);
-  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const say = (text) => { ui.status.textContent = text; };
-  const timer = new Timer();
-  timer.connect(document);
   const ray = new Raycaster();
   const done = { red: 0, blue: 0 }; // progress of each hand action
   const head = new Vector3();
@@ -279,32 +392,6 @@ export async function startGame(canvas, ui, who) {
     }
   }
 
-  // --- size and speed ---
-  let quality = Math.min(devicePixelRatio, 1.75);
-  let slow = 0;
-  let frames = -60; // the first second is always uneven
-  function resize() {
-    const w = innerWidth;
-    const h = innerHeight;
-    camera.aspect = w / Math.max(h, 1);
-    camera.updateProjectionMatrix();
-    renderer.setPixelRatio(quality);
-    renderer.setSize(w, h, false);
-    powder.uniforms.uHeight.value = h * quality * 0.96;
-  }
-  function watchSpeed(raw) {
-    if (++frames <= 0) return;
-    slow += raw;
-    if (frames < 90) return;
-    if (slow / frames > 0.024 && quality > 0.75) {
-      quality = Math.max(0.75, quality - 0.25);
-      resize();
-    }
-    slow = frames = 0;
-  }
-  addEventListener('resize', resize);
-  resize();
-
   function frame(now) {
     timer.update(now);
     const raw = timer.getDelta();
@@ -337,6 +424,7 @@ export async function startGame(canvas, ui, who) {
   return {
     dispose() {
       renderer.setAnimationLoop(null);
+      leave.abort();
       removeEventListener('resize', resize);
       input.dispose();
       timer.dispose();

@@ -12,7 +12,7 @@
   <body>
     <main>
       <h1 class="sr-only">Meetravani</h1>
-      <canvas id="world" inert tabindex="0" aria-describedby="how" aria-label="A grey room in an old powder paint factory"></canvas>
+      <canvas id="world" inert tabindex="0" aria-describedby="how" aria-label="An old powder paint factory"></canvas>
       <p id="how" class="sr-only">
         Walk with W A S D or the arrow keys. Drag to look around. Press or hold E beside a thing to use it.
         Three colours are stuck in this room, and the machine in the middle needs them.
@@ -23,13 +23,20 @@
       </div>
       <button id="action" class="action" type="button" hidden><kbd>E</kbd></button>
 
+      <div id="veil" class="veil" aria-hidden="true"><p>Meetravani</p></div>
+      <button id="enter" class="enter" type="button" hidden>
+        <svg viewBox="0 0 28 44" aria-hidden="true"><rect x="1.5" y="1.5" width="25" height="41" rx="12.5" /><path class="wheel" d="M14 10v7" /></svg>
+        <span class="go">Scroll to go in</span>
+        <span class="wait">Opening the gate</span>
+      </button>
+
       <section id="who" class="who" aria-labelledby="who-ask" hidden>
-        <h2 id="who-ask">Who are you today?</h2>
+        <h2 id="who-ask" tabindex="-1">Who are you today?</h2>
         <div class="people">
           <button type="button" value="woman"><img src="./room/woman.webp" width="480" height="880" loading="lazy" alt="" /><span>Woman</span></button>
           <button type="button" value="man"><img src="./room/man.webp" width="480" height="880" loading="lazy" alt="" /><span>Man</span></button>
         </div>
-        <p id="opening" class="opening" role="status" hidden>Opening the factory</p>
+        <p id="opening" class="opening" role="status" hidden>Coming in</p>
       </section>
 
       <section id="still" class="still" hidden>

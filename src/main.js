@@ -1,20 +1,29 @@
 const $ = (id) => document.getElementById(id);
 
-const ui = { action: $('action'), walkKeys: $('walk-keys'), status: $('status') };
+const ui = {
+  action: $('action'), walkKeys: $('walk-keys'), status: $('status'), enter: $('enter'),
+  /** The factory can be seen now. */
+  outside() {
+    $('veil').classList.add('gone');
+    ui.enter.hidden = false;
+  },
+};
 
 function showStill(text) {
   $('world').hidden = true;
   ui.walkKeys.hidden = true;
   ui.action.hidden = true;
-  $('who').hidden = true;
+  $('who').hidden = $('veil').hidden = $('enter').hidden = true;
   $('still').hidden = false;
   $('still-text').textContent = text;
 }
 
-/** The room keeps loading behind the question. */
+/** Asked inside, in front of the room. */
 function askWho() {
   const page = $('who');
   page.hidden = false;
+  $('enter').hidden = $('veil').hidden = true;
+  page.querySelector('h2').focus();
   return new Promise((answer) => {
     page.addEventListener('click', (e) => {
       const chosen = e.target.closest('button');
@@ -32,7 +41,7 @@ function askWho() {
 if (matchMedia('(any-pointer: fine)').matches) {
   try {
     const { startGame } = await import('./game.js');
-    await startGame($('world'), ui, askWho());
+    await startGame($('world'), ui, askWho);
     $('who').hidden = true;
     ui.walkKeys.hidden = false;
     $('world').inert = false;
