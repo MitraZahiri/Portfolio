@@ -1,0 +1,54 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { BELOW, CELLAR, ground, onStair, OPENED, OUTSIDE, RADIUS, TALL, YARD } from '../src/layout.js';
+import { move } from '../src/motion.js';
+
+/** Everywhere somebody on foot can get to. */
+function reach(from, boxes) {
+  const step = 0.2;
+  const start = [Math.round(from.x / step), Math.round(from.z / step)];
+  const seen = new Set([start.join()]);
+  const queue = [start];
+  while (queue.length) {
+    const [i, k] = queue.pop();
+    for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const key = `${i + a},${k + b}`;
+      if (seen.has(key)) continue;
+      const got = move({ x: i * step, z: k * step }, { x: a * step, z: b * step }, RADIUS, boxes, YARD, TALL);
+      if (Math.hypot(got.x - (i + a) * step, got.z - (k + b) * step) > 0.01) continue;
+      seen.add(key);
+      queue.push([i + a, k + b]);
+    }
+  }
+  return [...seen].map((s) => { const [i, k] = s.split(',').map(Number); return { x: i * step, z: k * step }; });
+}
+const { stair, hall } = CELLAR;
+const outside = { x: stair.x, z: -22.4 };
+const inHall = (p) => p.x > -12 && p.x < 9 && p.z > stair.foot + 0.5 && p.z < 3; // further out is the yard
+
+test('the small door is a wall until it is opened', () => {
+  assert.ok(!reach(outside, OUTSIDE).some((p) => onStair(p) && p.z > -20.4));
+  assert.ok(reach(outside, OPENED).some((p) => onStair(p) && p.z > -14.5));
+});
+
+test('from the garden every machine can be walked up to, and nobody leaves the hall another way', () => {
+  const places = reach(outside, BELOW);
+  for (const [name, [x, , z], side] of [['flywheel', CELLAR.flywheel, -1], ...CELLAR.valves.map((v, i) => [`valve ${i}`, v, -1]), ['throttle', CELLAR.throttle, -1], ['main', CELLAR.main, 1], ['computer', CELLAR.screen, 1]]) {
+    assert.ok(places.some((p) => Math.hypot(p.x - x, p.z - z - side * 0.8) < 0.5), name);
+  }
+  for (const p of places.filter(inHall)) assert.ok(p.x > hall.minX && p.x < hall.maxX && p.z < hall.maxZ, `${p.x}, ${p.z}`);
+});
+
+test('both storeys are the same on the stair, and there is no step in the ground', () => {
+  for (let z = stair.wall; z < stair.foot - 0.5; z += 0.1) {
+    for (const x of [stair.x - 0.6, stair.x, stair.x + 0.6]) {
+      const at = { x, z };
+      const next = [OPENED, BELOW].map((b) => move(at, { x: 0.03, z: 0.05 }, RADIUS, b, YARD, TALL));
+      assert.ok(Math.hypot(next[0].x - next[1].x, next[0].z - next[1].z) < 1e-9);
+      assert.equal(ground(at, true), ground(at, false));
+    }
+  }
+  for (let z = -22; z < hall.maxZ; z += 0.05) assert.ok(Math.abs(ground({ x: stair.x, z: z + 0.05 }, true) - ground({ x: stair.x, z }, true)) < 0.05);
+  assert.equal(ground({ x: 0, z: 0 }, false), 0); // the paint room is right above
+  assert.equal(ground({ x: 0, z: 0 }, true), CELLAR.floor);
+});

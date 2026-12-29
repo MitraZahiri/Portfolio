@@ -1,3 +1,4 @@
+import DOWN from './cellar.json' with { type: 'json' };
 import PLAN from './garden.json' with { type: 'json' };
 
 /**
@@ -113,6 +114,32 @@ export const OUTSIDE = [
   box(...PLAN.greenhouse),
   ...CAGES.map(({ x, z }) => box(x, z, ...PLAN.cage)),
 ];
+
+/** The basement under the paint house, down a stair behind a small door in the garden. */
+export const CELLAR = DOWN;
+const { hall: HALL, stair: STAIR } = DOWN;
+const [SX0, SX1] = [STAIR.x - STAIR.hw, STAIR.x + STAIR.hw];
+const JAMBS = [span(SX0 - 0.1, STAIR.x - STAIR.door, -20.95, STAIR.wall, 7), span(STAIR.x + STAIR.door, SX1 + 0.1, -20.95, STAIR.wall, 7)];
+const BACK_WALL = HOUSE[2];
+/** Outside once the small door is open: the way down is cut out of the back wall. */
+export const OPENED = [
+  ...OUTSIDE.filter((b) => b !== BACK_WALL), ...JAMBS,
+  span(-11.8, SX0, -20.9, -9, 7), span(SX1, 26.2, -20.9, -9, 7), span(SX0, SX1, STAIR.foot, -9, 7),
+];
+/** Down there: its own walls and machines, and the garden for whoever looks back. */
+export const BELOW = [
+  ...OUTSIDE.filter((b) => b.z - b.hd < -20.95), ...JAMBS,
+  span(-12, HALL.minX, STAIR.foot - 1, HALL.maxZ + 1), span(HALL.maxX, 9, STAIR.foot - 1, HALL.maxZ + 1), span(-12, 9, HALL.maxZ, HALL.maxZ + 1),
+  span(-12, SX0, -20.9, STAIR.foot), span(SX1, 9, -20.9, STAIR.foot),
+  ...DOWN.boxes.map((b) => box(...b)),
+];
+/** On the stair, or behind the small door. */
+export const onStair = ({ x, z }) => x > SX0 - 0.05 && x < SX1 + 0.05 && z > -21 && z < STAIR.foot;
+/** How high the ground is. below: whoever stands there has gone down the stair. */
+export function ground(at, below) {
+  if (!below && !onStair(at)) return 0;
+  return DOWN.floor * Math.min(1, Math.max(0, (at.z - STAIR.top) / (STAIR.foot - STAIR.top)));
+}
 
 /** The doors that are still locked: where to stand, and which way they face. */
 export const DOORS = [

@@ -74,7 +74,7 @@ function cardMaterial(atlas, wave, uniforms, head, place, key) {
         ${head}`)
       .replace('#include <begin_vertex>', `vec3 transformed = vec3(0.0);\n${place}\nvWay = transformed - cameraPosition;`);
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', '#include <common>\nvarying vec3 vLit; varying float vUp; varying vec2 vAtlas; varying vec3 vWay; varying float vTone;')
+      .replace('#include <common>', '#include <common>\nuniform vec3 uDay; varying vec3 vLit; varying float vUp; varying vec2 vAtlas; varying vec3 vWay; varying float vTone;')
       .replace('#include <map_fragment>', /* glsl */ `
         vec4 leaf = texture2D(map, vAtlas);
         // Far away thin blades would melt into nothing: they are drawn a little fuller there
@@ -85,7 +85,7 @@ function cardMaterial(atlas, wave, uniforms, head, place, key) {
         // Leaves let the light through: seen against the sun they glow
         float against = pow(max(dot(normalize(vWay), vec3(${SUN.toArray().map((v) => v.toFixed(4)).join(', ')})), 0.0), 3.0);
         vec3 through = vec3(1.25, 1.2, 0.55) * against * 0.8;
-        diffuseColor.rgb *= vLit * vec3(0.86, 0.96, 0.62) * (1.0 + through) * mix(0.42, 1.0, vUp) * vTone;`);
+        diffuseColor.rgb *= vLit * vec3(0.86, 0.96, 0.62) * (1.0 + through) * mix(0.42, 1.0, vUp) * vTone * uDay;`);
   };
   m.customProgramCacheKey = () => key + wave.key;
   return m;
@@ -120,7 +120,7 @@ export async function createPlants(surfaces, wave) {
   const owned = [];
   const own = (x) => { owned.push(x); return x; };
   const feet = [new Vector4(0, 0, 1e4, 0), new Vector4(0, 0, 1e4, 0)]; // who walks through the grass
-  const shared = { uTime: { value: 0 }, uWind: { value: new Vector2(0.86, -0.5).normalize() } };
+  const shared = { uTime: { value: 0 }, uWind: { value: new Vector2(0.86, -0.5).normalize() }, uDay: surfaces.day };
 
   // --- the meadow: a patch of grass that goes along with the eye, but every tuft stays where it is
   const grasses = [

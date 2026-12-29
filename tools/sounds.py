@@ -1,4 +1,5 @@
 """Makes Pofi's voice out of nothing: a throat (pulses), a mouth (resonances) and breath (noise).
+The machines of the basement are made the same way, out of ringing iron and air.
 
 python tools/sounds.py        writes public/sound/*.mp3 (needs ffmpeg)
 To use a real recording, put it in public/sound under the same name.
@@ -73,6 +74,24 @@ def pant(times):
     return np.concatenate(out)
 
 
+def iron(long, tones, hit=0.02, low=0):
+    """Something heavy that is struck. tones: (Hz, strength, seconds it rings)"""
+    t = np.arange(int(long * RATE)) / RATE
+    x = sum(a * np.sin(2 * np.pi * f * t + i) * np.exp(-t / d) for i, (f, a, d) in enumerate(tones))
+    click = np.convolve(rng.standard_normal(len(t)), np.ones(6) / 6, 'same') * np.exp(-t / hit)
+    return x + click * 1.4 + low * np.sin(2 * np.pi * (46 * t + 9 * (1 - np.exp(-t * 30)) / 30 * 10)) * np.exp(-t / 0.09)
+
+
+def air(long, sharp):
+    n = int(long * RATE)
+    return mouth(rng.standard_normal(n), ((sharp, sharp * 0.5, 1.0), (sharp * 2.3, sharp, 0.5))) * curve(((0, 0), (0.03, 1), (0.25, 0.6), (1, 0)), n)
+
+
+def both(a, b):
+    n = max(len(a), len(b))
+    return np.pad(a, (0, n - len(a))) + np.pad(b, (0, n - len(b)))
+
+
 gap = lambda s: np.zeros(int(s * RATE))
 sounds = {
     'bark-1': np.concatenate([bark(690, 0.17), gap(0.16), bark(735, 0.19)]),
@@ -80,6 +99,10 @@ sounds = {
     'bark-3': np.concatenate([bark(700, 0.15), gap(0.11), bark(760, 0.15), gap(0.13), bark(720, 0.2)]),
     'whine': np.concatenate([whine(0.62, 720, 1080), gap(0.12), whine(0.4, 800, 1180)]),
     'pant': pant(12),
+    'chug': both(iron(0.34, ((88, 0.8, 0.07), (176, 0.3, 0.05)), 0.012, 1.6), np.concatenate([gap(0.07), air(0.24, 900) * 0.5])),  # one stroke of the compressor
+    'clunk': iron(0.6, ((310, 0.5, 0.12), (742, 0.35, 0.16), (1190, 0.2, 0.1), (2210, 0.1, 0.07)), 0.014, 0.5),  # a valve that moves a little
+    'thunk': iron(1.3, ((62, 1.2, 0.3), (124, 0.6, 0.22), (287, 0.4, 0.3), (655, 0.2, 0.35)), 0.03, 1.8),  # a big switch
+    'blow': air(1.7, 1900),  # the safety valve
 }
 os.makedirs(OUT, exist_ok=True)
 for name, x in sounds.items():

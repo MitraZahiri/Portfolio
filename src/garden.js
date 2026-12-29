@@ -31,13 +31,15 @@ export function createGarden(model, surfaces, wave) {
 
   // What the camera must not go through, out here
   const unseen = new MeshBasicMaterial();
-  const solids = OUTSIDE.filter((b) => b.height).map((b) => {
+  const solid = (b) => {
     const mesh = new Mesh(new BoxGeometry(b.hw * 2, b.height, b.hd * 2), unseen);
     mesh.position.set(b.x, (b.gap ?? 0) + b.height / 2, b.z);
     mesh.updateMatrixWorld();
     owned.push(mesh.geometry);
+    mesh.userData.box = b;
     return mesh;
-  });
+  };
+  const solids = OUTSIDE.filter((b) => b.height).map(solid);
 
   const cages = CAGES.map((place, i) => ({
     ...place, cloth: parts[`cloth${i}`], door: parts[`door${i}`], bare: 0, wide: 0, lifted: false, opened: false,
@@ -46,7 +48,7 @@ export function createGarden(model, surfaces, wave) {
   let shake = 0;
 
   return {
-    group, solids, cages,
+    group, solids, cages, parts, solid,
     home: cages[home],
     /** The cloth over Pofi moves with every bark. */
     stir() { shake = 1; },

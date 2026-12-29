@@ -1,5 +1,6 @@
 import {
-  BackSide, BufferAttribute, CatmullRomCurve3, CircleGeometry, Color, CylinderGeometry, DoubleSide, Group, MathUtils, Mesh, MeshBasicMaterial, PlaneGeometry, ShaderMaterial, SphereGeometry, Vector3,
+  BackSide, BufferAttribute, CatmullRomCurve3, Color, CylinderGeometry, DoubleSide, Group, MathUtils, Mesh, MeshBasicMaterial, Path, PlaneGeometry, ShaderMaterial, Shape, ShapeGeometry,
+  SphereGeometry, Vector2, Vector3,
 } from 'three';
 import { PAINT } from './room.js';
 import { COLORS } from './state.js';
@@ -8,7 +9,9 @@ const { smoothstep, lerp } = MathUtils;
 const YARD = new Color('#83888e');
 const CLEAR = new Color('#a9c3d6'); // the same air once the colour is back
 const ROOM = new Color('#23211f');
+const DUSK = new Color('#1f2840'); // the same air in the evening
 const grey = new Color();
+const LATE = new Vector3(0.1, 0.135, 0.26); // what is left of the light then
 /** Where the leaves of the gate begin to part, as a part of the way in. */
 export const GATE = 0.55;
 
@@ -61,11 +64,11 @@ export function createArrival(model, light, surfaces, wave, powder, pictures) {
   const sky = new Mesh(new SphereGeometry(230, 48, 24), new ShaderMaterial({
     side: BackSide,
     depthWrite: false,
-    uniforms: { uFog: { value: new Color(YARD) }, uTime: { value: 0 }, uClear: { value: 0 }, uSky: { value: pictures.sky } },
+    uniforms: { uFog: { value: new Color(YARD) }, uTime: { value: 0 }, uClear: { value: 0 }, uDusk: { value: 0 }, uSky: { value: pictures.sky } },
     // It goes along with the eye, so it is always far away
     vertexShader: 'varying vec3 vDir; void main() { vDir = position; gl_Position = projectionMatrix * vec4(mat3(viewMatrix) * position, 1.0); gl_Position.z = gl_Position.w; }',
     fragmentShader: /* glsl */ `
-      varying vec3 vDir; uniform vec3 uFog; uniform float uTime; uniform float uClear; uniform sampler2D uSky;
+      varying vec3 vDir; uniform vec3 uFog; uniform float uTime; uniform float uClear; uniform float uDusk; uniform sampler2D uSky;
       float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
       float noise(vec2 p) {
         vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
@@ -96,6 +99,17 @@ export function createArrival(model, light, surfaces, wave, powder, pictures) {
           blue += vec3(1.0, 0.82, 0.55) * (0.1 * pow(sun, 8.0) + 0.6 * pow(sun, 200.0));
           c = mix(c, blue, uClear);
         }
+        if (uDusk > 0.0) {
+          // The sun has just gone, behind the factory; the first stars are out
+          float west = 0.5 + 0.5 * dot(normalize(d.xz + 0.0001), normalize(vec2(-0.35, -1.0)));
+          vec3 late = mix(vec3(0.05, 0.075, 0.17), vec3(0.008, 0.015, 0.05), smoothstep(0.05, 0.75, up));
+          late += vec3(0.85, 0.3, 0.1) * exp(-up * 7.0) * (0.12 + 0.88 * west * west) * 0.7;
+          late += dot(c, vec3(0.3333)) * vec3(0.05, 0.035, 0.06) * (0.4 + west);
+          vec2 grid = vec2(atan(d.x, d.z) * 46.0, asin(d.y) * 60.0);
+          float star = step(0.975, hash(floor(grid))) * smoothstep(0.16, 0.0, length(fract(grid) - 0.5));
+          late += star * vec3(0.6, 0.66, 0.8) * smoothstep(0.22, 0.6, up);
+          c = mix(c, late, uDusk);
+        }
         gl_FragColor = vec4(c, 1.0);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
@@ -107,18 +121,23 @@ export function createArrival(model, light, surfaces, wave, powder, pictures) {
 
   const woods = new Mesh(new CylinderGeometry(118, 118, 23, 64, 1, true), new MeshBasicMaterial({ map: pictures.trees, side: BackSide, alphaTest: 0.4, alphaToCoverage: true }));
   const uWoods = { value: 0 };
+  const uEvening = { value: 0 };
   woods.material.onBeforeCompile = (shader) => {
     shader.uniforms.uClear = uWoods;
+    shader.uniforms.uDusk = uEvening;
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', '#include <common>\nuniform float uClear;')
-      .replace('#include <opaque_fragment>', `outgoingLight = mix(vec3(dot(outgoingLight, vec3(0.2126, 0.7152, 0.0722))) * 0.95, outgoingLight, uClear) * 0.5;
+      .replace('#include <common>', '#include <common>\nuniform float uClear;\nuniform float uDusk;')
+      .replace('#include <opaque_fragment>', `outgoingLight = mix(vec3(dot(outgoingLight, vec3(0.2126, 0.7152, 0.0722))) * 0.95, outgoingLight, uClear) * mix(vec3(0.5), vec3(0.045, 0.055, 0.09), uDusk);
         #include <opaque_fragment>`);
   };
   woods.position.set(9, 10.6, 0);
   air.add(woods);
 
   // The land goes on past the walls, into the haze
-  const round = new CircleGeometry(225, 40).rotateX(-Math.PI / 2);
+  // Under the paint house it is cut away: there the stair goes down
+  const outline = new Shape().absarc(0, 0, 225, 0, Math.PI * 2);
+  outline.holes.push(new Path([[-11, 1], [9.8, 1], [9.8, 20.9], [-11, 20.9]].map(([x, y]) => new Vector2(x, y))));
+  const round = new ShapeGeometry(outline, 40).rotateX(-Math.PI / 2);
   {
     const [p, uv] = [round.attributes.position, round.attributes.uv];
     for (let k = 0; k < p.count; k++) uv.setXY(k, p.getX(k) / 1.7, p.getZ(k) / 1.7);
@@ -134,10 +153,10 @@ export function createArrival(model, light, surfaces, wave, powder, pictures) {
   const bow = new Mesh(new PlaneGeometry(170, 85), new ShaderMaterial({
     transparent: true,
     depthWrite: false,
-    uniforms: { uGrown: { value: 0 } },
+    uniforms: { uGrown: { value: 0 }, uDusk: { value: 0 } },
     vertexShader: 'varying vec2 vAt; void main() { vAt = vec2(uv.x * 2.0 - 1.0, uv.y); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
     fragmentShader: /* glsl */ `
-      varying vec2 vAt; uniform float uGrown;
+      varying vec2 vAt; uniform float uGrown; uniform float uDusk;
       vec3 band(float n) {
         return n < 0.5 ? vec3(0.62, 0.27, 0.86) : n < 1.5 ? vec3(0.3, 0.27, 0.86) : n < 2.5 ? vec3(0.16, 0.5, 0.96) : n < 3.5 ? vec3(0.2, 0.78, 0.33)
           : n < 4.5 ? vec3(1.0, 0.86, 0.16) : n < 5.5 ? vec3(1.0, 0.52, 0.1) : vec3(0.94, 0.17, 0.13);
@@ -155,7 +174,7 @@ export function createArrival(model, light, surfaces, wave, powder, pictures) {
         vec4 one = arc(r, 0.735, 0.115, 0.0);
         vec4 two = arc(r, 0.925, 0.07, 1.0); // the faint second one, the other way round
         vec4 c = r < 0.89 ? vec4(one.rgb, one.a * 0.72) : vec4(two.rgb, two.a * 0.2);
-        c.a *= grown * smoothstep(0.02, 0.2, vAt.y);
+        c.a *= grown * smoothstep(0.02, 0.2, vAt.y) * (1.0 - 0.9 * uDusk);
         gl_FragColor = c; // light, not paint: it is not tone mapped
       }`,
   }));
@@ -176,6 +195,8 @@ export function createArrival(model, light, surfaces, wave, powder, pictures) {
   let next = 0;
   let turn = 0;
   let grown = 0;
+  let dusk = 0;
+  const haze = sky.material.uniforms.uFog.value; // what the fog takes its colour from
 
   /** The sky clears as the wave goes over the land; then the rainbow grows. */
   function weather(dt, t) {
@@ -185,7 +206,7 @@ export function createArrival(model, light, surfaces, wave, powder, pictures) {
     bow.material.uniforms.uGrown.value = grown * grown * (3 - 2 * grown);
     sky.material.uniforms.uTime.value = t;
     sky.material.uniforms.uClear.value = clear;
-    sky.material.uniforms.uFog.value.lerpColors(YARD, CLEAR, clear);
+    haze.lerpColors(YARD, CLEAR, clear).lerp(DUSK, dusk);
     uWoods.value = clear;
     fresh -= dt;
     if (fresh < 0 && clear > 0.3) {
@@ -207,6 +228,11 @@ export function createArrival(model, light, surfaces, wave, powder, pictures) {
     air,
     /** The rainbow stands. */
     get settled() { return grown === 1; },
+    /** 0 is the day, 1 is the evening, when the windows are lit. */
+    set dusk(value) {
+      dusk = sky.material.uniforms.uDusk.value = bow.material.uniforms.uDusk.value = uEvening.value = value;
+    },
+    get dusk() { return dusk; },
     weather,
 
     /** On foot: how the light, the haze and the open gate are, wherever the camera is. */
@@ -214,6 +240,7 @@ export function createArrival(model, light, surfaces, wave, powder, pictures) {
       const { x, z } = camera.position;
       const out = smoothstep(Math.max(Math.abs(x) - 10, Math.abs(z) - 9), -0.8, 3);
       fog.color.lerpColors(ROOM, sky.material.uniforms.uFog.value, out);
+      surfaces.day.value.set(1, 1, 1).lerp(LATE, dusk * out); // the hall keeps its lamps
       // Mist is greyer than the haze far away
       const { r, g, b } = fog.color;
       fog.color.lerp(grey.setScalar(r * 0.21 + g * 0.72 + b * 0.07), mist * 0.75);
@@ -248,6 +275,7 @@ export function createArrival(model, light, surfaces, wave, powder, pictures) {
       camera.lookAt(target);
 
       const within = 1 - smoothstep(eye.z, 8.9, 14);
+      surfaces.day.value.set(1, 1, 1).lerp(LATE, dusk * (1 - within));
       fog.color.lerpColors(sky.material.uniforms.uFog.value, ROOM, within);
       renderer.toneMappingExposure = lerp(2.5 - clear * 0.35, 1.4, within);
       fog.near = lerp(38, 12, within);

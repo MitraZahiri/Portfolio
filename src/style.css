@@ -291,6 +291,17 @@ kbd {
 .opening { margin: 0; animation: breathe 1.8s ease-in-out infinite alternate; }
 @keyframes breathe { from { opacity: 0.45; } }
 
+/* a blink, between the basement and the front of the factory */
+.dark {
+  position: fixed;
+  inset: 0;
+  background: #000;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.45s;
+}
+.dark.shut { opacity: 1; }
+
 .veil {
   position: fixed;
   inset: 0;

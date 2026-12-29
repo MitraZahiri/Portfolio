@@ -253,7 +253,7 @@ export function createPofi(model, environment, { spirit = false } = {}) {
       const toMe = Math.atan2(me.x - at.x, me.z - at.z);
       let goal = 0;
       if (free) {
-        at.y = damp(at.y, 0, 9, dt);
+        at.y = damp(at.y, walker.floor?.(at) ?? 0, walker.floor ? 26 : 9, dt);
         const last = trail.at(-1);
         if (!last || Math.hypot(me.x - last.x, me.z - last.z) > 0.16) trail.push({ x: me.x, z: me.z });
         if (joy > 0) {

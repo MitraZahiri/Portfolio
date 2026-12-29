@@ -1,7 +1,7 @@
 import {
-  Color, EquirectangularReflectionMapping, MeshStandardMaterial, PMREMGenerator, RepeatWrapping, SRGBColorSpace, TextureLoader, Vector3,
+  Color, EquirectangularReflectionMapping, MeshStandardMaterial, PMREMGenerator, RepeatWrapping, SRGBColorSpace, TextureLoader, Vector3, Vector4,
 } from 'three';
-import { GATEWAY } from './layout.js';
+import { CELLAR, GATEWAY } from './layout.js';
 import TINTS from './tints.json' with { type: 'json' };
 
 const RANGE = '3.0'; // the same number as in tools/blender: light is stored as a square root
@@ -17,6 +17,9 @@ export async function createSurfaces(renderer, wave) {
   const materials = [];
   const tiles = new Map();
   const guide = { value: new Vector3() }; // x, z and strength of the light that shows the way
+  const day = { value: new Vector3(1, 1, 1) }; // what is left of the daylight outside
+  const power = { value: 0 }; // metres the electricity has come from the main switch
+  const cellar = { uLit: { value: 0 }, uLamp: { value: new Vector4(0, 0, 0, 0) } }; // the same down there, and the light that Pofi carries
 
   const load = async (file, colour) => {
     const t = await loader.loadAsync(here(file));
@@ -47,8 +50,10 @@ export async function createSurfaces(renderer, wave) {
    * kind 'points': light stored on the corners; 'picture': light stored in a
    * picture; 'live': lit by the lamps that follow the visitor.
    * cut: the walls of the hall, which let through the gate in front.
+   * 'cellar': like points, but with the light of the lamps in the colour and the light without them in the alpha.
+   * frost: { value } how far, along x, the cold has come through this pipe.
    */
-  function make(name, kind = 'points', hide = wave, picture = light, cut = false) {
+  function make(name, kind = 'points', hide = wave, picture = light, cut = false, frost = null) {
     const [tile, tint] = name.split('.');
     const m = new MeshStandardMaterial({ envMap: environment.texture, roughness: 1, metalness: 0 });
     m.name = name;
@@ -56,6 +61,8 @@ export async function createSurfaces(renderer, wave) {
     const glow = { value: 0 };
     m.userData.glow = glow;
     const set = tiles.get(tile);
+    const deep = kind === 'cellar';
+    const panes = !deep && kind !== 'live' && (tile === 'lens' || name === 'paint.cream'); // the windows of the factory, and its name
     const soft = tile === 'earth'; // a trodden way, that ends in the grass
     if (soft) { m.transparent = true; m.depthWrite = false; }
     if (set) {
@@ -73,11 +80,11 @@ export async function createSurfaces(renderer, wave) {
       m.color.copy(colour.value);
     }
     m.onBeforeCompile = (shader) => {
-      Object.assign(shader.uniforms, { uTint: colour, uGlow: glow, uGuide: guide, uLight: { value: picture } });
+      Object.assign(shader.uniforms, { uTint: colour, uGlow: glow, uGuide: guide, uLight: { value: picture }, uDay: day, uPower: power, ...(deep && cellar), ...(frost && { uFrost: frost }) });
       hide.apply(shader);
-      let head = 'uniform vec3 uTint;\nuniform float uGlow;\nuniform vec3 uGuide;\n';
+      let head = 'uniform vec3 uTint;\nuniform float uGlow;\nuniform vec3 uGuide;\nuniform vec3 uDay;\nuniform float uPower;\nuniform float uLit;\nuniform vec4 uLamp;\nuniform float uFrost;\n';
       const wide = ['ground', 'redbrick', 'roof', 'stone', 'hedge'].includes(tile);
-      if (kind === 'points') {
+      if (kind === 'points' || deep) {
         head += 'varying vec4 vLight;\n';
         shader.vertexShader = shader.vertexShader
           .replace('#include <common>', '#include <common>\nattribute vec4 light;\nvarying vec4 vLight;')
@@ -110,11 +117,39 @@ export async function createSurfaces(renderer, wave) {
             diffuseColor.rgb *= 0.76 + 0.44 * smoothstep(0.1, 0.9, broad);`}
           }`);
       }
-      f = f.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb * uGlow;');
+      f = f.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb * uGlow${tile === 'glow' ? '' : ' * uDay'};`);
+      if (panes) {
+        // Every window has its own moment; some of their panes are dirtier than others
+        f = f.replace('#include <emissivemap_fragment>', /* glsl */ `#include <emissivemap_fragment>
+          if (uPower > 0.0 && max(abs(vWavePos.x) - 10.2, abs(vWavePos.z) - 9.3) > 0.0) {
+            vec3 room = floor(vec3(vWavePos.x + vWavePos.z, vWavePos.y * 1.4, 0.0) / 3.1);
+            vec3 pane = floor(vec3(vWavePos.x + vWavePos.z, vWavePos.y, 0.0) / 0.55);
+            float late = fract(sin(dot(room, vec3(12.9898, 78.233, 0.0))) * 43758.5453);
+            float dirt = fract(sin(dot(pane, vec3(39.346, 11.135, 0.0))) * 43758.5453);
+            ${tile === 'lens' ? `float on = smoothstep(0.0, 1.2, uPower - distance(vWavePos.xz, vec2(2.0, -13.0)) - late * 14.0);
+            totalEmissiveRadiance += vec3(1.0, 0.45, 0.11) * on * (0.4 + 0.75 * dirt);` : `float on = vWavePos.y > 6.5 ? smoothstep(66.0, 68.0, uPower) : 0.0; // the name comes last
+            totalEmissiveRadiance += vec3(1.0, 0.78, 0.45) * on * 1.5;`}
+          }`);
+      }
+      if (frost) {
+        f = f.replace('#include <metalnessmap_fragment>', /* glsl */ `#include <metalnessmap_fragment>
+          float rime = smoothstep(0.0, 0.9, uFrost - vWavePos.x + 1.4 * (texture2D(map, vMapUv * 1.7).g - 0.5)) * (0.72 + 0.5 * texture2D(roughnessMap, vRoughnessMapUv * 2.3).g);
+          rime = clamp(rime, 0.0, 1.0);
+          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.8, 0.9, 1.0), rime * 0.9);
+          metalnessFactor *= 1.0 - rime;
+          roughnessFactor = mix(roughnessFactor, 0.75, rime);`);
+      }
       if (kind !== 'live') {
         f = f.replace('#include <lights_fragment_maps>', /* glsl */ `
-          vec3 stored = ${kind === 'points' ? 'vLight.rgb' : 'texture2D(uLight, vLightAt).rgb'};
-          stored = max(stored * stored * ${RANGE}, vec3(0.018, 0.02, 0.023)); // a corner the lamps never reach is dark, not a hole
+          ${deep ? `float dim = vLight.a * vLight.a * ${RANGE};
+          vec3 stored = vec3(0.74, 0.88, 1.1) * dim * 3.6 / (1.0 + dim * 6.5); // eyes get used to the dark
+          stored += vLight.rgb * vLight.rgb * ${RANGE} * smoothstep(0.0, 2.6, uLit - distance(vWavePos.xz, vec2(${CELLAR.main[0].toFixed(1)}, ${CELLAR.main[2].toFixed(1)})));
+          vec3 toLamp = uLamp.xyz - vWavePos;
+          float facing = max(dot(inverseTransformDirection(geometryNormal, viewMatrix), normalize(toLamp)), 0.0);
+          stored += vec3(0.8, 0.92, 1.0) * uLamp.w * (0.18 + 0.82 * facing) / (0.55 + dot(toLamp, toLamp));
+          stored += vec3(1.0, 0.8, 0.5) * uGuide.z * 0.05 * smoothstep(2.6, 0.2, distance(vWavePos.xz, uGuide.xy));
+          stored = max(stored, vec3(0.006, 0.007, 0.009));` : `vec3 stored = ${kind === 'points' ? 'vLight.rgb' : 'texture2D(uLight, vLightAt).rgb'};
+          stored = max(stored * stored * ${RANGE}, vec3(0.018, 0.02, 0.023)) * uDay; // a corner the lamps never reach is dark, not a hole`}
           stored *= 1.0 + uGuide.z * smoothstep(3.6, 0.4, distance(vWavePos.xz, uGuide.xy));
           reflectedLight.directDiffuse = vec3(0.0);
           reflectedLight.directSpecular = vec3(0.0);
@@ -125,7 +160,7 @@ export async function createSurfaces(renderer, wave) {
       }
       shader.fragmentShader = f;
     };
-    m.customProgramCacheKey = () => `${kind}${set ? 'tile' : ''}${cut ? 'cut' : ''}${soft ? 'soft' : ''}${['ground', 'redbrick', 'roof', 'stone', 'hedge'].includes(tile) ? (tile === 'ground' ? 'ground' : 'wide') : ''}${hide.key}`;
+    m.customProgramCacheKey = () => `${kind}${set ? 'tile' : ''}${cut ? 'cut' : ''}${soft ? 'soft' : ''}${frost ? 'frost' : ''}${tile === 'glow' ? 'glow' : ''}${panes ? `panes${tile}` : ''}${['ground', 'redbrick', 'roof', 'stone', 'hedge'].includes(tile) ? (tile === 'ground' ? 'ground' : 'wide') : ''}${hide.key}`;
     materials.push(m);
     return m;
   }
@@ -133,7 +168,7 @@ export async function createSurfaces(renderer, wave) {
   return {
     make,
     loadLight: load,
-    guide,
+    guide, day, power, cellar,
     environment: environment.texture,
     dispose() {
       [...textures, ...materials, environment].forEach((x) => x.dispose());

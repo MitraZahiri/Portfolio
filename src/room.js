@@ -173,7 +173,8 @@ export function createRoom(model, surfaces, powder, wave) {
   arm.rotation.x = -0.55;
 
   return {
-    group, solids, boxes, crate, pigment, gate: parts.gate,
+    group, crate, pigment, gate: parts.gate,
+    solids, boxes, // these two change when the way down is opened
 
     /** Where each thing is used from, and how. */
     spots: {
@@ -182,6 +183,7 @@ export function createRoom(model, surfaces, powder, wave) {
       indigo: { x: 9.2, z: -3.3, mark: new Vector3(9.3, 1.75, -3.3), reach: 1.3, taps: 1, label: 'Press E to lift the shutter, then run' },
       cage: { x: 0, z: 0, mark: new Vector3(), reach: 1.75, taps: 1, label: '' }, // whichever is close; see garden.js
       door: { x: 0, z: 0, mark: new Vector3(), reach: 2, taps: 1, label: '' }, // the locked ones outside
+      cellar: { x: 0, z: 0, mark: new Vector3(), reach: 0, taps: 1, label: '' }, // whatever is close down there; see cellar.js
       lever: { x: 2.35, z: 0.35, mark: new Vector3(2.35, 1.95, -0.15), reach: 1.4, taps: 1, label: 'Press E to pull the lever' },
     },
     /** Where a freed colour floats. */

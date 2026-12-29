@@ -57,13 +57,38 @@ for xa, za, xb, zb in PLAN['stones']:
 # ---------------------------------------------------------------- the back of the factory, under the roofs of outside.py
 W, E2, TOP = -11.4, 17.4, 6.7
 FACE = Z1 + 0.05
-walls.box('redbrick', ((W + E2) / 2, TOP / 2, (FACE - 20.38) / 2), (E2 - W, TOP, -20.38 - FACE), bevel=0)
+CELLAR = json.load(open(os.path.join(ROOT, 'src', 'cellar.json')))['stair']
+D0, D1, DH = CELLAR['x'] - CELLAR['door'], CELLAR['x'] + CELLAR['door'], 2.3  # the way down to the basement
+for x0, x1, y0 in ((W, D0, 0), (D1, E2, 0), (D0, D1, DH)):
+    walls.box('redbrick', ((x0 + x1) / 2, (y0 + TOP) / 2, (FACE - 20.38) / 2), (x1 - x0, TOP - y0, -20.38 - FACE), bevel=0)
 fine.box('stone', ((W + E2) / 2, TOP + 0.14, FACE + 0.1), (E2 - W + 0.2, 0.3, 0.7), bevel=0.04, segments=1)
 fine.box('stone', ((W + E2) / 2, TOP - 0.36, FACE - 0.05), (E2 - W, 0.2, 0.2), bevel=0.03, segments=1)
-fine.box('stone', ((W + E2) / 2, 0.27, FACE - 0.05), (E2 - W, 0.56, 0.2), bevel=0.03, segments=1)
+for x0, x1 in ((W, D0 - 0.28), (D1 + 0.28, E2)):
+    fine.box('stone', ((x0 + x1) / 2, 0.27, FACE - 0.05), (x1 - x0, 0.56, 0.2), bevel=0.03, segments=1)
+for x, s in ((D0, -1), (D1, 1)):
+    fine.box('stone', (x + s * 0.15, DH / 2, FACE - 0.07), (0.3, DH, 0.28), bevel=0.03, segments=1)
+    leaf = Part('hatch_l' if s < 0 else 'hatch_r', (x, 0, FACE - 0.03))  # two small leaves of iron
+    half = CELLAR['door']
+    leaf.box('iron', (x - s * half / 2, DH / 2 + 0.03, FACE - 0.03), (half - 0.015, DH - 0.07, 0.04), bevel=0.006, segments=1)
+    for y in (0.3, 1.15, 2.05):
+        leaf.box('iron', (x - s * half / 2, y, FACE - 0.065), (half - 0.03, 0.09, 0.03), bevel=0.006, segments=1)
+        for k in range(5):
+            leaf.rod('steel.steel', (x - s * (0.09 + k * (half - 0.18) / 4), y, FACE - 0.085), 0.017, 0.02, (PI / 2, 0, 0), 8)
+    leaf.box('steel.brass', (x - s * (half - 0.09), 1.15, FACE - 0.1), (0.04, 0.3, 0.05), bevel=0.01)
+fine.box('stone', ((D0 + D1) / 2, DH + 0.17, FACE - 0.08), (D1 - D0 + 0.7, 0.34, 0.3), bevel=0.04, segments=1)
+fine.box('stone', ((D0 + D1) / 2, 0.02, FACE - 0.42), (D1 - D0 + 0.5, 0.06, 0.8), bevel=0.02, segments=1)
+sign = (D1 + 0.72, 1.62, FACE - 0.03)  # a plate with a lightning on it
+fine.box('paint.yellow', sign, (0.44, 0.52, 0.02), bevel=0.01, segments=1)
+for dx, dy, turn in ((-0.03, 0.1, -0.35), (0.03, -0.09, -0.35)):
+    fine.box('paint.dark', (sign[0] + dx, sign[1] + dy, sign[2] - 0.016), (0.06, 0.24, 0.01), (0, 0, turn), 0)
+fine.box('paint.dark', (sign[0], sign[1] + 0.005, sign[2] - 0.016), (0.17, 0.045, 0.01), (0, 0, 0.4), 0)
+LX, LY = (D0 + D1) / 2, DH + 0.78  # the lamp over it: the game lets it flicker
+fine.pipe('iron', [(LX, LY + 0.1, FACE + 0.02), (LX, LY + 0.22, FACE - 0.18), (LX, LY + 0.12, FACE - 0.34)], 0.018, 0.1, 8)
+fine.lathe('paint.green', (LX, LY - 0.02, FACE - 0.34), [(0.2, 0), (0.21, 0.01), (0.12, 0.1), (0.04, 0.14), (0, 0.14)], sides=28)
+Part('doorlamp', (LX, LY, FACE - 0.34)).lathe('paint.white', (LX, LY - 0.05, FACE - 0.34), [(0, -0.07), (0.05, -0.05), (0.065, 0), (0.04, 0.06), (0, 0.07)], sides=20)
 for k in range(6):
     fine.box('stone', (W + 0.4 + k * (E2 - W - 0.8) / 5, TOP / 2 - 0.2, FACE - 0.06), (0.8, TOP - 0.5, 0.3), bevel=0.04, segments=1)
-for x in (-8.2, -2.7, 2.9, 8.8, 14.4):  # windows of the paint house
+for x in (-2.7, 2.9, 8.8, 14.4):  # windows of the paint house
     for i in range(5):
         for j in range(4):
             if R.random() > 0.08:
@@ -255,7 +280,7 @@ if 'preview' in args:
     scene.view_settings.exposure = 0.6
     scene.cycles.samples, scene.cycles.use_denoising = 12, True
     scene.render.resolution_x, scene.render.resolution_y = 960, 540
-    for name, eye, target in (('door', (-15, 2.2, -27.4), (-4, 1.4, -27)), ('top', (3, 14, -46), (3, 0, -26)), ('cage', (-1, 1.8, -37.5), (6, 4, -21))):
+    for name, eye, target in (('door', (-9.6, 1.8, -25.2), (-8, 1.5, -21)), ('top', (3, 14, -46), (3, 0, -26)), ('cage', (-1, 1.8, -37.5), (6, 4, -21))):
         cam.location = at(*eye)
         cam.rotation_euler = (at(*target) - at(*eye)).to_track_quat('-Z', 'Y').to_euler()
         scene.render.filepath = os.path.join(ROOT, '.playwright-mcp', f'garden-{name}.png')

@@ -38,6 +38,7 @@ export function createVisitor(model, surfaces) {
   }));
   clips.tug.setLoop(LoopOnce);
   let tugging = 0;
+  let daylight = 1;
 
   const sky = new HemisphereLight('#c9d8ea', '#6a5a4a', 0.5);
   const lamp = new DirectionalLight('#ffdcae', 2);
@@ -54,13 +55,14 @@ export function createVisitor(model, surfaces) {
   stage.add(sky, lamp, lamp.target, floor);
   const from = new Vector3(0, 1, 0);
   const pull = new Vector3();
+  let cellar = null; // { lamps, slope } while down there
 
   /** Lit by whichever lamps are close. */
   function light(ease) {
     const { x, z } = group.position;
     let total = 0;
     pull.set(0, 0, 0);
-    for (const l of LAMPS) {
+    for (const l of cellar?.lamps ?? LAMPS) {
       const dx = l.x - x;
       const dz = l.z - z;
       const d2 = dx * dx + dz * dz + l.y * l.y;
@@ -72,21 +74,26 @@ export function createVisitor(model, surfaces) {
     }
     pull.normalize();
     pull.y = Math.max(pull.y, 0.75);
-    const out = !indoors(group.position);
+    const out = !cellar && !indoors(group.position);
     if (out) pull.copy(SUN);
     from.lerp(pull, ease).normalize();
-    lamp.intensity += ((out ? 2.7 : 1 + total * 3.8) - lamp.intensity) * ease;
-    sky.intensity += ((out ? 1 : 0.25 + total * 0.35) - sky.intensity) * ease;
-    lamp.target.position.set(x, 0.8, z);
+    lamp.intensity += ((out ? 2.7 * daylight : (cellar ? 0.12 : 1) + total * 3.8) - lamp.intensity) * ease;
+    sky.intensity += ((out ? 0.12 + 0.88 * daylight : (cellar ? 0.1 : 0.25) + total * 0.35) - sky.intensity) * ease;
+    lamp.target.position.set(x, group.position.y + 0.8, z);
     lamp.position.copy(lamp.target.position).addScaledVector(from, 5);
     floor.position.x = x;
     floor.position.z = z;
-    floor.position.y = out ? 0.05 : 0.022; // over the bumps of the garden
+    floor.position.y = group.position.y + (out ? 0.05 : 0.022); // over the bumps of the garden
+    floor.visible = !cellar?.slope; // no flat shadow on the steps
   }
 
   return {
     group,
     stage,
+    /** Which lamps there are down in the basement; null above. */
+    set cellar(value) { cellar = value; },
+    /** How much of the sun is left, 1 to 0. */
+    set daylight(value) { daylight = value; },
     /** The poured colour becomes something the visitor wears. */
     wear(name) { if (worn[name]) goals.add(name); },
     /** One pull with both hands. */

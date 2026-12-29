@@ -33,6 +33,8 @@ const ui = {
     $('hear').style.setProperty('--way', `${way}turn`);
     $('hear').style.setProperty('--near', Math.max(0.6, Math.min(1, 1.2 - far / 80)));
   },
+  /** The eyes shut for a moment. */
+  blink(shut) { $('dark').classList.toggle('shut', shut); },
   /** While the factory is shown there is nothing to press. */
   watch(on) { for (const x of [ui.walkKeys, ui.moreKeys]) x.hidden = on; if (on) ui.action.hidden = true; },
   /** The factory can be seen now. */
