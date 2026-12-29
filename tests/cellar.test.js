@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { BELOW, CELLAR, ground, onStair, OPENED, OUTSIDE, RADIUS, TALL, YARD } from '../src/layout.js';
+import { ABOVE, BELOW, BOARDING, CELLAR, ground, inLift, LIFT, onStair, OPENED, OUTSIDE, RADIUS, RIDING, TALL, WORKS, YARD } from '../src/layout.js';
 import { move } from '../src/motion.js';
 
 /** Everywhere somebody on foot can get to. */
@@ -51,4 +51,24 @@ test('both storeys are the same on the stair, and there is no step in the ground
   for (let z = -22; z < hall.maxZ; z += 0.05) assert.ok(Math.abs(ground({ x: stair.x, z: z + 0.05 }, true) - ground({ x: stair.x, z }, true)) < 0.05);
   assert.equal(ground({ x: 0, z: 0 }, false), 0); // the paint room is right above
   assert.equal(ground({ x: 0, z: 0 }, true), CELLAR.floor);
+});
+
+const near = (places, x, z, far = 0.45) => places.some((p) => Math.hypot(p.x - x, p.z - z) < far);
+
+test('the lift can be walked into below, and out of it above, but never out of the moving cabin', () => {
+  const cabin = { x: (LIFT.x0 + LIFT.x1) / 2, z: LIFT.z };
+  const foot = { x: stair.x, z: stair.foot, hw: 1.2, hd: 0.3 }; // nobody goes up the stair and around the house
+  const low = reach({ x: 2, z: -11.4 }, [...BOARDING, foot]);
+  assert.ok(near(low, cabin.x, cabin.z));
+  assert.ok(!near(low, LIFT.x1 + 1, LIFT.z, 0.8));
+  assert.ok(!near(reach({ x: 2, z: -11.4 }, [...BELOW, foot]), cabin.x, cabin.z)); // shut, as long as it is dark
+  for (const p of reach(cabin, RIDING)) assert.ok(inLift(p), `${p.x}, ${p.z}`);
+});
+
+test('in the works every handle can be reached, and the hall is closed', () => {
+  const places = reach({ x: LIFT.x1 - 0.6, z: LIFT.z }, ABOVE);
+  for (const [x, , z] of [WORKS.start, ...WORKS.pulls]) assert.ok(near(places, x - 0.8, z), `${x}, ${z}`);
+  assert.ok(near(places, 22, -6), 'the far side of the belt');
+  const { hall: h } = WORKS;
+  for (const p of places) assert.ok(inLift(p) || (p.x > LIFT.x1 && p.x < h.maxX && p.z > h.minZ && p.z < h.maxZ), `${p.x}, ${p.z}`);
 });

@@ -11,15 +11,15 @@ const MOUTH = { x: GARDEN.minX - 1, z: WAY.z };
 /** A metre between the hedges counts for less than one in the yard, or the voice would be lost in there. */
 const INDEED = 0.6;
 
-/** goal: a cage. The ways to it from everywhere in the garden. */
-export function createWays(goal) {
+/** goal: a cage, or the small door. slim: how far the ways keep from the hedges. The ways to it from everywhere in the garden. */
+export function createWays(goal, slim = SLIM) {
   const near = OUTSIDE.filter((b) => b.gap === undefined && Math.abs(b.x - 2) < 40 && b.z < -18);
   const free = new Uint8Array(W * H);
   const far = new Float64Array(W * H).fill(Infinity);
   for (let i = 0; i < W * H; i++) {
     const { x, z } = place(i);
-    const inside = x > X0 + SLIM && x < GARDEN.maxX - SLIM && z > GARDEN.minZ + SLIM && z < GARDEN.maxZ - SLIM;
-    free[i] = inside && !near.some((b) => Math.abs(x - b.x) < b.hw + SLIM && Math.abs(z - b.z) < b.hd + SLIM) ? 1 : 0;
+    const inside = x > X0 + slim && x < GARDEN.maxX - slim && z > GARDEN.minZ + slim && z < GARDEN.maxZ - slim;
+    free[i] = inside && !near.some((b) => Math.abs(x - b.x) < b.hw + slim && Math.abs(z - b.z) < b.hd + slim) ? 1 : 0;
   }
   // From the goal outwards, always the nearest place first
   const rings = [];

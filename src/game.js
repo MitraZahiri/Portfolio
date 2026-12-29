@@ -5,9 +5,10 @@ import {
 import { createArrival, GATE } from './arrival.js';
 import { createCellar } from './cellar.js';
 import { createGarden } from './garden.js';
+import { createTrack, nextStep, waitAt } from './guide.js';
 import { createInput } from './input.js';
 import { createJourney } from './journey.js';
-import { behindHouse, BOUNDS, CELLAR, DUCKED, GATEWAY, ground, HEDGES, HIDES, indoors, inGarden, JETS, onStair, OUTSIDE, RADIUS, TALL, TRACK, TUBES, YARD } from './layout.js';
+import { ABOVE, behindHouse, BOUNDS, CELLAR, DUCKED, GATEWAY, ground, HEDGES, HIDES, indoors, inGarden, inLift, JETS, LANDING, LIFT, onStair, OUTSIDE, RADIUS, RIDING, TALL, TRACK, TUBES, WORKS, YARD } from './layout.js';
 import { open } from './lead.js';
 import { loadModel } from './load.js';
 import { createWays } from './maze.js';
@@ -23,6 +24,7 @@ import { createSurfaces } from './surface.js';
 import { createRunner, SHUTTER_TOP, shutterGap, steamAt, steamHits } from './tricks.js';
 import { createVisitor } from './visitor.js';
 import { createWave } from './wave.js';
+import { createWorks } from './works.js';
 
 const WALK = 2.35;
 const RUN = 4.6;
@@ -31,6 +33,11 @@ const LYING = ['orange', 'green', 'indigo', 'violet']; // loose already, but not
 const LOST_AFTER = 12; // seconds without progress before a light shows the way
 const EVENING = 9.5; // seconds the lit factory is shown
 const LOOK_FIRST = 3.2; // seconds with the rainbow in the room before the gate opens
+/** The places Pofi leads to: the small door, and the corner of the lift where there is room for a dog. */
+const HATCH = { x: CELLAR.stair.x, z: CELLAR.stair.wall - 1.5 };
+const BESIDE = { x: HATCH.x + 1.05, z: HATCH.z + 0.2 };
+const CORNER = { x: LIFT.x1 - 0.42, z: LIFT.z + LIFT.side - 0.32 };
+const DOWNWARDS = createTrack([[HATCH.x, HATCH.z + 0.2], [HATCH.x, CELLAR.stair.foot + 0.9], [-7.3, -9.6], [-5.5, -7]]);
 const flat = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 
 /**
@@ -165,6 +172,7 @@ export async function startGame(canvas, ui, askWho) {
   const pofi = createPofi(pofiModel, surfaces.environment);
   const spirit = createSpirit(pofiModel, surfaces.environment, garden.cages, garden.home);
   const ways = createWays(garden.home);
+  const home = createWays(HATCH, 0.5); // out of the maze again
   const sound = createSound();
   garden.group.add(plants.garden, spirit.group);
   pofi.place(garden.home.x, garden.home.z, 0.11);
@@ -277,6 +285,13 @@ export async function startGame(canvas, ui, askWho) {
   let below = false; // down there, or on the lower half of the stair
   let tour = 0; // seconds since the main switch in which the factory is shown in the evening
   let sunk = false; // the same for Pofi, who is always a little ahead
+  let aloft = false; // up in the works
+  let works = null; // the hall up there, once it is loaded
+  let boarding = 0; // seconds in which the lift waits for Pofi
+  let visited = false; // the works
+  let stand = null; // where Pofi waits in the works
+  let led = false; // all the way down to the compressor
+  let plan = 0; // seconds until Pofi thinks again about the way
   let errand = null; // where Pofi waits, to show what needs the visitor
   let steep = 0; // the camera leans with the stair
   const ahead = new Vector3();
@@ -291,13 +306,24 @@ export async function startGame(canvas, ui, askWho) {
 
   const belowWave = createWave(new Vector3(CELLAR.main[0], CELLAR.main[1] + CELLAR.floor, CELLAR.main[2]), { speed: 5.2, reach: 26 });
   let upstairs = room.boxes;
+  const worksWave = createWave(new Vector3(WORKS.belt.x, 1.4, WORKS.belt.to));
 
   /** Fetched while the visitor is still looking for Pofi, and handed to the graphics card bit by bit. */
   async function prepareCellar() {
     const made = createCellar(await loadModel('cellar'), surfaces, belowWave, powder, sound, garden);
     await renderer.compileAsync(made.group, camera, scene);
-    scene.add(made.group, made.carried);
+    await renderer.compileAsync(made.hoist, camera, scene);
+    scene.add(made.group, made.hoist, made.carried);
     cellar = made;
+  }
+
+  /** Fetched while the visitor goes down the stair. Until then the lift has nowhere to go. */
+  async function prepareWorks() {
+    const made = createWorks(await loadModel('works'), surfaces, worksWave, powder, sound, garden.solid, ABOVE.filter((b) => b.height));
+    await renderer.compileAsync(made.group, camera, scene);
+    scene.add(made.group);
+    made.place.lamps.push(cellar.lift.lamp);
+    works = made;
   }
 
   const progress = () => { quiet = 0; };
@@ -324,12 +350,16 @@ export async function startGame(canvas, ui, askWho) {
     room.spots.cage.label = '';
     if (called) garden.find(me, room.spots.cage);
     room.spots.door.label = '';
-    if (opened && !show && !below) garden.knock(me, room.spots.door);
+    if (opened && !show && !below && !aloft) garden.knock(me, room.spots.door);
     room.spots.cellar.label = '';
-    if (cellar && called && !show && !tour) cellar.find(me, below, room.spots.cellar, pofi.free);
+    if (cellar && called && !show && !touring() && !boarding) {
+      const spot = room.spots.cellar;
+      if (!aloft) cellar.find(me, below, spot, pofi.free);
+      else if (!cellar.lift.find(me, spot)) works.find(me, spot);
+    }
     let best = Infinity;
     for (const name of ['red', 'blue', 'indigo', 'lever', 'cage', 'door', 'cellar']) {
-      if (below && name !== 'cellar') continue; // the paint room is right above
+      if ((below || aloft) && name !== 'cellar') continue; // the paint room is right beside
       const spot = room.spots[name];
       const d = flat(me, spot);
       if (d < spot.reach && d < best && usable(name)) { near = name; best = d; }
@@ -383,6 +413,13 @@ export async function startGame(canvas, ui, askWho) {
   function useCellar(what) {
     visitor.tug();
     progress();
+    if (what === 'crank') {
+      boarding = 2.5;
+      plan = 0;
+      return;
+    }
+    if (aloft) { say(works.use(what)); return; }
+    if (what === 'gate') ui.locked();
     if (what === 'hatch' && !pofi.free) {
       ui.locked();
       say('A small iron door. It is locked. Something down there is asleep.');
@@ -398,6 +435,7 @@ export async function startGame(canvas, ui, askWho) {
       room.solids.push(...cellar.boxes(false).filter((b) => b.height && !OUTSIDE.includes(b)).map(garden.solid));
       room.boxes = upstairs;
       if (pofi.free) nextWord = 0.4;
+      prepareWorks().catch((error) => console.warn('No works:', error)); // the lift stays dark then
     }
     if (what === 'main' && cellar.on) {
       errand = null;
@@ -413,26 +451,83 @@ export async function startGame(canvas, ui, askWho) {
     if (cellar.opened) {
       // Halfway down one storey is left for the other: on the stair both are the same
       if (onStair(me)) below = me.z > -17;
-      room.boxes = below ? cellar.boxes(true) : upstairs;
+      const { lift } = cellar;
+      if (boarding > 0) {
+        boarding = inLift(me) ? Math.max(0, boarding - dt) : 0;
+        if (inLift(pofi.group.position)) boarding = Math.min(boarding, 0.5);
+        if (inLift(me) && !boarding) {
+          if (!inLift(pofi.group.position)) pofi.place(CORNER.x, CORNER.z, lift.floor, -Math.PI / 2);
+          if (lift.go()) say(lift.up ? 'The gate shuts. The lift goes down.' : 'The gate shuts. The lift goes up, slowly, past the old bricks.');
+        }
+      }
+      const arrived = lift.update(dt, t, cellar.on && tour === Infinity && Boolean(works), below || aloft);
+      if (arrived) {
+        aloft = arrived === 'up';
+        below = sunk = !aloft;
+        visited ||= aloft;
+        progress();
+        plan = 0;
+        say(aloft ? 'The works: a high hall with three huge funnels over a belt. Here the colours were mixed. It is grey, all but the paint.' : 'The basement again.');
+      }
+      room.boxes = lift.moving ? RIDING : aloft ? ABOVE : below ? cellar.boxes(true) : upstairs;
     }
-    me.y = ground(me, below);
-    visitor.cellar = below || me.y < -0.3 ? cellar.place : null;
+    me.y = storey(me, below);
+    visitor.cellar = aloft ? works.place : below || me.y < -0.3 ? cellar.place : null;
     const holding = below && near === 'cellar' && room.spots.cellar.what === 'throttle' && input.acting;
     if (holding) progress();
     const news = cellar.update(dt, t, { me, below, holding, flicker: pofi.free && !cellar.opened, pofi: pofi.group.position, calm: reduced.matches });
     if (news === 'cold') { say('The glass is full: liquid nitrogen, colder than any winter. Now it wants to be a gas again. Open the throttle of the turbine.'); progress(); }
     if (news === 'blow') say('Too much. The safety valve lets it go. Try again, gently.');
-    if (news === 'ready') { say('The turbine sings. The main switch has a green light.'); progress(); }
+    if (news === 'ready') { say('The turbine sings. Now the main switch: its lamp is green only while all three needles are in the green together.'); progress(); }
     belowWave.update(dt);
-    sound.cave = MathUtils.smoothstep(-me.y, 0.3, 3);
+    sound.cave = Math.max(MathUtils.smoothstep(-me.y, 0.3, 3), aloft ? 0.6 : 0);
+    if (works) upInTheWorks(dt, t);
+    if (aloft) { errand = null; return; }
 
-    const hint = below && !cellar.on && quiet > LOST_AFTER ? cellar.plant.hint() : null;
+    const hint = below && !cellar.on && (quiet > LOST_AFTER || cellar.plant.lost) ? cellar.plant.hint() : null;
     const beside = cellar.guide(hint, t);
-    if (!beside) errand = null;
-    else if (!errand && open(pofi.group.position, beside, room.boxes, YARD, 0.12)) { errand = beside; nextWord = 0.8; }
+    if (!beside || (errand && flat(errand, beside) > 0.1)) errand = null;
+    if (beside && !errand && open(pofi.group.position, beside, room.boxes, YARD, 0.12)) { errand = beside; nextWord = 0.8; }
 
     if (cellar.since > 3.6 && tour === 0) tour = 1e-6;
     if (tour > 0 && tour < Infinity) evening(dt);
+  }
+
+  /** Under the feet: the lift, the stair or the floor. low: whoever it is has gone down. */
+  const storey = (p, low) => ((below || aloft) && inLift(p) ? cellar.lift.floor : ground(p, low));
+
+  function upInTheWorks(dt, t) {
+    const words = works.update(dt, t, { inside: aloft, calm: reduced.matches });
+    if (words) { say(words); progress(); }
+    stand = aloft ? works.guide(quiet > LOST_AFTER || works.line.misses > 1, t) : null;
+  }
+
+  /** Pofi shows the way: out of the maze, down the stair, into the lift and to the belt. */
+  function lead(dt) {
+    if ((plan -= dt) > 0) return;
+    plan = 0.1;
+    const was = walker.lead;
+    walker.lead = null;
+    if (!pofi.free || pofi.joy || show || touring() || !cellar) return;
+    const me = visitor.group.position;
+    const at = pofi.group.position;
+    const go = (goal, from = () => []) => { walker.lead = goal && nextStep(at, goal, from, room.boxes, bounds); };
+    const follow = (way) => go(waitAt(way.from(me), me, room.boxes, bounds), way.from);
+    const front = { x: aloft ? LIFT.x1 + 1.4 : LANDING.x, z: LIFT.z };
+    const aboard = () => go(inLift(at) || open(at, CORNER, room.boxes, bounds, 0.13) ? CORNER : front);
+    if ((below || aloft) && inLift(me)) aboard();
+    else if (aloft) go(stand);
+    else if (below && cellar.lift.power && !visited) { if (flat(me, LANDING) < 2.2) aboard(); else go(front); }
+    else if (!led) {
+      if (cellar.opened && (below || onStair(me) || flat(me, HATCH) < 2.6)) {
+        led = flat(me, { x: -5.5, z: -7 }) < 2.4 || cellar.plant.stage !== 'still';
+        if (!led) follow(DOWNWARDS);
+      } else if (inGarden(me) && inGarden(at)) {
+        if (home.walk(me) < 2.4 && !cellar.opened) go(BESIDE, home.from);
+        else follow(home);
+      }
+    }
+    if (walker.lead && !was && !below && !aloft) say('Pofi knows the way out. Follow, Pofi waits for you.');
   }
 
   /** The factory from the front, while the evening comes and its windows light up one after the other. */
@@ -563,10 +658,12 @@ export async function startGame(canvas, ui, askWho) {
     walker.bounds = bounds;
     walker.boxes = room.boxes;
     if (onStair(pofi.group.position)) sunk = z > -17;
-    if (cellar?.opened) walker.floor = (at) => ground(at, sunk);
+    if (cellar?.opened) walker.floor = (at) => storey(at, sunk);
     const down = MathUtils.smoothstep(-y, 0.2, 2);
-    const day = indoors(pofi.group.position) ? 0.55 : MathUtils.lerp(1, 0.42, arrival.dusk);
-    pofi.update(dt, t, errand ?? me, MathUtils.lerp(day, cellar?.on ? 0.6 : 0.34, down), errand ? { ...walker, heading: errand.heading, speed: 0 } : walker);
+    lead(dt);
+    const day = aloft ? 0.62 : indoors(pofi.group.position) ? 0.55 : MathUtils.lerp(1, 0.42, arrival.dusk);
+    const waits = walker.lead ? null : errand;
+    pofi.update(dt, t, waits ?? me, MathUtils.lerp(day, cellar?.on ? 0.6 : 0.34, down), waits ? { ...walker, heading: waits.heading, speed: 0 } : walker);
     voice.set(x, y + 0.4, z);
     ears.copy(me);
     ears.y += 1.5;
@@ -575,20 +672,22 @@ export async function startGame(canvas, ui, askWho) {
     const far = lonely ? ways.feel(me) : flat(me, voice);
     const hedged = lonely && !HEDGES.every((h) => open(me, voice, [h], YARD, 0));
     camera.getWorldDirection(ahead);
-    sound.hear(voice, ears, ahead, !below && behindHouse(me, voice) ? 0.6 : inGarden(me) !== inGarden(voice) ? 0.35 : hedged ? 0.25 : 0);
+    sound.hear(voice, ears, ahead, !below && !aloft && behindHouse(me, voice) ? 0.6 : inGarden(me) !== inGarden(voice) ? 0.35 : hedged ? 0.25 : 0);
 
     nextWord -= dt;
+    const calls = Boolean(walker.lead?.last) && far > 2.6; // come on!
+    if (calls) nextWord = Math.min(nextWord, 2.2);
     const { gap: silence, volume } = warmth(far);
     if (nextWord <= 0) {
       const chance = Math.random();
-      const word = pofi.joy ? 'bark-3' : lonely ? (chance < 0.12 && far > 6 ? 'whine' : 'bark-2') : chance < 0.6 && !errand ? 'pant' : 'bark-2';
+      const word = pofi.joy ? 'bark-3' : lonely ? (chance < 0.12 && far > 6 ? 'whine' : 'bark-2') : chance < 0.6 && !errand && !calls ? 'pant' : 'bark-2';
       const lasts = sound.play(word, lonely ? volume : 0.5);
       if (word.startsWith('bark')) { pofi.bark(); garden.stir(); }
-      nextWord = Math.max(lasts * 0.62, 0.24) + (pofi.joy ? 0.4 : garden.home.lifted && lonely ? 1.6 : lonely ? silence : errand ? 2.6 : 7 + Math.random() * 9);
+      nextWord = Math.max(lasts * 0.62, 0.24) + (pofi.joy ? 0.4 : garden.home.lifted && lonely ? 1.6 : lonely ? silence : errand || calls ? 2.6 : 7 + Math.random() * 9);
     } else if (lonely && !garden.home.lifted) nextWord = Math.min(nextWord, silence + 0.3); // coming closer is heard at once
 
     // Nobody has to have ears for this: the words can be seen as well
-    if (!lonely) return;
+    if (!lonely) { ui.hear(calls && !sound.heard ? bearing(me, yaw, voice) : null, far); return; }
     if (!garden.home.lifted && !show) searching += dt;
     const seen = !show && !garden.home.lifted && (!sound.heard || searching > 100);
     const way = bearing(me, yaw, voice);
@@ -599,7 +698,7 @@ export async function startGame(canvas, ui, askWho) {
 
   /** What moves by itself: the chain slips, the shutter falls, the cart rolls back, steam blows. */
   function resist(dt, t) {
-    if (below) return;
+    if (below || aloft) return;
     const me = visitor.group.position;
     idle += dt;
     if (state.has('stuck', 'blue') && idle > 0.35) done.blue = Math.max(0, done.blue - dt * 0.35);
@@ -644,7 +743,7 @@ export async function startGame(canvas, ui, askWho) {
     pace = moving ? pace + (goalPace - pace) * (1 - Math.exp(-dt * (ducked ? 2.6 : 9))) : Math.min(pace, WALK);
     const { crate } = room;
     const before = crate.x;
-    if (moving && !below && Math.abs(dir.x) > 0.35) crate.x = pushCrate(crate, me, dir.x, RADIUS, (running ? 1.9 : 1.15) * dt);
+    if (moving && !below && !aloft && Math.abs(dir.x) > 0.35) crate.x = pushCrate(crate, me, dir.x, RADIUS, (running ? 1.9 : 1.15) * dt);
     pushing = crate.x !== before;
     if (pushing) progress();
     const next = move(me, { x: dir.x * pace * dt, z: dir.z * pace * dt }, RADIUS, room.boxes, bounds, ducked ? DUCKED : TALL);
@@ -698,7 +797,7 @@ export async function startGame(canvas, ui, askWho) {
   }
 
   function carry(dt, t) {
-    if (below) return;
+    if (below || aloft) return;
     const me = visitor.group.position;
     const got = (name) => {
       ui.found(name);
@@ -790,10 +889,12 @@ export async function startGame(canvas, ui, askWho) {
     const here = inside ? BOUNDS : YARD;
     limit(head.x, back.x, here.minX + 0.2, here.maxX - 0.2);
     limit(head.z, back.z, here.minZ + 0.2, (through ? YARD : here).maxZ - 0.2);
-    limit(head.y, back.y, under ? CELLAR.floor + 0.25 : 0.25, inside ? 6.3 : 30);
+    const lift = (below || aloft) && inLift(head) ? cellar.lift : null;
+    if (lift) limit(head.y, back.y, lift.floor + 0.2, lift.floor + 2.2);
+    else limit(head.y, back.y, under ? CELLAR.floor + 0.25 : 0.25, inside ? 6.3 : aloft ? 5.6 : 30);
     ray.set(head, back);
     ray.far = room4;
-    const hit = ray.intersectObjects(under ? cellar.solids : room.solids, false)[0];
+    const hit = ray.intersectObjects(cellar?.lift.moving ? cellar.lift.camera.ride : aloft ? aloftSolids() : under ? cellar.solids : room.solids, false)[0];
     if (hit) room4 = hit.distance - 0.2;
     room4 = Math.max(room4, 0.12);
     // Come closer at once, drift back slowly
@@ -803,6 +904,9 @@ export async function startGame(canvas, ui, askWho) {
     // With its back to a wall the camera looks through the visitor's own eyes
     visitor.group.visible = distance > 0.62;
   }
+
+  let high = null;
+  const aloftSolids = () => (high ??= [...works.solids, ...cellar.lift.camera.high]);
 
   function showAction() {
     const spot = near && room.spots[near];
@@ -835,7 +939,7 @@ export async function startGame(canvas, ui, askWho) {
     carry(dt, t);
     company(dt, t);
     quiet += dt;
-    if (!below) room.guide(quiet > LOST_AFTER ? state.hint() : null, t, runner.position);
+    if (!below && !aloft) room.guide(quiet > LOST_AFTER ? state.hint() : null, t, runner.position);
     room.update(dt, t, state.count('poured') === COLORS.length && !state.lit);
     wave.update(dt);
     powder.update(t);
@@ -851,18 +955,22 @@ export async function startGame(canvas, ui, askWho) {
       } else {
         arrival.around(camera, scene.fog, renderer, clear, ajar, show ? 0 : mist);
         if (cellar?.opened && (below || onStair(camera.position))) cellar.air(camera, scene.fog, renderer, renderer.toneMappingExposure);
+        const risen = below || aloft ? cellar.lift.share : 0;
+        if (works && risen > 0 && (aloft || cellar.lift.moving)) works.air(MathUtils.smoothstep(risen, 0.15, 0.85), scene.fog, renderer);
         showing(dt, t);
       }
       // Only what can be seen from here is drawn
       const eye = camera.position;
-      const deep = below && !touring();
+      const deep = (below || aloft) && !touring();
       const inside = !deep && indoors(eye);
       for (const x of inner) x.visible = !deep && (inside || eye.z > 9);
       // From the basement the garden can only be seen up the stair
-      const upwards = deep && (eye.z < -11 || Math.abs(eye.x - CELLAR.stair.x) < 2.4);
+      const upwards = deep && !aloft && !cellar.lift.moving && (eye.z < -11 || Math.abs(eye.x - CELLAR.stair.x) < 2.4);
       garden.group.visible = upwards || (!deep && !inside && (eye.x < -11 || eye.x > 44 || eye.z < -20));
       arrival.group.visible = arrival.air.visible = !deep || upwards;
-      if (touring() && cellar) cellar.group.visible = false;
+      if (touring() && cellar) cellar.group.visible = cellar.hoist.visible = false;
+      if (works) works.group.visible = aloft || (cellar.lift.moving && cellar.lift.share > 0.25);
+      if (works && (aloft || cellar.lift.moving)) { cellar.hoist.visible = true; cellar.group.visible = cellar.lift.moving && cellar.lift.share < 0.7; }
       if (!deep || upwards) feet[0] = { x: visitor.group.position.x, z: visitor.group.position.z, size: 0.3 };
       if (called) feet[1] = { x: pofi.group.position.x, z: pofi.group.position.z, size: 0.14 };
       plants.update(reduced.matches ? 0 : t, camera, feet);
@@ -877,7 +985,7 @@ export async function startGame(canvas, ui, askWho) {
   renderer.setAnimationLoop(frame);
 
   if (import.meta.env.DEV) {
-    window.__game = { get cellar() { return cellar; }, get below() { return below; }, get tour() { return tour; }, get errand() { return errand; }, get pitch() { return pitch; }, set pitch(v) { pitch = v; }, surfaces, state, room, visitor, garden, pofi, spirit, ways, get mist() { return mist; }, sound, wave, outer, journey, arrival, plants, get show() { return show; }, get called() { return called; }, get ajar() { return ajar; }, renderer, input, runner, camera, get gap() { return gap; }, get now() { return timer.getElapsed(); }, get ducked() { return ducked; }, get yaw() { return yaw; }, set yaw(v) { yaw = v; }, free, get quality() { return quality; }, get lush() { return lush; } };
+    window.__game = { get cellar() { return cellar; }, get below() { return below; }, get aloft() { return aloft; }, get works() { return works; }, get lead() { return walker.lead; }, get tour() { return tour; }, get errand() { return errand; }, get pitch() { return pitch; }, set pitch(v) { pitch = v; }, surfaces, state, room, visitor, garden, pofi, spirit, ways, get mist() { return mist; }, sound, wave, outer, journey, arrival, plants, get show() { return show; }, get called() { return called; }, get ajar() { return ajar; }, renderer, input, runner, camera, get gap() { return gap; }, get now() { return timer.getElapsed(); }, get ducked() { return ducked; }, get yaw() { return yaw; }, set yaw(v) { yaw = v; }, free, get quality() { return quality; }, get lush() { return lush; } };
   }
 
   return {
@@ -889,6 +997,7 @@ export async function startGame(canvas, ui, askWho) {
       timer.dispose();
       room.dispose();
       cellar?.dispose();
+      works?.dispose();
       visitor.dispose();
       arrival.dispose();
       plants.dispose();

@@ -1,4 +1,4 @@
-const FILES = ['bark-1', 'bark-2', 'bark-3', 'whine', 'pant', 'chug', 'clunk', 'thunk', 'blow'];
+const FILES = ['bark-1', 'bark-2', 'bark-3', 'whine', 'pant', 'chug', 'clunk', 'thunk', 'blow', 'bell'];
 
 /** Which way something is: 0 straight ahead, a quarter to the right, minus a quarter to the left (in turns). */
 export function bearing(me, yaw, there) {
@@ -66,7 +66,7 @@ export function createSound() {
       where.connect(echo);
       source.start();
     },
-    /** A sound that goes on: 'hum', 'whirr' or 'hiss'. volume 0 is silence; pitch in Hz. */
+    /** A sound that goes on: 'hum', 'whirr', 'hiss', 'winch' or 'belt'. volume 0 is silence; pitch in Hz. */
     drone(name, at, volume, pitch) {
       if (!ctx || (!drones[name] && !volume)) return;
       const d = drones[name] ??= (() => {

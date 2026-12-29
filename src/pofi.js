@@ -245,7 +245,8 @@ export function createPofi(model, environment, { spirit = false } = {}) {
     release() { free = true; joy = 3.4; still = 0; },
     bark() { woof = 1; },
 
-    /** me: where the visitor is. day: how bright it is around Pofi. walker: heading and speed of the visitor, and the boxes and bounds they both keep to. */
+    /** me: where the visitor is. day: how bright it is around Pofi. walker: heading and speed of the visitor, and the boxes and bounds they both keep to.
+     * walker.lead: { x, z, last } the next point of a way that Pofi shows, instead of a place beside the visitor. */
     update(dt, t, me, day, walker) {
       uniforms.uTime.value = t;
       uniforms.uDay.value = damp(uniforms.uDay.value, day, 4, dt);
@@ -264,10 +265,11 @@ export function createPofi(model, environment, { spirit = false } = {}) {
           speed = damp(speed, goal, 8, dt);
           if (away < 1.5) { joy -= dt; group.rotation.y += dt * 8 * Math.sin(joy * 1.9); } else face(toMe, 1 - Math.exp(-dt * 12));
         } else {
-          const spot = placeAhead(me, walker.heading, side, walker.boxes, walker.bounds) ?? me;
+          const { lead } = walker;
+          const spot = lead ?? placeAhead(me, walker.heading, side, walker.boxes, walker.bounds) ?? me;
           side = spot.side ?? side;
           let to = spot;
-          const straight = open(at, spot, walker.boxes, walker.bounds, 0.12);
+          const straight = Boolean(lead) || open(at, spot, walker.boxes, walker.bounds, 0.12);
           if (straight) trail.splice(0, trail.length - 3);
           else {
             // Something is in between: the way the visitor came is always free
@@ -280,21 +282,22 @@ export function createPofi(model, environment, { spirit = false } = {}) {
           // Runs with the visitor, and makes up for whatever is missing
           let vx = dx * 4.2;
           let vz = dz * 4.2;
-          if (straight) { vx += walker.speed * Math.sin(walker.heading); vz += walker.speed * Math.cos(walker.heading); }
+          if (lead) { const k = (lead.last ? Math.min(5.6, off * 4.2) : 5.6) / Math.max(off, 0.01); vx = dx * k; vz = dz * k; }
+          else if (straight) { vx += walker.speed * Math.sin(walker.heading); vz += walker.speed * Math.cos(walker.heading); }
           else { const k = 6.5 / Math.max(off, 0.01); vx = dx * k; vz = dz * k; }
           // Around the legs, not between them
           const close = Math.max(0, 0.62 - away) * 7;
           vx += ((at.x - me.x) / Math.max(away, 0.05)) * close;
           vz += ((at.z - me.z) / Math.max(away, 0.05)) * close;
           const want = Math.hypot(vx, vz);
-          settled = walker.speed < 0.2 && off < (settled ? 0.75 : 0.25);
+          settled = (lead ? lead.last : walker.speed < 0.2) && off < (settled ? 0.75 : 0.25);
           goal = settled ? 0 : Math.min(want, 8.2);
           speed = damp(speed, goal, 9, dt);
           if (goal > 0.05) {
             const next = move(at, { x: (vx / want) * speed * dt, z: (vz / want) * speed * dt }, 0.12, pinned > 0.6 ? [] : walker.boxes, walker.bounds, SMALL);
             // Caught on a corner: a small dog squeezes past, and is never left behind
             const got = Math.hypot(next.x - at.x, next.z - at.z);
-            pinned = straight ? 0 : got < speed * dt * 0.3 || pinned > 0.6 ? pinned + dt : 0;
+            pinned = straight && !lead ? 0 : got < speed * dt * 0.3 || pinned > 0.6 ? pinned + dt : 0;
             at.x = next.x;
             at.z = next.z;
             if (goal > 0.3) face(Math.atan2(vx, vz), 1 - Math.exp(-dt * 11));

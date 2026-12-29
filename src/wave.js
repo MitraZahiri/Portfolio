@@ -81,6 +81,9 @@ export function createWave(origin, { speed = 5.5, reach = 26, wide = 1, rich = 1
       uniforms.uFade.value = 0;
     },
 
+    /** As far as this and no further: for colour that comes back bit by bit. */
+    reach(metres) { uniforms.uRadius.value = metres; },
+
     update(dt) {
       if (mode === 'spread') {
         uniforms.uRadius.value += speed * dt;

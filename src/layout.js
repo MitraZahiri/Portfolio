@@ -1,5 +1,6 @@
 import DOWN from './cellar.json' with { type: 'json' };
 import PLAN from './garden.json' with { type: 'json' };
+import HALL_OF_JARS from './works.json' with { type: 'json' };
 
 /**
  * What stands where in the grey room, as plain numbers on the floor. Nothing here
@@ -126,12 +127,40 @@ export const OPENED = [
   ...OUTSIDE.filter((b) => b !== BACK_WALL), ...JAMBS,
   span(-11.8, SX0, -20.9, -9, 7), span(SX1, 26.2, -20.9, -9, 7), span(SX0, SX1, STAIR.foot, -9, 7),
 ];
+/** The lift: into it from the basement towards +x, and out of it above on the other side. */
+export const LIFT = DOWN.lift;
+const { x0: LX0, x1: LX1, z: LZ, hw: LHW, side: LS, wall: LT } = LIFT;
+const LOW_DOOR = span(HALL.maxX, LX0, LZ - LHW, LZ + LHW, 3);
+const HIGH_DOOR = span(LX1, LX1 + LT, LZ - LHW, LZ + LHW, 3);
+const SHAFT = [span(HALL.maxX, LX1 + LT, LZ - LS - 1, LZ - LS), span(HALL.maxX, LX1 + LT, LZ + LS, LZ + LS + 1)];
+const posts = (x0, x1) => [span(x0, x1, LZ - LS - 0.1, LZ - LHW), span(x0, x1, LZ + LHW, LZ + LS + 0.1)];
+/** Inside the cabin, or in one of its doors. */
+export const inLift = ({ x, z }) => x > LX0 - 0.1 && x < LX1 + 0.1 && Math.abs(z - LZ) < LS;
+/** Where the lift can be entered, below. */
+export const LANDING = { x: HALL.maxX - 0.75, z: LZ };
+const EAST = span(HALL.maxX, 9, STAIR.foot - 1, HALL.maxZ + 1);
 /** Down there: its own walls and machines, and the garden for whoever looks back. */
 export const BELOW = [
   ...OUTSIDE.filter((b) => b.z - b.hd < -20.95), ...JAMBS,
-  span(-12, HALL.minX, STAIR.foot - 1, HALL.maxZ + 1), span(HALL.maxX, 9, STAIR.foot - 1, HALL.maxZ + 1), span(-12, 9, HALL.maxZ, HALL.maxZ + 1),
+  span(-12, HALL.minX, STAIR.foot - 1, HALL.maxZ + 1), EAST, span(-12, 9, HALL.maxZ, HALL.maxZ + 1),
   span(-12, SX0, -20.9, STAIR.foot), span(SX1, 9, -20.9, STAIR.foot),
   ...DOWN.boxes.map((b) => box(...b)),
+];
+/** The same with the lift standing open. */
+export const BOARDING = [
+  ...BELOW.filter((b) => b !== EAST), ...SHAFT, ...posts(HALL.maxX, LX0), HIGH_DOOR,
+  span(HALL.maxX, 9, STAIR.foot - 1, LZ - LS), span(HALL.maxX, 9, LZ + LS, HALL.maxZ + 1),
+];
+/** While it moves nobody gets out. */
+export const RIDING = [...SHAFT, ...posts(HALL.maxX, LX0), ...posts(LX1, LX1 + LT), LOW_DOOR, HIGH_DOOR];
+/** The hall above, where colours are mixed. */
+export const WORKS = HALL_OF_JARS;
+const { hall: JARS } = WORKS;
+export const ABOVE = [
+  ...SHAFT, ...posts(HALL.maxX, LX0), ...posts(LX1, LX1 + LT), LOW_DOOR,
+  span(JARS.minX - 1, JARS.minX, JARS.minZ - 1, LZ - LS), span(JARS.minX - 1, JARS.minX, LZ + LS, JARS.maxZ + 1), span(JARS.maxX, JARS.maxX + 1, JARS.minZ - 1, JARS.maxZ + 1),
+  span(JARS.minX - 1, JARS.maxX + 1, JARS.minZ - 1, JARS.minZ), span(JARS.minX - 1, JARS.maxX + 1, JARS.maxZ, JARS.maxZ + 1),
+  ...WORKS.boxes.map((b) => box(...b)),
 ];
 /** On the stair, or behind the small door. */
 export const onStair = ({ x, z }) => x > SX0 - 0.05 && x < SX1 + 0.05 && z > -21 && z < STAIR.foot;

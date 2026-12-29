@@ -20,6 +20,9 @@ PI = math.pi
 P = json.load(open(os.path.join(ROOT, 'src', 'cellar.json')))
 H, S, HIGH, DEEP = P['hall'], P['stair'], P['high'], -P['floor']
 X0, X1, Z0, Z1 = H['minX'], H['maxX'], H['minZ'], H['maxZ']
+L = P['lift']
+LX0, LX1, LZ, LHW, LS, LD = L['x0'], L['x1'], L['z'], L['hw'], L['side'], L['door']
+WAY, LTOP = L['way'], L['way'] + 2.75
 RAINBOW = ('red', 'flame', 'yellow', 'lime', 'blue', 'indigo', 'violet')
 bpy.ops.wm.read_factory_settings(use_empty=True)
 shell = Part('shell')
@@ -39,7 +42,8 @@ SX0, SX1 = S['x'] - S['hw'], S['x'] + S['hw']
 wall('concrete', X0 - T, X1 + T, -0.2, 0, Z0 - T, Z1 + T)
 wall('concrete', X0 - T, X1 + T, HIGH, HIGH + 0.2, Z0 - T, Z1 + T)
 wall('brick', X0 - T, X0, 0, HIGH, Z0 - T, Z1 + T)
-wall('brick', X1, X1 + T, 0, HIGH, Z0 - T, Z1 + T)
+for z0, z1, y0 in ((Z0 - T, LZ - LHW, 0), (LZ - LHW, LZ + LHW, LD), (LZ + LHW, Z1 + T, 0)):  # with the way into the lift
+    wall('brick', X1, X1 + T, y0, HIGH, z0, z1)
 wall('brick', X0, X1, 0, HIGH, Z1, Z1 + T)
 wall('brick', X0, SX0, 0, HIGH, Z0 - T, Z0)
 wall('brick', SX1, X1, 0, HIGH, Z0 - T, Z0)
@@ -47,9 +51,9 @@ wall('brick', SX0, SX1, S['head'], HIGH, Z0 - T, Z0)
 for x0, x1, z, s in ((X0, SX0, Z0, 1), (SX1, X1, Z0, 1), (X0, X1, Z1, -1)):  # a foot of painted plaster, as in every old plant
     fine.box('paint.green', ((x0 + x1) / 2, 0.62, z + s * 0.012), (x1 - x0, 1.24, 0.024), bevel=0)
     fine.box('paint.dark', ((x0 + x1) / 2, 1.27, z + s * 0.014), (x1 - x0, 0.06, 0.028), bevel=0)
-for x, s in ((X0, 1), (X1, -1)):
-    fine.box('paint.green', (x + s * 0.012, 0.62, (Z0 + Z1) / 2), (0.024, 1.24, Z1 - Z0), bevel=0)
-    fine.box('paint.dark', (x + s * 0.014, 1.27, (Z0 + Z1) / 2), (0.028, 0.06, Z1 - Z0), bevel=0)
+for x, s, z0, z1 in ((X0, 1, Z0, Z1), (X1, -1, Z0, LZ - LHW - 0.1), (X1, -1, LZ + LHW + 0.1, Z1)):
+    fine.box('paint.green', (x + s * 0.012, 0.62, (z0 + z1) / 2), (0.024, 1.24, z1 - z0), bevel=0)
+    fine.box('paint.dark', (x + s * 0.014, 1.27, (z0 + z1) / 2), (0.028, 0.06, z1 - z0), bevel=0)
 for x in (-7.4, -3.6, 2.2, 5.8):  # beams that carry the factory
     fine.box('iron', (x, HIGH - 0.03, (Z0 + Z1) / 2), (0.32, 0.05, Z1 - Z0), bevel=0)
     fine.box('iron', (x, HIGH - 0.2, (Z0 + Z1) / 2), (0.05, 0.32, Z1 - Z0), bevel=0)
@@ -154,7 +158,7 @@ fine.pipe('steel.steel', [(-3.75, 0.45, -0.9), (-3.3, 0.45, -0.9), (-3.3, 0.45, 
 
 # ---------------------------------------------------------------- 2: three valves, joined by chains
 for i, ((x, y, z), (dx, dy, dz)) in enumerate(zip(P['valves'], P['dials'])):
-    c = ('red', 'yellow', 'blue')[i]
+    c = ('red', 'yellow', 'blue', 'lime')[i]
     fine.lathe('iron', (x, y, -2.7), [(0, -0.2), (0.15, -0.2), (0.17, -0.12), (0.17, 0.12), (0.15, 0.2), (0, 0.2)], (0, 0, PI / 2), 24)
     for s in (-1, 1):
         fine.rod('iron', (x + s * 0.24, y, -2.7), 0.13, 0.05, (0, 0, PI / 2), 24)
@@ -310,7 +314,7 @@ fine.box('paint.cream', (sx, 0.81, sz + 0.2), (0.56, 0.04, 0.2), (0.08, 0, 0), 0
 for j in range(4):
     for i in range(12):
         fine.box('paint.dark', (sx - 0.23 + i * 0.042, 0.837 - j * 0.003, sz + 0.13 + j * 0.043), (0.034, 0.014, 0.034), bevel=0.003, segments=1)
-rx, rz = 6.8, -10.4
+rx, rz = 6.8, -9.45
 fine.rod('iron', (rx, 0.2, rz), 0.5, 0.4, sides=32)
 fine.rod('paint.flame', (rx, 0.55, rz), 0.34, 0.34, sides=32)
 j1, j2, j3 = Vector((rx, 0.95, rz)), Vector((rx - 0.1, 1.75, rz + 0.15)), Vector((rx - 0.75, 1.45, rz - 0.1))
@@ -364,6 +368,77 @@ fine.box('iron', (0.4, HIGH - 0.02, -7.0), (1.5, 0.05, 1.5), bevel=0)  # a shaft
 for k in range(7):
     fine.box('paint.dark', (-0.2 + k * 0.2, HIGH - 0.06, -7.0), (0.03, 0.04, 1.4), bevel=0)
 
+# ---------------------------------------------------------------- the lift, up into the works
+shaft = Part('shaft')
+lm = (LX0 + LX1) / 2
+
+
+def side(mat, x0, x1, y0, y1, z0, z1):
+    shaft.box(mat, ((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2), (x1 - x0, y1 - y0, z1 - z0), bevel=0)
+
+
+for s in (-1, 1):
+    a, b = sorted((LZ + s * LS, LZ + s * (LS + 0.3)))
+    side('brick', LX0 - T, LX1 + T, 0, LTOP, a, b)
+    for x in (LX0 + 0.07, LX1 - 0.07):  # rails
+        shaft.box('steel.steel', (x, LTOP / 2, LZ + s * (LS - 0.03)), (0.05, LTOP, 0.05), bevel=0)
+for x0, y0, y1 in ((LX0 - T, 0, 0), (LX1, WAY, WAY)):  # one opening below on the left, one above on the right
+    for s in (-1, 1):
+        a, b = sorted((LZ + s * LHW, LZ + s * LS))
+        side('brick', x0, x0 + T, 0, LTOP, a, b)
+    if y0:
+        side('brick', x0, x0 + T, 0, y0 - 0.12, LZ - LHW, LZ + LHW)
+        side('concrete', x0, x0 + T, y0 - 0.12, y0, LZ - LHW, LZ + LHW)
+    side('brick', x0, x0 + T, y0 + LD, LTOP, LZ - LHW, LZ + LHW)
+side('concrete', LX0 - T, LX1, -0.1, 0, LZ - LS, LZ + LS)
+side('concrete', LX0, LX1, LTOP, LTOP + 0.1, LZ - LS, LZ + LS)
+for x, y, s in ((X1, 0, -1), (LX1 + T, WAY, 1)):  # an iron frame with warning stripes
+    for k in (-1, 1):
+        shaft.box('iron', (x + s * 0.03, y + LD / 2 + 0.05, LZ + k * (LHW + 0.06)), (0.09, LD + 0.1, 0.13), bevel=0.01, segments=1)
+        for j in range(7):
+            shaft.box('paint.yellow' if j % 2 else 'paint.dark', (x + s * 0.08, y + 0.15 + j * 0.3, LZ + k * (LHW + 0.06)), (0.012, 0.3, 0.12), bevel=0)
+    shaft.box('iron', (x + s * 0.03, y + LD + 0.12, LZ), (0.11, 0.24, LHW * 2 + 0.26), bevel=0.012, segments=1)
+    shaft.lathe('steel.brass', (x + s * 0.06, y + LD + 0.4, LZ), [(0, 0), (0.09, 0), (0.1, 0.03), (0.08, 0.08), (0.055, 0.09), (0, 0.06)], (0, 0, -s * PI / 2), 24)  # what holds the lamp over it
+for name, x, y in (('gate_low', X1 + 0.2, 0), ('gate_high', LX1 + 0.2, WAY)):  # a lattice that folds to one side
+    g = Part(name, (x, y, LZ - LHW))
+    n = 6
+    for k in range(n + 1):
+        z = LZ - LHW + 0.02 + (LHW * 2 - 0.04) * k / n
+        g.box('steel.brass', (x, y + LD / 2, z), (0.022, LD - 0.08, 0.026), bevel=0)
+        if k < n:
+            w = (LHW * 2 - 0.04) / n
+            for j in range(6):
+                for u, v in ((0, 1), (1, 0)):
+                    bar_between(g, 'iron', (x + 0.014 * (1 if u else -1), y + 0.12 + j * 0.36, z + u * w), (x + 0.014 * (1 if u else -1), y + 0.42 + j * 0.36, z + v * w), 0.006, 0.02)
+    for h in (0.04, LD - 0.04):
+        shaft.box('iron', (x, y + h - (0.03 if h < 1 else -0.03), LZ), (0.07, 0.02, LHW * 2), bevel=0)
+cabin = Part('cabin', (lm, 0, LZ))
+cw, cd = LX1 - LX0 - 0.06, LS * 2 - 0.14
+cabin.box('iron', (lm, -0.03, LZ), (cw, 0.1, cd), bevel=0)
+for k in range(9):
+    cabin.box('wood', (lm, 0.022, LZ - cd / 2 + cd * (k + 0.5) / 9), (cw - 0.04, 0.02, cd / 9 - 0.012), bevel=0.004, segments=1)
+cabin.box('wood', (lm, 2.4, LZ), (cw, 0.06, cd), bevel=0.01, segments=1)
+cabin.box('iron', (lm, 2.46, LZ), (0.14, 0.12, cd), bevel=0.01, segments=1)
+for s in (-1, 1):
+    z = LZ + s * (cd / 2 - 0.02)
+    for x in (lm - cw / 2 + 0.03, lm + cw / 2 - 0.03):
+        cabin.box('iron', (x, 1.2, z), (0.06, 2.36, 0.06), bevel=0.006, segments=1)
+    for k in range(9):
+        cabin.box('wood', (lm - cw / 2 + 0.06 + (cw - 0.12) * (k + 0.5) / 9, 0.5, z), ((cw - 0.12) / 9 - 0.008, 0.94, 0.03), bevel=0.006, segments=1)
+    cabin.box('steel.brass', (lm, 0.99, z - s * 0.01), (cw - 0.1, 0.05, 0.06), bevel=0.01, segments=1)
+    for k in range(1, 12):
+        cabin.rod('iron', (lm - cw / 2 + 0.03 + (cw - 0.06) * k / 12, 1.69, z), 0.009, 1.38, sides=6)
+    cabin.box('iron', (lm, 1.7, z), (cw - 0.1, 0.03, 0.02), bevel=0)
+cabin.rod('steel.steel', (lm - 0.03, 4.9, LZ), 0.018, 4.8, sides=8)  # its ropes
+cabin.rod('steel.steel', (lm + 0.03, 4.9, LZ), 0.018, 4.8, sides=8)
+cabin.lathe('steel.brass', (lm, 2.28, LZ), [(0.13, 0), (0.14, 0.01), (0.09, 0.07), (0.03, 0.1), (0, 0.1)], sides=24)
+kz = LZ - cd / 2 + 0.07
+cabin.box('steel.brass', (lm, 1.3, kz), (0.2, 0.34, 0.09), bevel=0.02)  # the box with the handle
+crank = Part('crank', (lm, 1.3, kz + 0.06))
+crank.rod('steel.steel', (lm, 1.3, kz + 0.07), 0.035, 0.07, FACE, 18)
+crank.box('steel.brass', (lm, 1.38, kz + 0.1), (0.032, 0.2, 0.018), bevel=0.006, segments=1)
+crank.rod('paint.red', (lm, 1.47, kz + 0.14), 0.022, 0.09, FACE, 14)
+
 # ================================================================ put together
 objects = {p.name: p.join() for p in Part.all}
 bm = bmesh.new()  # only what can be seen from inside
@@ -372,12 +447,26 @@ gone = []
 for f in bm.faces:
     p = f.calc_center_median() + f.normal * 0.05
     x, y, z = p.x, p.z, -p.y
-    if not ((X0 < x < X1 and 0 < y < HIGH and Z0 < z < Z1) or (SX0 < x < SX1 and 0 < y < TOP and z <= Z0)):
+    if not ((X0 < x < X1 and 0 < y < HIGH and Z0 < z < Z1) or (SX0 < x < SX1 and 0 < y < TOP and z <= Z0) or (X1 <= x < LX0 and 0 < y < LD and abs(z - LZ) < LHW)):
         gone.append(f)
 bmesh.ops.delete(bm, geom=gone, context='FACES')
 bm.to_mesh(objects['shell'].data)
 bm.free()
+bm = bmesh.new()  # and of the shaft, its frames kept
+bm.from_mesh(objects['shaft'].data)
+gone = []
+for f in bm.faces:
+    q = f.calc_center_median()
+    p = q + f.normal * 0.02
+    x, y, z = p.x, p.z, -p.y
+    if f.calc_area() > 0.2 and not (LX0 < x < LX1 and 0 < y < LTOP and abs(z - LZ) < LS) and not (LX1 <= x < LX1 + T and WAY < y < WAY + LD and abs(z - LZ) < LHW):
+        gone.append(f)
+bmesh.ops.delete(bm, geom=gone, context='FACES')
+bm.to_mesh(objects['shaft'].data)
+bm.free()
 add_points(objects['shell'], 0.36)
+add_points(objects['shaft'], 0.4)
+add_points(objects['cabin'], 0.5)
 add_points(objects['static'], 0.9)
 add_points(objects['cold'], 0.5)
 print('TRIANGLES', sum(len(p.vertices) - 2 for o in objects.values() for p in o.data.polygons), {n: sum(len(p.vertices) - 2 for p in o.data.polygons) for n, o in objects.items()})
@@ -402,6 +491,9 @@ def light(name, kind, energy, colour, pos, down=True, **more):
 
 
 on = [light(f'lamp{i}', 'SPOT', 470, (1, 0.8, 0.55), (x, y + 0.02, z), spot_size=2.75, spot_blend=0.7, shadow_soft_size=0.1) for i, (x, y, z) in enumerate(P['lamps'])]
+on += [light('cabin', 'POINT', 26, (1, 0.8, 0.55), (lm, 2.12, LZ), shadow_soft_size=0.06), light('landing', 'SPOT', 90, (1, 0.8, 0.55), (X1 - 0.5, LD + 0.9, LZ), spot_size=2.4, spot_blend=0.8, shadow_soft_size=0.1)]
+on += [light('threshold', 'POINT', 60, (1, 0.83, 0.6), (LX1 + T + 0.9, WAY + 2.0, LZ), shadow_soft_size=0.2)]  # the hall above
+on += [light(f'shaft{k}', 'POINT', 22, (1, 0.8, 0.55), (lm + 0.3, y, LZ + 0.6), shadow_soft_size=0.1) for k, y in enumerate((3.6, WAY + 0.9, WAY + 2.3))]
 on.append(light('fill', 'AREA', 80, (0.75, 0.85, 1), (-1.5, HIGH - 0.45, -6), shape='RECTANGLE', size=17, size_y=13))
 day = light('day', 'AREA', 260, (0.8, 0.9, 1), (S['x'], DEEP + 1.3, GATE - 0.25), shape='RECTANGLE', size=1.4, size_y=2.2)
 day.rotation_euler = (at(S['x'], 0.5, -14) - at(S['x'], DEEP + 1.3, GATE)).to_track_quat('-Z', 'Y').to_euler()
@@ -424,8 +516,11 @@ if 'preview' in args:
     scene.view_settings.exposure = 0.6
     scene.cycles.samples, scene.cycles.use_denoising = 14, True
     scene.render.resolution_x, scene.render.resolution_y = 960, 540
-    for name, eye, target, lit in (('stair', (-8.0, 2.3, -13.0), (-3.5, 1.0, -3), True), ('plant', (-1, 2.2, -8.2), (0.6, 1.3, 0), True), ('wheel', (-5.6, 1.9, -8.6), (-6.9, 1.3, -3), True),
+    only = [a[5:] for a in args if a.startswith('only=')]
+    for name, eye, target, lit in (('lift', (3.6, 1.8, -9.6), (8.2, 1.2, -11.2), True), ('cabin', (8.1, 1.7, -11.0), (9.6, 1.0, -11.6), True), ('stair', (-8.0, 2.3, -13.0), (-3.5, 1.0, -3), True), ('plant', (-1, 2.2, -8.2), (0.6, 1.3, 0), True), ('wheel', (-5.6, 1.9, -8.6), (-6.9, 1.3, -3), True),
                                    ('turbine', (2.8, 2.0, -9.6), (5.2, 1.0, -5.5), True), ('board', (0.8, 1.9, -8.6), (3.6, 1.2, -13), True), ('dark', (-8.0, 2.3, -13.0), (-3.5, 1.0, -3), False)):
+        if only and name not in only:
+            continue
         lamps(lit)
         cam.location = at(*eye)
         cam.rotation_euler = (at(*target) - at(*eye)).to_track_quat('-Z', 'Y').to_euler()

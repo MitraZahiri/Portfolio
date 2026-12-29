@@ -1,6 +1,7 @@
 import { AdditiveBlending, BoxGeometry, CanvasTexture, CircleGeometry, Color, CylinderGeometry, DoubleSide, Group, MathUtils, Mesh, MeshBasicMaterial, PlaneGeometry, SphereGeometry, Sprite, SpriteMaterial, Vector3 } from 'three';
-import { BELOW, CELLAR, ground, OPENED, OUTSIDE } from './layout.js';
-import { BAND, createPlant } from './plant.js';
+import { BELOW, BOARDING, CELLAR, ground, OPENED, OUTSIDE } from './layout.js';
+import { createLift } from './lift.js';
+import { BAND, createPlant, VOLTS } from './plant.js';
 
 const { clamp, damp, lerp, smoothstep } = MathUtils;
 const DOWN = CELLAR.floor;
@@ -15,7 +16,7 @@ const SPOTS = {
   flywheel: { at: CELLAR.flywheel, side: -1, reach: 1.75, label: 'Press E to push the flywheel. Push when the white mark is at the top' },
   ...Object.fromEntries(CELLAR.valves.map((at, i) => [`valve${i}`, { at, side: -1, reach: 1.3, label: `Press E to turn valve ${i + 1}` }])),
   throttle: { at: CELLAR.throttle, side: -1, reach: 1.4, label: 'Hold E to open the throttle. Keep the needle in the green' },
-  main: { at: CELLAR.main, side: 1, reach: 1.6, label: 'Press E to pull the main switch' },
+  main: { at: CELLAR.main, side: 1, reach: 1.6, label: 'Press E to pull the main switch. All three needles have to be in the green together' },
 };
 
 /**
@@ -31,9 +32,11 @@ export function createCellar(model, surfaces, wave, powder, sound, garden) {
   const frost = { value: -2 };
   const made = new Map();
   group.position.y = DOWN;
+  const hoist = new Group(); // the lift can be seen from both storeys
+  hoist.position.y = DOWN;
   for (const part of model.scene.children.slice()) {
     parts[part.name] = part;
-    group.add(part);
+    (LIFTED.includes(part.name) ? hoist : group).add(part);
     part.traverse((mesh) => {
       if (!mesh.isMesh) return;
       const { name } = mesh.material;
@@ -47,7 +50,7 @@ export function createCellar(model, surfaces, wave, powder, sound, garden) {
       mesh.material = made.get(key);
     });
   }
-  group.visible = false;
+  group.visible = hoist.visible = false;
 
   const add = (geometry, material, [x, y, z], parent = group) => {
     const mesh = new Mesh(own(geometry), material);
@@ -111,7 +114,7 @@ export function createCellar(model, surfaces, wave, powder, sound, garden) {
   const air = dial(CELLAR.air, 0.24, [[0, 0.7, '#d9b64a'], [0.7, 1, OK]]);
   const flows = CELLAR.dials.map((at) => dial(at, 0.24, [[0, 0.3, RED], [GREEN[0] - 0.03, GREEN[1] + 0.03, OK], [0.86, 1, RED]]));
   const steam = dial(CELLAR.steam, 0.3, [[BAND[0], BAND[1], OK], [0.88, 1, RED]]);
-  const volts = CELLAR.volts.map((at) => dial(at, 0.19, [[0.66, 0.92, OK]], 1));
+  const volts = CELLAR.volts.map((at) => dial(at, 0.19, [[VOLTS.middle - VOLTS.green, VOLTS.middle + VOLTS.green, OK]], 1));
 
   // --- what shines
   const halo = picture(64, (pen, r) => {
@@ -168,7 +171,8 @@ export function createCellar(model, surfaces, wave, powder, sound, garden) {
   const carried = shine('#bfe2ff', [0, 0, 0], 1.25);
   group.remove(carried);
   const pofiLamp = { x: 0, y: 1.1, z: 0, power: 0 };
-  const lamps = [...bulbs.map((b) => ({ x: b.x, y: b.y, z: b.z, power: 0 })), pofiLamp];
+  const lift = createLift(parts, { own, add, shine, level }, sound, hoist);
+  const lamps = [...bulbs.map((b) => ({ x: b.x, y: b.y, z: b.z, power: 0 })), pofiLamp, lift.lamp];
   const place = { lamps, slope: false };
 
   // --- the small door in the garden
@@ -189,13 +193,15 @@ export function createCellar(model, surfaces, wave, powder, sound, garden) {
     solids.push(mesh);
   };
   const inX = (hall.minX + hall.maxX) / 2;
+  const { z: LZ, side: LS } = CELLAR.lift;
   const inZ = (hall.minZ + hall.maxZ) / 2;
   const [w, d] = [hall.maxX - hall.minX, hall.maxZ - hall.minZ];
   const top = DOWN + CELLAR.high;
   solid(inX, DOWN - 0.5, inZ, w + 2, 1, d + 2);
   solid(inX, top + 0.5, inZ, w + 2, 1, d + 2);
   solid(hall.minX - 0.5, -2, inZ, 1, 6, d + 2);
-  solid(hall.maxX + 0.5, -2, inZ, 1, 6, d + 2);
+  for (const [a, b] of [[hall.minZ - 1, LZ - LS], [LZ + LS, hall.maxZ + 1]]) solid(hall.maxX + 0.5, -2, (a + b) / 2, 1, 6, b - a); // the lift is between them
+  solid(hall.maxX + 1.5, DOWN - 0.5, LZ, 3, 1, 4);
   solid(inX, -2, hall.maxZ + 0.5, w + 2, 6, 1);
   const [s0, s1] = [stair.x - stair.hw, stair.x + stair.hw];
   const thick = 1.4;
@@ -212,23 +218,26 @@ export function createCellar(model, surfaces, wave, powder, sound, garden) {
   for (const [x, z, hw, hd, high] of CELLAR.boxes) if (high > 1.4) solid(x, DOWN + high / 2, z, hw * 1.7, high, hd * 1.7);
   solids.push(...garden.solids.filter((m) => OUTSIDE.includes(m.userData.box) && m.userData.box.z < -20.95));
 
+  solids.push(...lift.camera.low);
+
   let open = false;
   let wide = 0;
   let lit = 0; // seconds since the main switch
   let on = false;
-  let turned = [0, 0, 0]; // quarter turns of the wheels, as they are seen
+  const turned = CELLAR.valves.map(() => 0); // quarter turns of the wheels, as they are seen
   let pushed = 0;
   let beat = 0;
   let mist = 0;
   let throttle = 0;
   let steamed = 0;
   let clicked = 0;
+  let sparks = 0;
   const at = new Vector3();
   const world = (p) => at.set(p[0], p[1] + DOWN, p[2]);
   const fog = (p, count, more) => powder.burst(world(p), '#e6f2fb', count, { size: 0.55, lasts: 2.6, force: 0.35, spread: 0.3, ...more });
 
   return {
-    group, plant, place, solids, carried,
+    group, hoist, lift, plant, place, solids, carried,
     get opened() { return open; },
     get on() { return on; },
     /** Seconds since the main switch was pulled. */
@@ -248,6 +257,7 @@ export function createCellar(model, surfaces, wave, powder, sound, garden) {
         spot.label = pofiFree ? 'Press E to open the small iron door' : 'Press E to try the door';
         return;
       }
+      if (lift.find(me, spot)) return;
       const { stage } = plant;
       let best = Infinity;
       for (const [what, s] of Object.entries(SPOTS)) {
@@ -277,31 +287,37 @@ export function createCellar(model, surfaces, wave, powder, sound, garden) {
         pushed = 1;
         sound.strike('clunk', world(CELLAR.flywheel), 0.25 + good * 0.4, good === 1 ? 0.75 : 0.55);
         if (plant.stage !== 'valves') return good === 1 ? 'A good push.' : 'It turns, slowly.';
-        return 'The compressor runs by itself. Now the air needs a way through the three valves.';
+        return 'The compressor runs by itself. Now the air needs a way through the four valves.';
       }
       if (what.startsWith('valve')) {
         const i = Number(what.slice(5));
-        if (!plant.turn(i)) return '';
-        for (const k of [i, i + 1]) if (k < 3) turned[k] += 1;
-        turned = [...turned];
+        const moved = plant.turn(i);
+        if (!moved) return '';
+        for (const k of moved) turned[k] += 1;
         sound.strike('clunk', world(CELLAR.valves[i]), 0.8);
-        if (plant.stage === 'fill') return 'All three needles are in the green. Frost creeps along the pipes.';
+        if (plant.stage === 'fill') return 'All four needles are in the green. Frost creeps along the pipes.';
         const read = plant.needles.map((n) => (n ? 'wrong' : 'right'));
-        return `${i < 2 ? 'The chain turns the next valve as well. ' : ''}The needles: ${read.join(', ')}.`;
+        return `The chains turn valve ${moved.map((k) => k + 1).join(', ')}. The needles: ${read.join(', ')}.`;
       }
       if (what === 'main') {
-        const works = plant.pull();
+        const result = plant.pull();
         clicked = 1;
-        sound.strike('thunk', world(CELLAR.main), works ? 1 : 0.35, works ? 1 : 1.5);
-        if (!works) return 'Nothing. The plant is not running yet.';
+        sound.strike('thunk', world(CELLAR.main), result ? 1 : 0.35, result === 'on' ? 1 : 1.5);
+        if (result === 'early') {
+          sparks = 0.5;
+          sound.strike('blow', world(CELLAR.main), 0.4, 1.6);
+          return 'Sparks! The three needles have to be in the green together. The turbine has lost some of its speed: open the throttle again.';
+        }
+        if (!result) return 'Nothing. The plant is not running yet.';
         on = true;
         return 'The light comes on, lamp after lamp.';
       }
+      if (what === 'gate') return 'A lift. It hangs in the dark. Without electricity it goes nowhere.';
       return '';
     },
 
     /** The boxes nobody can walk through, for whoever is above or below. */
-    boxes(below) { return below ? BELOW : OPENED; },
+    boxes(below) { return below ? (lift.open && !lift.up ? BOARDING : BELOW) : OPENED; },
 
     /** The light swells around the thing that needs the visitor. Returns where Pofi can wait beside it. */
     guide(name, t) {
@@ -335,8 +351,9 @@ export function createCellar(model, surfaces, wave, powder, sound, garden) {
       flame.color.setRGB(0.05 + call * 5, 0.045 + call * 2.9, 0.04 + call * 1.2);
       level(doorGlow, call * 1.1);
 
+      sparks = Math.max(0, sparks - dt);
       const near = below || (me.z > (open ? -30 : -25) && Math.abs(me.x - stair.x) < (open ? 14 : 5) && me.z < stair.foot);
-      group.visible = near;
+      group.visible = hoist.visible = near;
       const stood = plant.stage;
       const news = plant.update(dt, holding);
       if (!near) { for (const n of ['hum', 'whirr', 'hiss']) sound.drone(n, at, 0, 60); return news; }
@@ -392,12 +409,13 @@ export function createCellar(model, surfaces, wave, powder, sound, garden) {
       // The main switch, and everything it wakes
       clicked = Math.max(0, clicked - dt * 2.4);
       parts.main.rotation.x = damp(parts.main.rotation.x, on ? Math.PI * 0.94 : clicked * 0.5, 7, dt);
-      volts.forEach((set, i) => set(plant.spin * 0.79 + (plant.spin > 0.1 ? Math.sin(t * (5 + i) + i) * 0.012 : 0), dt));
+      volts.forEach((set, i) => set(on ? VOLTS.middle : plant.volts[i], dt));
+      if (sparks > 0 && !calm) powder.burst(world([mx + (Math.random() - 0.5) * 0.5, 1.5, mz + 0.25]), '#fff0c0', 4, { size: 0.07, lasts: 0.5, force: 2.4, spread: 0.1 });
       const ready = plant.stage === 'ready';
-      const good = ready || on;
-      const pulse = ready ? 0.65 + 0.35 * Math.sin(t * 3) : 1;
-      pilot.color.setRGB(good ? 0.1 * pulse : 0.5, good ? 2.2 * pulse : 0.03, good ? 0.5 * pulse : 0.02);
-      level(pilotGlow, good ? pulse * 0.8 : 0);
+      // Green only for the moment in which the switch can be pulled
+      const good = plant.together || on;
+      pilot.color.setRGB(good ? 0.1 : ready ? 2.2 : 0.5, good ? 2.4 : ready ? 0.5 : 0.03, good ? 0.5 : 0.02);
+      level(pilotGlow, good ? 0.9 : 0);
       if (on) lit += dt;
       const reach = on ? (calm ? 40 : lit * 5.2) : 0;
       surfaces.cellar.uLit.value = reach;
@@ -442,3 +460,4 @@ export function createCellar(model, surfaces, wave, powder, sound, garden) {
   };
 }
 const tone = new Color();
+const LIFTED = ['shaft', 'cabin', 'crank', 'gate_low', 'gate_high'];

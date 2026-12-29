@@ -103,6 +103,7 @@ sounds = {
     'clunk': iron(0.6, ((310, 0.5, 0.12), (742, 0.35, 0.16), (1190, 0.2, 0.1), (2210, 0.1, 0.07)), 0.014, 0.5),  # a valve that moves a little
     'thunk': iron(1.3, ((62, 1.2, 0.3), (124, 0.6, 0.22), (287, 0.4, 0.3), (655, 0.2, 0.35)), 0.03, 1.8),  # a big switch
     'blow': air(1.7, 1900),  # the safety valve
+    'bell': iron(1.6, ((1318, 0.6, 0.5), (2637, 0.3, 0.3), (3560, 0.16, 0.2), (659, 0.2, 0.4)), 0.004),  # the lift has arrived, a jar is right
 }
 os.makedirs(OUT, exist_ok=True)
 for name, x in sounds.items():
