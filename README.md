@@ -132,10 +132,6 @@ The pictures of plants, sky, bark and stone are painted on my own computer with 
 
 The body under the clothes comes from [MakeHuman](https://static.makehumancommunity.org/) (CC0), read from the DA Rig add-on for Blender. The clothes, the factory and the textures are made here.
 
-## Before this
-
-My earlier portfolio, *A City Inside My Head*, is kept under the tag [`eski-sehir`](https://github.com/MitraZahiri/Portfolio/tree/eski-sehir).
-
 ---
 
 The idea, story and direction are mine. I write the code together with Claude.
