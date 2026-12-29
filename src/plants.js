@@ -218,7 +218,7 @@ export async function createPlants(surfaces, wave) {
         lit.push(light.x, light.y, light.z);
       },
       done() {
-        if (!seat.length) return;
+        if (!seat.length) return null;
         const g = own(new InstancedBufferGeometry());
         g.index = leafCard.index;
         g.setAttribute('position', leafCard.attributes.position);
@@ -229,7 +229,9 @@ export async function createPlants(surfaces, wave) {
         const [lo, hi] = [new Vector3(Infinity, Infinity, Infinity), new Vector3(-Infinity, -Infinity, -Infinity)];
         for (let i = 0; i < seat.length; i += 4) { n.set(seat[i], seat[i + 1], seat[i + 2]); lo.min(n); hi.max(n); }
         g.boundingSphere = new Sphere(lo.clone().add(hi).multiplyScalar(0.5), lo.distanceTo(hi) / 2 + 1.5);
-        into.add(new Mesh(g, leaf));
+        const mesh = new Mesh(g, leaf);
+        into.add(mesh);
+        return mesh;
       },
     };
   }
@@ -247,27 +249,30 @@ export async function createPlants(surfaces, wave) {
   const upright = (yaw, lean = 0) => new Quaternion().setFromEuler(new Euler(lean, yaw, 0, 'YXZ'));
 
   // Hedges: twigs that lie on their sides and on top
+  const hedges = [];
+  const { tall: TOP } = PLAN;
   for (const [i, [x, z, hw, hd]] of PLAN.hedges.entries()) {
     const R = dice(100 + i);
     const b = bunch(garden);
     const others = casts.filter((c) => !(Math.abs(c.x - x) < 0.01 && Math.abs(c.z - z) < 0.01));
-    const [front, end, top] = [hw * 4 * 1.95, hd * 4 * 1.95, hw * hd * 4];
-    for (let k = 0; k < (front + end + top) * 42; k++) {
+    const [front, end, top] = [hw * 4 * TOP, hd * 4 * TOP, hw * hd * 4];
+    for (let k = 0; k < (front + end + top) * 27; k++) {
       const s = R.next() < 0.5 ? -1 : 1;
       const part = R.next() * (front + end + top);
-      const y = R.between(0.04, 1.93);
+      const y = R.between(0.04, TOP - 0.02);
       if (part < front) n.set(0, 0, s);
       else if (part < front + end) n.set(s, 0, 0);
       else n.set(0, 1, 0);
       const px = x + (n.x ? s * hw : R.between(-hw, hw));
       const pz = z + (n.z ? s * hd : R.between(-hd, hd));
-      const py = n.y ? 1.95 : y;
+      const py = n.y ? TOP : y;
       const deep = R.between(-0.09, 0.05);
       const normal = n.clone();
-      b.add(R.next() < 0.8 ? 'spray3' : 'spray2', px + normal.x * deep, py + normal.y * deep, pz + normal.z * deep, R.between(0.2, 0.36), face(R, normal, 0.42),
-        lightOn(px + normal.x * 0.1, py + 0.05, pz + normal.z * 0.1, normal, (0.42 + 0.5 * (py / 2)) * (deep < -0.04 ? 0.6 : 1), others), { sway: 0.22, tone: R.between(0.78, 1.25) });
+      b.add(R.next() < 0.8 ? 'spray3' : 'spray2', px + normal.x * deep, py + normal.y * deep, pz + normal.z * deep, R.between(0.27, 0.46), face(R, normal, 0.42),
+        lightOn(px + normal.x * 0.1, py + 0.05, pz + normal.z * 0.1, normal, (0.42 + 0.5 * (py / TOP)) * (deep < -0.04 ? 0.6 : 1), others), { sway: 0.22, tone: R.between(0.78, 1.25) });
     }
-    b.done();
+    const { geometry } = b.done();
+    hedges.push({ x, z, hw, hd, geometry, full: geometry.instanceCount });
   }
 
   // Ivy: on the walls of the garden and at the corners of the paint house
@@ -420,17 +425,23 @@ export async function createPlants(surfaces, wave) {
   trunks.forEach((g) => g.dispose());
   group.add(new Mesh(wood, bark));
 
+  let lush = 1;
   return {
     group,
     garden,
     /** quality: fewer tufts on a slow machine. */
-    thin(quality) { for (const p of patches) p.g.instanceCount = Math.round(p.full * MathUtils.clamp(quality, 0.4, 1)); },
+    thin(quality) { lush = quality; for (const p of patches) p.g.instanceCount = Math.round(p.full * MathUtils.clamp(quality, 0.4, 1)); },
     /** walkers: who bends the grass, [{ x, z, size }]. */
     update(t, camera, walkers = []) {
       shared.uTime.value = t;
       camera.getWorldDirection(n).setY(0).normalize();
       for (const p of patches) p.uniforms.uEye.value.copy(camera.position).addScaledVector(n, p.side * 0.32);
       for (const p of patches) p.uniforms.uNear.value.copy(patches[0].uniforms.uEye.value);
+      // Far away a hedge needs fewer leaves: what is behind them is green as well
+      for (const h of hedges) {
+        const far = Math.hypot(Math.max(0, Math.abs(camera.position.x - h.x) - h.hw), Math.max(0, Math.abs(camera.position.z - h.z) - h.hd));
+        h.geometry.instanceCount = Math.round(h.full * MathUtils.clamp(1.25 - far / 14, 0.3, 1) * (0.55 + 0.45 * lush));
+      }
       for (const [i, f] of feet.entries()) {
         const w = walkers[i];
         if (w) f.set(w.x, w.z, 0, w.size);

@@ -74,6 +74,8 @@ export const JETS = [
 /** The back garden behind the factory; tools/blender/garden.py reads the same file. */
 export const GARDEN = PLAN.bounds;
 export const WAY = PLAN.way; // the opening in the garden wall
+/** The maze between its walls; tools/maze.mjs draws it. */
+export const HEDGES = PLAN.hedges.map((h) => box(...h, PLAN.tall));
 export const CAGES = PLAN.cages.map(([x, z]) => ({ x, z }));
 /** How far anybody can go once they are out of the gate: to the wall around the yard. */
 export const YARD = { minX: -42, maxX: 61, minZ: -44, maxZ: 57 };
@@ -106,7 +108,7 @@ export const OUTSIDE = [
   span(GX1, GX1 + 0.4, GZ0 - 0.4, GZ1 + 0.4, 3.2),
   span(GX0 - 0.4, GX1 + 0.4, GZ0 - 0.4, GZ0, 3.2),
   ...[-1, 1].map((s) => box(GX0 - 0.95, WAY.z + s * (WAY.hw + 0.35), 0.5, 0.2)), // its leaves stand open
-  ...PLAN.hedges.map((h) => box(...h, 2)),
+  ...HEDGES,
   ...PLAN.beds.map((b) => box(...b)),
   box(...PLAN.greenhouse),
   ...CAGES.map(({ x, z }) => box(x, z, ...PLAN.cage)),

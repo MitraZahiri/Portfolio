@@ -1,5 +1,5 @@
 import {
-  CanvasTexture, Group, InstancedBufferAttribute, InstancedBufferGeometry, MathUtils, Mesh, MeshBasicMaterial, MeshStandardMaterial, PlaneGeometry,
+  AdditiveBlending, CanvasTexture, Group, InstancedBufferAttribute, InstancedBufferGeometry, MathUtils, Mesh, MeshBasicMaterial, MeshStandardMaterial, PlaneGeometry,
   ShaderMaterial, SphereGeometry, Vector3,
 } from 'three';
 import { open, placeAhead, SMALL } from './lead.js';
@@ -9,8 +9,11 @@ const LAYERS = 24; // the fur is this many skins, each a little further out and 
 const { damp, lerp } = MathUtils;
 const SUN = new Vector3(-0.7, 0.8, 0.5).normalize();
 
-/** Pofi: a small black dog. The shapes come from tools/blender/pofi.py; the fur and the moving are here. */
-export function createPofi(model, environment) {
+/**
+ * Pofi: a small black dog. The shapes come from tools/blender/pofi.py; the fur and the moving are here.
+ * spirit: the same dog made of light, that goes where it is told.
+ */
+export function createPofi(model, environment, { spirit = false } = {}) {
   const group = new Group();
   const owned = [];
   const own = (x) => { owned.push(x); return x; };
@@ -76,6 +79,27 @@ export function createPofi(model, environment) {
         #include <colorspace_fragment>
       }`,
   }));
+  const light = spirit && own(new ShaderMaterial({
+    uniforms: { ...uniforms, uShine: { value: 0 } },
+    transparent: true,
+    depthWrite: false,
+    blending: AdditiveBlending,
+    vertexShader: fur.vertexShader,
+    fragmentShader: /* glsl */ `
+      varying float vLayer; varying vec3 vSkin; varying vec3 vN; varying vec3 vEye;
+      uniform float uShine; uniform float uTime;
+      void main() {
+        if (!gl_FrontFacing) discard;
+        float rim = pow(1.0 - abs(dot(normalize(vN), normalize(vEye))), 2.2);
+        // All seven colours are in it, but only just
+        vec3 hue = 0.5 + 0.5 * cos(6.2832 * (vSkin.z * 1.6 + vSkin.y * 0.9 - uTime * 0.12 + vec3(0.0, 0.33, 0.67)));
+        float flow = 0.7 + 0.3 * sin(vSkin.y * 38.0 - uTime * 3.0 + sin(vSkin.z * 21.0 + uTime));
+        vec3 c = mix(vec3(0.5, 0.78, 1.0), hue, 0.45) * (0.05 + rim) * flow;
+        gl_FragColor = vec4(c * uShine * 0.32, 1.0);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }`,
+  }));
   const layers = own(new InstancedBufferAttribute(new Float32Array(LAYERS).map((_, i) => i / (LAYERS - 1)), 1));
   const parts = {};
   for (const mesh of model.scene.children.slice()) {
@@ -83,8 +107,8 @@ export function createPofi(model, environment) {
     g.index = mesh.geometry.index;
     for (const name of ['position', 'normal', 'color']) g.setAttribute(name, mesh.geometry.attributes[name]);
     g.setAttribute('layer', layers);
-    g.instanceCount = LAYERS;
-    const part = new Mesh(g, fur);
+    g.instanceCount = spirit ? 1 : LAYERS;
+    const part = new Mesh(g, light || fur);
     part.frustumCulled = false;
     part.position.copy(mesh.position);
     parts[mesh.name] = part;
@@ -106,7 +130,7 @@ export function createPofi(model, environment) {
   const iris = shine('#3a1608', 0.12, 0.5);
   const pupil = shine('#020101', 0.08, 0.5);
   const pink = shine('#c9566a', 0.42, 1.1);
-  const glint = own(new MeshBasicMaterial({ color: '#fff' }));
+  const glint = own(new MeshBasicMaterial({ color: '#fff', ...(spirit && { transparent: true, blending: AdditiveBlending }) }));
   const ball = own(new SphereGeometry(1, 24, 16));
   const stick = (parent, material, [x, y, z], [sx, sy, sz]) => {
     const mesh = new Mesh(ball, material);
@@ -123,9 +147,11 @@ export function createPofi(model, environment) {
     stick(head, glint, [s * 0.0368 - 0.004, 0.4565, 0.303], [0.0023, 0.0023, 0.0018]);
     stick(head, pupil, [s * 0.0085, 0.4165, 0.3825], [0.0036, 0.0028, 0.003]); // nostrils
   }
-  stick(head, wet, [0, 0.419, 0.373], [0.0185, 0.0132, 0.0125]);
+  if (spirit) for (const part of head.children) if (part.geometry === ball) part.visible = part.material === glint;
+  const nose = stick(head, wet, [0, 0.419, 0.373], [0.0185, 0.0132, 0.0125]);
   const tongue = stick(jaw, pink, [0, 0.388, 0.342], [0.0175, 0.0042, 0.042]);
   tongue.rotation.x = 0.25;
+  if (spirit) nose.visible = tongue.visible = false;
 
   // A soft shadow under the belly
   const canvas = document.createElement('canvas');
@@ -138,6 +164,7 @@ export function createPofi(model, environment) {
   pen.fillRect(0, 0, 64, 64);
   const shadow = new Mesh(own(new PlaneGeometry(0.42, 0.72).rotateX(-Math.PI / 2)), own(new MeshBasicMaterial({ map: own(new CanvasTexture(canvas)), transparent: true, depthWrite: false })));
   shadow.position.y = 0.035;
+  shadow.visible = !spirit;
   group.add(shadow);
 
   const at = group.position;
@@ -159,6 +186,49 @@ export function createPofi(model, environment) {
 
   /** A look back over the shoulder, as far as a neck turns. */
   const glance = (goal) => { const d = goal - group.rotation.y; return Math.max(-1.1, Math.min(1.1, Math.atan2(Math.sin(d), Math.cos(d)))); };
+
+  /** How it holds itself. goal: how fast it wants to be; away and toMe: where the visitor is. */
+  function pose(dt, t, away, toMe, goal) {
+    still = goal || joy > 0 ? 0 : still + dt;
+    sit = damp(sit, still > 1.6 && (free || Math.sin(t * 0.35) > 0.2) ? 1 : 0, 6, dt);
+    gallop = damp(gallop, speed > 2.9 ? 1 : 0, 7, dt);
+    gait += speed * dt * lerp(15, 5.6, gallop);
+    woof = Math.max(0, woof - dt * 4);
+
+    const jump = joy > 0 && away < 1.5 ? Math.abs(Math.sin(t * 7.5)) * 0.13 : 0;
+    const moving = Math.min(1, speed / 0.8);
+    const swing = moving * Math.min(0.95, 0.42 + speed * 0.1);
+    const kick = Math.sin(woof * Math.PI);
+    const breathe = Math.sin(t * 5.5) * 0.004;
+    body.position.y = lerp(0.2, 0.125, sit) + jump + moving * Math.abs(Math.sin(gait)) * 0.014 * (1 - gallop) + gallop * (0.5 + 0.5 * Math.sin(gait + 0.6)) * 0.06 + breathe;
+    body.rotation.x = -0.42 * sit - jump * 1.6 - kick * 0.07 + gallop * Math.sin(gait - 0.7) * 0.17;
+    body.rotation.z = Math.sin(t * 11) * 0.03 * (1 - sit) * (1 - moving);
+    turn = damp(turn, !free || joy > 0 ? 0 : goal ? (Math.sin(t * 0.9) > 0.72 ? glance(toMe) : 0) : Math.sin(t * 0.6) * 0.3, 4, dt);
+    const up = Math.min(0.5, Math.atan2(1.1, Math.max(away, 0.4)) * 0.6) * (goal ? 0 : 1);
+    head.rotation.set(0.34 * sit - up * 0.7 - kick * 0.32, turn, Math.sin(t * 0.8) * 0.12 * sit);
+    const flap = Math.max(0, Math.sin(gait * (2 - gallop))) * (0.5 + gallop * 0.45) * Math.min(1, speed / 3) + kick * 0.25 + jump * 3;
+    parts.ear_l.rotation.z = -flap;
+    parts.ear_r.rotation.z = flap;
+    tail.rotation.z = Math.sin(t * (joy > 0 ? 24 : 13)) * (joy > 0 ? 0.6 : 0.36);
+    for (const [name, beat] of [['fore_l', 0], ['fore_r', lerp(Math.PI, 0.55, gallop)], ['hind_l', Math.PI], ['hind_r', lerp(0, Math.PI + 0.45, gallop)]]) {
+      const leg = parts[name];
+      const swung = Math.sin(gait + beat) * swing;
+      if (name.startsWith('fore')) {
+        leg.rotation.x = swung + 0.42 * sit - jump * 3;
+        leg.scale.y = 1 + 0.17 * sit;
+      } else {
+        leg.rotation.x = swung - 1.15 * sit + jump * 2.5;
+        leg.position.y = lerp(0.22, 0.095, sit) + jump + (body.position.y - 0.2) * gallop;
+        leg.position.z = lerp(-0.17, -0.13, sit);
+      }
+    }
+    // Out of breath, happy, or saying something
+    const pants = free ? 0.3 + Math.sin(t * 15) * 0.05 : 0.07;
+    mouth = damp(mouth, Math.max(pants, kick * 0.55), 22, dt);
+    jaw.rotation.x = mouth;
+    tongue.scale.z = 0.03 + Math.min(0.018, mouth * 0.05);
+    shadow.material.opacity = 1 - jump * 4;
+  }
 
   return {
     group,
@@ -234,46 +304,19 @@ export function createPofi(model, environment) {
         speed = 0;
         if (away < 5) face(Math.max(-0.7, Math.min(0.7, toMe)), 1 - Math.exp(-dt * 4));
       }
-      still = goal || joy > 0 ? 0 : still + dt;
-      sit = damp(sit, still > 1.6 && (free || Math.sin(t * 0.35) > 0.2) ? 1 : 0, 6, dt);
-      gallop = damp(gallop, speed > 2.9 ? 1 : 0, 7, dt);
-      gait += speed * dt * lerp(15, 5.6, gallop);
-      woof = Math.max(0, woof - dt * 4);
-
-      const jump = joy > 0 && away < 1.5 ? Math.abs(Math.sin(t * 7.5)) * 0.13 : 0;
-      const moving = Math.min(1, speed / 0.8);
-      const swing = moving * Math.min(0.95, 0.42 + speed * 0.1);
-      const kick = Math.sin(woof * Math.PI);
-      const breathe = Math.sin(t * 5.5) * 0.004;
-      body.position.y = lerp(0.2, 0.125, sit) + jump + moving * Math.abs(Math.sin(gait)) * 0.014 * (1 - gallop) + gallop * (0.5 + 0.5 * Math.sin(gait + 0.6)) * 0.06 + breathe;
-      body.rotation.x = -0.42 * sit - jump * 1.6 - kick * 0.07 + gallop * Math.sin(gait - 0.7) * 0.17;
-      body.rotation.z = Math.sin(t * 11) * 0.03 * (1 - sit) * (1 - moving);
-      turn = damp(turn, !free || joy > 0 ? 0 : goal ? (Math.sin(t * 0.9) > 0.72 ? glance(toMe) : 0) : Math.sin(t * 0.6) * 0.3, 4, dt);
-      const up = Math.min(0.5, Math.atan2(1.1, Math.max(away, 0.4)) * 0.6) * (goal ? 0 : 1);
-      head.rotation.set(0.34 * sit - up * 0.7 - kick * 0.32, turn, Math.sin(t * 0.8) * 0.12 * sit);
-      const flap = Math.max(0, Math.sin(gait * (2 - gallop))) * (0.5 + gallop * 0.45) * Math.min(1, speed / 3) + kick * 0.25 + jump * 3;
-      parts.ear_l.rotation.z = -flap;
-      parts.ear_r.rotation.z = flap;
-      tail.rotation.z = Math.sin(t * (joy > 0 ? 24 : 13)) * (joy > 0 ? 0.6 : 0.36);
-      for (const [name, beat] of [['fore_l', 0], ['fore_r', lerp(Math.PI, 0.55, gallop)], ['hind_l', Math.PI], ['hind_r', lerp(0, Math.PI + 0.45, gallop)]]) {
-        const leg = parts[name];
-        const swung = Math.sin(gait + beat) * swing;
-        if (name.startsWith('fore')) {
-          leg.rotation.x = swung + 0.42 * sit - jump * 3;
-          leg.scale.y = 1 + 0.17 * sit;
-        } else {
-          leg.rotation.x = swung - 1.15 * sit + jump * 2.5;
-          leg.position.y = lerp(0.22, 0.095, sit) + jump + (body.position.y - 0.2) * gallop;
-          leg.position.z = lerp(-0.17, -0.13, sit);
-        }
-      }
-      // Out of breath, happy, or saying something
-      const pants = free ? 0.3 + Math.sin(t * 15) * 0.05 : 0.07;
-      mouth = damp(mouth, Math.max(pants, kick * 0.55), 22, dt);
-      jaw.rotation.x = mouth;
-      tongue.scale.z = 0.03 + Math.min(0.018, mouth * 0.05);
-      shadow.material.opacity = 1 - jump * 4;
+      pose(dt, t, away, toMe, goal);
     },
+
+    /** The spirit: turned to `way`, at this speed. It never touches the ground. */
+    drift(dt, t, way, pace, runs) {
+      uniforms.uTime.value = t;
+      free = true;
+      speed = pace;
+      face(way, 1 - Math.exp(-dt * (runs ? 9 : 4)));
+      at.y = damp(at.y, runs ? 0.1 + Math.sin(t * 2) * 0.03 : 0.12, 3, dt);
+      pose(dt, t, 2, way, runs ? 1 : 0);
+    },
+    shine(value) { light.uniforms.uShine.value = value; glint.color.setScalar(value * 2.5); },
     dispose() { owned.forEach((x) => x.dispose?.()); },
   };
 }

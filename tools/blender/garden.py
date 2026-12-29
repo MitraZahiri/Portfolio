@@ -1,7 +1,8 @@
-"""Builds the back garden, where Pofi waits in one of five covered cages.
+"""Builds the back garden, a maze where Pofi waits in one of five covered cages.
 
 blender -b --factory-startup -t 8 -P tools/blender/garden.py -- [preview] [bake]
-The plan (hedges, beds, cages) is in src/garden.json, which the game reads too.
+The plan (hedges, beds, cages) is in src/garden.json, which the game reads too;
+tools/maze.mjs draws it.
 """
 import json
 import math
@@ -49,10 +50,9 @@ def slabs(points):
                      (R.uniform(-0.02, 0.02), R.uniform(-0.3, 0.3), R.uniform(-0.02, 0.02)), 0.02, 1)
 
 
-slabs(((-10.6, WAY['z']), (-7.5, WAY['z']), (-2.6, -26.4), (-2.3, -24.0), (0.6, -23.6), (1.2, -32), (2.2, -36.8)))
-slabs(((0.6, -23.6), (12.4, -24.2), (13.4, -30.4), (14.2, -36.8)))
-slabs(((1.2, -32), (8.6, -33)))
-slabs(((-7.5, WAY['z']), (-7.6, -31.4), (-6.4, -37)))
+slabs(((X0 + 0.6, WAY['z']), (X0 + 1.9, WAY['z'])))
+for xa, za, xb, zb in PLAN['stones']:
+    slabs(((xa, za), (xb, zb)))
 
 # ---------------------------------------------------------------- the back of the factory, under the roofs of outside.py
 W, E2, TOP = -11.4, 17.4, 6.7
@@ -102,17 +102,18 @@ for dx in (-0.12, 0.12):
 
 # ---------------------------------------------------------------- the dense inside of the hedges
 # Everything that grows is planted by the game (src/plants.js); here is only what keeps the light away.
+HALF = PLAN['tall'] / 2 - 0.04
 for x, z, hw, hd in PLAN['hedges']:
     bm = bmesh.new()
     bmesh.ops.create_cube(bm, size=2)
-    bmesh.ops.scale(bm, verts=bm.verts, vec=(hw - 0.1, 0.96, hd - 0.1))
+    bmesh.ops.scale(bm, verts=bm.verts, vec=(hw - 0.1, HALF, hd - 0.1))
     for _ in range(5):
         long = [e for e in bm.edges if e.calc_length() > 0.4]
         if long:
             bmesh.ops.subdivide_edges(bm, edges=long, cuts=1, use_grid_fill=True)
     for v in bm.verts:
-        v.co += v.co.normalized() * 0.12 * noise.noise(v.co * 2.3 + Vector((x, 0, z)))
-    fine.place(bm, 'hedge', (x, 0.96, z), (0, 0, 0), 80)
+        v.co += Vector((v.co.x / hw, v.co.y / HALF, v.co.z / hd)).normalized() * 0.1 * noise.noise(v.co * 2.3 + Vector((x, 0, z)))
+    fine.place(bm, 'hedge', (x, HALF, z), (0, 0, 0), 80)
 
 # ---------------------------------------------------------------- the beds
 for x, z, hw, hd in PLAN['beds']:
@@ -146,11 +147,11 @@ for k in range(9):
     fine.lathe(f'paint.{c}', (x, 0, z), [(0, 0), (0.13, 0), (0.18, 0.28), (0.2, 0.28), (0.2, 0.33), (0.16, 0.33), (0.15, 0.27), (0, 0.27)], sides=18)
     fine.rod('soil', (x, 0.27, z), 0.15, 0.03, sides=14)
 # a watering can and a wheelbarrow
-wx, wz = 5.9, -22.6
+wx, wz = PLAN['trees'][0][0] + 1.9, PLAN['trees'][0][1] - 2.2
 fine.lathe('paint.blue', (wx, 0, wz), [(0, 0), (0.15, 0), (0.15, 0.3), (0.12, 0.32), (0.12, 0.28), (0, 0.28)], sides=22)
 fine.pipe('paint.blue', [(wx + 0.14, 0.08, wz), (wx + 0.3, 0.2, wz), (wx + 0.42, 0.38, wz)], 0.022, 0.05, 8)
 fine.pipe('paint.blue', [(wx - 0.15, 0.08, wz), (wx - 0.3, 0.25, wz), (wx - 0.1, 0.42, wz), (wx + 0.1, 0.31, wz)], 0.014, 0.1, 8)
-bx, bz = -3.4, -30.0
+bx, bz = PLAN['trees'][0][0] - 2.1, PLAN['trees'][0][1] + 1.7
 fine.box('paint.red', (bx, 0.42, bz), (0.62, 0.05, 0.9), bevel=0.01)
 for s in (-1, 1):
     fine.box('paint.red', (bx + s * 0.34, 0.56, bz), (0.05, 0.32, 0.95), (0, 0, -s * 0.25), 0.01)

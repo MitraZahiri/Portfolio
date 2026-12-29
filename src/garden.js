@@ -1,7 +1,7 @@
 import { BoxGeometry, DoubleSide, Group, MathUtils, Mesh, MeshBasicMaterial } from 'three';
 import { CAGES, DOORS, OUTSIDE } from './layout.js';
 
-/** The back garden and its five covered cages. Modelled and lit in tools/blender/garden.py. */
+/** The back garden: a maze of hedges, and five covered cages in it. Modelled and lit in tools/blender/garden.py. */
 export function createGarden(model, surfaces, wave) {
   const group = new Group();
   const owned = [];
@@ -82,7 +82,7 @@ export function createGarden(model, surfaces, wave) {
         c.wide = MathUtils.damp(c.wide, c.opened ? 1 : 0, 5, dt);
         // Pulled off to the side, it ends as a heap on the ground
         const k = c.bare;
-        c.cloth.position.set(c.x + k * 1.05, Math.sin(k * Math.PI) * 0.55, c.z - k * 0.15);
+        c.cloth.position.set(c.x + k * 0.98, Math.sin(k * Math.PI) * 0.55, c.z - k * 0.15);
         c.cloth.scale.set(1 - k * 0.38, 1 - k * 0.86, 1 - k * 0.2);
         c.cloth.rotation.set(0, k * 0.7, Math.sin(k * Math.PI) * -0.5);
         if (i === home && !c.lifted) c.cloth.rotation.z = Math.sin(t * 42) * 0.022 * shake;

@@ -6,14 +6,17 @@ import { createArrival, GATE } from './arrival.js';
 import { createGarden } from './garden.js';
 import { createInput } from './input.js';
 import { createJourney } from './journey.js';
-import { behindHouse, BOUNDS, DUCKED, GATEWAY, HIDES, indoors, inGarden, JETS, OUTSIDE, RADIUS, TALL, TRACK, TUBES, YARD } from './layout.js';
+import { behindHouse, BOUNDS, DUCKED, GATEWAY, HEDGES, HIDES, indoors, inGarden, JETS, OUTSIDE, RADIUS, TALL, TRACK, TUBES, YARD } from './layout.js';
+import { open } from './lead.js';
 import { loadModel } from './load.js';
+import { createWays } from './maze.js';
 import { clampDt, isUnder, move, pushCrate } from './motion.js';
 import { createPlants } from './plants.js';
 import { createPofi } from './pofi.js';
 import { createBeams, createPowder } from './powder.js';
 import { createRoom, LAMPS, MACHINE, PAINT } from './room.js';
 import { bearing, createSound, warmth } from './sound.js';
+import { createSpirit } from './spirit.js';
 import { COLORS, createState } from './state.js';
 import { createSurfaces } from './surface.js';
 import { createRunner, SHUTTER_TOP, shutterGap, steamAt, steamHits } from './tricks.js';
@@ -31,7 +34,7 @@ const flat = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 /**
  * First the factory from outside, then in through the gate, then the room. When
  * the room is alive the gate opens. Whoever walks out sees the colour paint the whole
- * factory, and then hears somebody call from behind it.
+ * factory, and then hears somebody call from a maze behind it.
  * askWho: shows the question and promises 'woman' or 'man'.
  */
 export async function startGame(canvas, ui, askWho) {
@@ -157,8 +160,10 @@ export async function startGame(canvas, ui, askWho) {
   const [gardenModel, pofiModel] = await later;
   const garden = createGarden(gardenModel, surfaces, outer.mild);
   const pofi = createPofi(pofiModel, surfaces.environment);
+  const spirit = createSpirit(pofiModel, surfaces.environment, garden.cages, garden.home);
+  const ways = createWays(garden.home);
   const sound = createSound();
-  garden.group.add(plants.garden);
+  garden.group.add(plants.garden, spirit.group);
   pofi.place(garden.home.x, garden.home.z, 0.11);
   pofi.group.visible = false;
   scene.add(garden.group, pofi.group);
@@ -263,6 +268,8 @@ export async function startGame(canvas, ui, askWho) {
   let told = '';
   let gaze = 0; // how much the camera looks at Pofi instead of the visitor
   let gazing = 0; // seconds left of that
+  let gazed = garden.home; // the cage it looks at
+  let mist = 0; // between the hedges, until Pofi is found
   const ahead = new Vector3();
   const feet = []; // who walks through the grass
   const walker = { heading: 0, speed: 0, boxes: room.boxes, bounds }; // whom Pofi runs ahead of
@@ -353,19 +360,25 @@ export async function startGame(canvas, ui, askWho) {
     if (!cage.lifted) {
       cage.lifted = true;
       powder.burst(point.set(cage.x, 0.9, cage.z), '#cfc4ad', 26, { size: 0.4, lasts: 1.6, force: 1.2, spread: 0.5 });
+      gazed = cage;
       if (cage === garden.home) {
         say('Pofi! A small black dog looks up at you.');
         nextWord = 0.25;
         gazing = 60;
-      } else say('This cage is empty. Listen again.');
+      } else {
+        say(spirit.wake(cage, pofi.free ? null : ways.from({ x: cage.x, z: cage.z + 1.1 })));
+        gazing = 2.6;
+      }
       return;
     }
     cage.opened = true;
     pofi.release();
+    spirit.rest();
     ui.hear(null);
     nextWord = 0.2;
     gazing = 4.5;
-    say('Pofi is free, and comes along with you.');
+    say(spirit.met ? 'The lights were Pofi\'s. They go home. Pofi is free, and comes along with you.' : 'Pofi is free, and comes along with you.');
+    for (let i = 0; i < spirit.met; i++) powder.burst(point.set(cage.x, 1 + i * 0.3, cage.z), '#dcecff', 26, { size: 0.3, lasts: 2.8, force: 0.9, push: { x: 0, y: -0.4, z: 0 } });
     for (const name of COLORS) powder.burst(point.set(cage.x, 0.6, cage.z + 0.4), PAINT[name], 9, { size: 0.42, lasts: 2.4, force: 1.7, push: { x: 0, y: 1.1, z: 0.6 } });
   }
 
@@ -432,18 +445,31 @@ export async function startGame(canvas, ui, askWho) {
     }
     garden.update(dt, t);
     if (!called) return;
+    const news = spirit.update(dt, t, me);
+    if (news === 'runs') say('A light in the shape of a small dog. It looks at you, and runs.');
+    if (news === 'gone') {
+      say('It is gone. Listen.');
+      powder.burst(point.copy(spirit.at).setY(0.45), '#dcecff', 40, { size: 0.26, lasts: 2.6, force: 0.7, push: { x: 0, y: 0.8, z: 0 } });
+    }
+    const lost = inGarden(me) && !pofi.free;
+    mist = MathUtils.damp(mist, lost ? 1 : 0, lost ? 0.7 : 0.45, dt);
+    if (lost && !reduced.matches && Math.random() < dt * 5) { // small lights that hang between the hedges
+      powder.burst(point.set(me.x + (Math.random() - 0.5) * 9, 0.3 + Math.random() * 1.7, me.z + (Math.random() - 0.5) * 9), '#fff0bd', 1, { size: 0.09, lasts: 5, force: 0.12, push: { x: 0, y: 0.12, z: 0 } });
+    }
     const { x, y, z } = pofi.group.position;
     walker.heading = visitor.group.rotation.y;
     walker.bounds = bounds;
     pofi.update(dt, t, me, indoors(pofi.group.position) ? 0.55 : 1, walker);
     voice.set(x, y + 0.4, z);
     ears.copy(me).setY(1.5);
-    const far = flat(me, voice);
+    // On foot, not through the hedges: the right turn is heard as a quicker bark
+    const lonely = !pofi.free;
+    const far = lonely ? ways.feel(me) : flat(me, voice);
+    const hedged = lonely && !HEDGES.every((h) => open(me, voice, [h], YARD, 0));
     camera.getWorldDirection(ahead);
-    sound.hear(voice, ears, ahead, behindHouse(me, voice) ? 0.6 : inGarden(me) === inGarden(voice) ? 0 : 0.25);
+    sound.hear(voice, ears, ahead, behindHouse(me, voice) ? 0.6 : inGarden(me) !== inGarden(voice) ? 0.35 : hedged ? 0.25 : 0);
 
     nextWord -= dt;
-    const lonely = !pofi.free;
     const { gap: silence, volume } = warmth(far);
     if (nextWord <= 0) {
       const chance = Math.random();
@@ -619,13 +645,15 @@ export async function startGame(canvas, ui, askWho) {
       yaw += Math.atan2(Math.sin(turn), Math.cos(turn)) * (1 - Math.exp(-dt * 2.2));
     }
     pitch = Math.min(0.95, Math.max(-0.12, pitch + input.look.y * 0.0035));
+    // Nobody looks over the hedges before Pofi is found
+    if (called && !pofi.free && inGarden(visitor.group.position)) pitch = Math.min(pitch, 0.17);
     head.copy(visitor.group.position).setY(tall);
     // When Pofi is found the camera comes round to the side, so that both can be seen
-    const { home: cage } = garden;
+    const cage = gazed;
     if (gazing > 0) gazing = flat(head, cage) > 3 ? 0 : gazing - dt;
     gaze = MathUtils.damp(gaze, gazing > 0 ? 1 : 0, 2.6, dt);
     if (gaze > 0.002) {
-      point.copy(pofi.group.position).setY(0.5);
+      point.copy(cage === garden.home ? pofi.group.position : cage).setY(0.5);
       if (gazing > 0 && !input.dragging) {
         const swing = Math.atan2(head.x - cage.x, head.z - cage.z) + 1.05 - yaw;
         yaw += Math.atan2(Math.sin(swing), Math.cos(swing)) * (1 - Math.exp(-dt * 2.2));
@@ -700,7 +728,7 @@ export async function startGame(canvas, ui, askWho) {
     film(dt);
     if (opened) {
       const clear = arrival.weather(show ? 0 : dt, t);
-      arrival.around(camera, scene.fog, renderer, clear, ajar);
+      arrival.around(camera, scene.fog, renderer, clear, ajar, show ? 0 : mist);
       showing(dt, t);
       // Only what can be seen from here is drawn
       const eye = camera.position;
@@ -721,7 +749,7 @@ export async function startGame(canvas, ui, askWho) {
   renderer.setAnimationLoop(frame);
 
   if (import.meta.env.DEV) {
-    window.__game = { state, room, visitor, garden, pofi, sound, wave, outer, journey, arrival, plants, get show() { return show; }, get called() { return called; }, get ajar() { return ajar; }, renderer, input, runner, camera, get gap() { return gap; }, get now() { return timer.getElapsed(); }, get ducked() { return ducked; }, get yaw() { return yaw; }, set yaw(v) { yaw = v; }, free, get quality() { return quality; }, get lush() { return lush; } };
+    window.__game = { state, room, visitor, garden, pofi, spirit, ways, get mist() { return mist; }, sound, wave, outer, journey, arrival, plants, get show() { return show; }, get called() { return called; }, get ajar() { return ajar; }, renderer, input, runner, camera, get gap() { return gap; }, get now() { return timer.getElapsed(); }, get ducked() { return ducked; }, get yaw() { return yaw; }, set yaw(v) { yaw = v; }, free, get quality() { return quality; }, get lush() { return lush; } };
   }
 
   return {
@@ -735,7 +763,7 @@ export async function startGame(canvas, ui, askWho) {
       visitor.dispose();
       arrival.dispose();
       plants.dispose();
-      [surfaces, powder, beams, garden, pofi, sound].forEach((x) => x.dispose());
+      [surfaces, powder, beams, garden, spirit, pofi, sound].forEach((x) => x.dispose());
       [dust, dustMaterial, orbGeometry].forEach((x) => x.dispose());
       renderer.dispose();
     },

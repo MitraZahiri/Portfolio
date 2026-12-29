@@ -8,6 +8,7 @@ const { smoothstep, lerp } = MathUtils;
 const YARD = new Color('#83888e');
 const CLEAR = new Color('#a9c3d6'); // the same air once the colour is back
 const ROOM = new Color('#23211f');
+const grey = new Color();
 /** Where the leaves of the gate begin to part, as a part of the way in. */
 export const GATE = 0.55;
 
@@ -209,13 +210,16 @@ export function createArrival(model, light, surfaces, wave, powder, pictures) {
     weather,
 
     /** On foot: how the light, the haze and the open gate are, wherever the camera is. */
-    around(camera, fog, renderer, clear, ajar) {
+    around(camera, fog, renderer, clear, ajar, mist = 0) {
       const { x, z } = camera.position;
       const out = smoothstep(Math.max(Math.abs(x) - 10, Math.abs(z) - 9), -0.8, 3);
       fog.color.lerpColors(ROOM, sky.material.uniforms.uFog.value, out);
-      fog.near = lerp(12, 38, out);
-      fog.far = lerp(46, 260, out);
-      renderer.toneMappingExposure = lerp(1.4, 2.5 - clear * 0.35, out);
+      // Mist is greyer than the haze far away
+      const { r, g, b } = fog.color;
+      fog.color.lerp(grey.setScalar(r * 0.21 + g * 0.72 + b * 0.07), mist * 0.75);
+      fog.near = lerp(lerp(12, 38, out), 1, mist);
+      fog.far = lerp(lerp(46, 260, out), 24, mist);
+      renderer.toneMappingExposure = lerp(1.4, 2.5 - clear * 0.35, out) * (1 - 0.3 * mist);
       leaves.leaf_l.position.x = -1.94 * ajar;
       leaves.leaf_r.position.x = 1.94 * ajar;
       if (camera.near !== 0.08) { camera.near = 0.08; camera.updateProjectionMatrix(); }
