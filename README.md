@@ -16,6 +16,10 @@
 
 ![A small black dog with a white chest walking ahead of a figure in a yellow coat through a green walled garden](./docs/images/pofi.jpg)
 
+![A dark basement full of machines: a tower white with frost, a tank marked N2, three dials with their needles in the green, and a small dog that brings the light](./docs/images/basement.jpg)
+
+![The factory in the evening, seen from the front: the windows and the name MEETRAVANI are lit](./docs/images/evening.jpg)
+
 ## Where it is now
 
 I am building this in the open, one small piece at a time.
@@ -28,7 +32,7 @@ I am building this in the open, one small piece at a time.
 - [x] The back garden, where Pofi is waiting: walk out of the gate, listen, and find them
 - [x] A yard and a garden that grow: grass and leaves in the wind, trees, ivy, flower beds and a real sky
 - [x] The garden is a maze now: the voice leads the way, and what the other cages hold is a small secret
-- [ ] The basement, down from the garden
+- [x] The basement, down from the garden: a nitrogen plant that gives the whole factory its electricity
 - [ ] More sound, and colours you can mix
 - [ ] The card that lets you in
 - [ ] More rooms: the workshop, the music room, the mirrors, the tapes, the attic. Their doors are already there, still locked
@@ -50,6 +54,8 @@ Seven colours are hidden in the hall. Some are behind low pipes, one runs away, 
 When all seven are in the machine, pull the lever. The gate opens. Walk out the way you came in, and the colour goes out over the whole factory.
 
 Then turn your speakers up. Somebody is calling from a maze behind the factory: every step on the right way makes the voice louder and faster, every wrong turn makes it slower. Not every cage holds who you are looking for, but none of them is empty. With the sound off, an arrow shows where the bark comes from.
+
+Whoever you find there knows a small iron door in the garden wall. Behind it a stair goes down to a nitrogen plant that has stood still for years. Push the flywheel until the compressor runs by itself, bring three needles into the green, let the cold fill the glass, and open the turbine slowly. Then there is one big switch.
 
 There are no instructions inside. If you stay lost for a while, watch the lamps.
 
@@ -80,15 +86,17 @@ npm run build
 | `src/maze.js` | how far it is on foot between the hedges, for the voice and for the light that runs ahead |
 | `src/spirit.js` | what the other cages hold |
 | `src/plants.js` | grass, leaves, flowers and trees, and the wind in them |
+| `src/plant.js` | the rules of the nitrogen plant: air, valves, cold, turbine, electricity |
+| `src/cellar.js`, `src/cellar.json` | the basement with its machines and dials, and the plan of it |
 | `src/pofi.js` | Pofi: the fur, and how a small dog moves |
 | `src/lead.js` | how Pofi stays beside you, always a little ahead |
-| `src/sound.js` | the bark, where it comes from, and how near it is |
+| `src/sound.js` | the bark, where it comes from, how near it is, and the machines |
 | `src/visitor.js` | you |
 | `src/game.js` | the loop that ties it together |
-| `tools/blender/` | the factory, the garden, Pofi, the two visitors and every texture |
+| `tools/blender/` | the factory, the garden, the basement, Pofi, the two visitors and every texture |
 | `tools/maze.mjs` | draws the maze into the plan of the garden |
 | `tools/plants/` | paints the plants, the sky and the far trees, and cuts them out |
-| `tools/sounds.py` | makes Pofi's voice out of pulses and noise |
+| `tools/sounds.py` | makes Pofi's voice and the sounds of the machines out of pulses and noise |
 
 To rebuild the models (Blender 5.3, Python with NumPy and Pillow):
 
@@ -99,11 +107,12 @@ blender -b --factory-startup -P tools/blender/factory.py -- bake around     # li
 blender -b --factory-startup -P tools/blender/outside.py -- bake            # the building and the yard
 node tools/maze.mjs                                                         # only for another maze
 blender -b --factory-startup -P tools/blender/garden.py -- bake             # the back garden
+blender -b --factory-startup -P tools/blender/cellar.py -- bake             # the basement
 blender -b --factory-startup -P tools/blender/ground.py                     # where grass grows, and its light
 blender -b --factory-startup -P tools/blender/pofi.py                       # Pofi
 blender -b --factory-startup -P tools/blender/visitors.py -- woman preview export   # and again with: man
 python tools/blender/pictures.py
-python tools/sounds.py                                                      # the bark (needs ffmpeg)
+python tools/sounds.py                                                      # the bark and the machines (needs ffmpeg)
 ```
 
 The two `.glb` files of the visitors land in `tools/blender/out/`; copy them to `public/room/`.
