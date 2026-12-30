@@ -1,6 +1,7 @@
-"""Dresses the two visitors for work in a powder paint factory, and teaches them to walk.
+"""Dresses the visitor for work in a powder paint factory, and teaches them to walk.
+Neither a woman nor a man: whoever plays is the one under the hood.
 
-blender -b --factory-startup -t 6 -P tools/blender/visitors.py -- woman|man [preview] [export]
+blender -b --factory-startup -t 6 -P tools/blender/visitor.py -- [preview] [export]
 The body underneath is MakeHuman's (CC0), read from the DA Rig add-on. The clothes are made here.
 """
 import math
@@ -15,9 +16,9 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from kit import ROOT, lay_tiles, material  # noqa: E402
 
 args = sys.argv[sys.argv.index('--') + 1:]
-WHO = args[0]
-MAN = WHO == 'man'
+WHO = 'visitor'
 PI = math.pi
+S = 1.035  # how much taller than the body underneath
 SOURCE = os.path.join(bpy.utils.resource_path('USER'), 'extensions', 'user_default', 'da_rig', 'da_rig_asset.blend')
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -33,18 +34,16 @@ def smooth(a, b, v):
 
 
 def shape(p):
-    """The same body, broader and taller for him"""
-    if not MAN:
-        return Vector(p)
+    """The same body, a little taller, with straight sides: shoulders, chest and hips say nothing"""
     x, y, z = p
     top = smooth(1.02, 1.3, z)
     hip = smooth(0.62, 0.86, z) * (1 - smooth(0.95, 1.08, z))
     arm = max(0, abs(x) - 0.17)
     core = min(abs(x), 0.17)
-    x = math.copysign(core * (1 + 0.17 * top - 0.09 * hip) + arm * 1.03, x)
+    x = math.copysign(core * (1 + 0.08 * top - 0.08 * hip) + arm * 1.015, x)
     bust = smooth(1.08, 1.17, z) * (1 - smooth(1.25, 1.32, z)) * smooth(0.06, 0.13, -y) * (1 - smooth(0.16, 0.2, abs(x)))
-    y = y * (1 + 0.1 * top) + bust * 0.035
-    return Vector((x, y, z)) * 1.07
+    y = y * (1 + 0.05 * top) + bust * 0.035
+    return Vector((x, y, z)) * S
 
 
 groups = {g.index: g.name for g in source.vertex_groups}
@@ -104,7 +103,6 @@ for s in 'LR':
 pt = lambda bone, end: shape(getattr(rig.data.bones[bone], f'{end}_local'))
 JOINT = {n: (pt(b[1], b[2]), pt(b[3], b[4])) for n, b in BONES.items()}
 neck, crown = JOINT['neck'][0], JOINT['head'][1]
-S = 1.07 if MAN else 1.0
 TAIL = [neck + Vector((0.085, 0.10, 0.01)) * S, neck + Vector((0.10, 0.125, -0.2)) * S, neck + Vector((0.10, 0.13, -0.4)) * S]
 JOINT['tail1'], JOINT['tail2'] = (TAIL[0], TAIL[1]), (TAIL[1], TAIL[2])
 BONES['tail1'], BONES['tail2'] = ('chest',), ('tail1',)
@@ -308,7 +306,7 @@ def along_arm(p):
     return (Vector((abs(p.x), p.y, p.z)) - wrist).dot(fdir)
 
 
-waist, hem = 0.985 * S, (0.50 if not MAN else 0.56) * S
+waist, hem = 0.985 * S, 0.53 * S
 is_arm = lambda p: abs(p.x) > 0.19 * S and p.z > 0.9 * S
 
 obstacle = bpy.data.objects.new('body', source.data.copy())
@@ -392,7 +390,7 @@ for r in range(rows):
     for i, v in enumerate(ring):
         a = way * 2 * PI * i / len(ring)
         fold = 1 + 0.035 * t * math.sin(a * 7 + 1)
-        wide, deep = (0.205 + 0.07 * t) * S * (0.98 if MAN else 1.03) * fold, (0.16 + 0.07 * t) * S * fold
+        wide, deep = (0.205 + 0.07 * t) * S * fold, (0.16 + 0.07 * t) * S * fold
         new.append(top.verts.new((v.co.x + (math.cos(a) * wide - v.co.x) * k, v.co.y + (0.01 + math.sin(a) * deep - v.co.y) * k, v.co.z + (hem - v.co.z) * t)))
     for i in range(len(ring)):
         j = (i + 1) % len(ring)
@@ -521,69 +519,32 @@ for s in (-1, 1):
 finish(lathe(Vector((0, my - 0.022, nose_z - 0.026)), (0, -1, -0.25), [(0.014, -0.01), (0.015, 0.008), (0.012, 0.011)], 22), 'valve', 'steel.steel', head_rule)
 finish(tube([p + Vector((0, 0, nose_z - 0.01 - p.z - 0.0)) + Vector((0, 0, 0.05 * smooth(front, back, p.y))) for p in strap], 0.0055, 8, flat=0.35), 'strap', 'sack.boot', head_rule)
 
-if MAN:
-    # a knitted cap, rolled at the edge; the hood lies on his back
-    rows = []
-    for i in range(12):
-        t = i / 11
-        e = t * PI / 2
-        rows.append([Vector((math.cos(q) * (wide + 0.013) * math.cos(e) ** 0.8, C.y + 0.008 + math.sin(q) * ((back - front) / 2 + 0.013) * math.cos(e) ** 0.8,
-                             high - 0.066 * S + math.sin(e) * 0.098 * S + 0.012 * math.sin(q) * (1 - t)))
-                     * 1.0 + Vector((0, 0, 0.0016 * math.cos(q * 26))) for q in (2 * PI * k / 78 for k in range(78))])
-    cap = shell(rows)
-    bmesh.ops.holes_fill(cap, edges=[e for e in cap.edges if e.is_boundary and e.verts[0].co.z > high], sides=200)
-    finish(cap, 'cap', 'canvas.cap', head_rule, sharp=80)
-    ring = [Vector((math.cos(q) * (wide + 0.016), C.y + 0.008 + math.sin(q) * ((back - front) / 2 + 0.016), high - 0.066 * S + 0.012 * math.sin(q))) for q in (2 * PI * k / 60 for k in range(60))]
-    finish(tube(ring, 0.017, 10, flat=0.55, closed=True), 'roll', 'canvas.cap', head_rule)
-    hood = []
-    for i in range(12):
-        v = i / 11
-        hood.append([Vector((math.cos(q) * (0.15 - 0.03 * v) * S, 0.055 + math.sin(q) * (0.045 + 0.085 * math.sin(v * PI)) * S,
-                             neck.z + (0.05 - 0.23 * v) * S + 0.035 * math.sin(q * 1) * (1 - v)))
-                     + Vector((0, 0.05 * S, 0)) + noise.noise_vector(Vector((math.cos(q) * 2, v * 4, math.sin(q) * 2))) * 0.014 for q in (2 * PI * k / 34 for k in range(34))])
-    finish(shell(hood, cap=True), 'hood', 'canvas.yellow', lambda p: {'chest': 0.9, 'neck': 0.1}, sharp=80)
-else:
-    # the hood is up: a deep cowl with a soft point behind
-    rows = []
-    for i in range(17):
-        t = i / 16  # from the face opening round to the back of the head
-        a = 0.30 + t * (PI - 0.30)
-        r_side = (wide + 0.034) * math.sin(a) ** 0.55 if t < 1 else 0.0
-        y = C.y - math.cos(a) * ((back - front) / 2 + 0.030) - 0.012 * (1 - t) ** 3
-        row = []
-        for k in range(36):
-            q = 2 * PI * k / 36
-            up, side = math.cos(q), math.sin(q)
-            h = (0.127 if up > 0 else 0.158) * S * math.sin(a) ** 0.5 if t < 1 else 0
-            z = C.z - 0.006 + up * h
-            yy = y + (0.028 * up * math.sin(a) if up > 0 else 0.018 * -up)
-            p = Vector((side * r_side * (1 - 0.18 * max(0, -up)), yy + 0.02 * smooth(0.6, 1, t) * max(0, up + 0.4), z))
-            n = noise.noise_vector(Vector((side * 1.8, up * 1.8, t * 4))) * 0.013 * smooth(0.0, 0.25, t)
-            row.append(p + n)
-        rows.append(row)
-    hood = shell(rows)
-    bmesh.ops.remove_doubles(hood, verts=hood.verts[:], dist=0.0015)
-    inner = [e for e in hood.edges if e.is_boundary and e.verts[0].co.y < C.y]
-    got = bmesh.ops.extrude_edge_only(hood, edges=inner)['geom']
-    for v in [g for g in got if isinstance(g, bmesh.types.BMVert)]:
-        v.co = C + (v.co - C) * 0.93 + Vector((0, 0.03, 0))
-    bmesh.ops.subdivide_edges(hood, edges=hood.edges[:], cuts=1, use_grid_fill=True, smooth=0.7)
-    finish(hood, 'hood', 'canvas.yellow', lambda p: {'head': 0.92 - 0.6 * smooth(neck.z + 0.12, neck.z + 0.02, p.z) if False else max(0.35, min(1, (p.z - neck.z) / 0.1)), 'chest': max(0.0, 1 - max(0.35, min(1, (p.z - neck.z) / 0.1)))}, sharp=80)
-    # a braid that got out, over the left shoulder
-    path = [Vector((0.052, front + 0.055, neck.z + 0.115)), Vector((0.075, front + 0.03, neck.z + 0.05)), Vector((0.088, front - 0.012, neck.z - 0.02)),
-            Vector((0.09, front - 0.032, neck.z - 0.10)), Vector((0.086, front - 0.046, neck.z - 0.19)), Vector((0.08, front - 0.045, neck.z - 0.27))]
-    fine = []
-    for a, b in zip(path, path[1:]):
-        fine += [a.lerp(b, i / 14) for i in range(14)]
-    for strand in range(3):
-        pts = []
-        for i, p in enumerate(fine):
-            w = i * 0.36 + strand * 2 * PI / 3
-            k = 1 - 0.45 * i / len(fine)
-            pts.append(p + Vector((math.sin(w) * 0.0125, -math.sin(2 * w) * 0.006, 0)) * k)
-        finish(tube(pts, 0.0105, 8, up=Vector((0, 1, 0.01)), wrinkle=0.1), 'braid', 'canvas.hair', lambda p: {'chest': 0.8, 'neck': 0.2} if p.z < neck.z + 0.02 else {'neck': 0.6, 'head': 0.4}, sharp=80)
-    finish(tube([fine[-1] + Vector((0, 0, 0.005 - 0.013 * i)) for i in range(6)], 0.0115, 8, up=Vector((0, 1, 0.01)), wrinkle=0.5), 'braid', 'canvas.hair', lambda p: {'chest': 1})
-    finish(tube([fine[-1] + Vector((0, 0, 0.012 - 0.005 * i)) for i in range(4)], 0.0145, 10, up=Vector((0, 1, 0.01))), 'tie', 'paint.red', lambda p: {'chest': 1})
+# the hood is up: a deep cowl with a soft point behind
+rows = []
+for i in range(17):
+    t = i / 16  # from the face opening round to the back of the head
+    a = 0.30 + t * (PI - 0.30)
+    r_side = (wide + 0.034) * math.sin(a) ** 0.55 if t < 1 else 0.0
+    y = C.y - math.cos(a) * ((back - front) / 2 + 0.030) - 0.012 * (1 - t) ** 3
+    row = []
+    for k in range(36):
+        q = 2 * PI * k / 36
+        up, side = math.cos(q), math.sin(q)
+        h = (0.127 if up > 0 else 0.158) * S * math.sin(a) ** 0.5 if t < 1 else 0
+        z = C.z - 0.006 + up * h
+        yy = y + (0.028 * up * math.sin(a) if up > 0 else 0.018 * -up)
+        p = Vector((side * r_side * (1 - 0.18 * max(0, -up)), yy + 0.02 * smooth(0.6, 1, t) * max(0, up + 0.4), z))
+        n = noise.noise_vector(Vector((side * 1.8, up * 1.8, t * 4))) * 0.013 * smooth(0.0, 0.25, t)
+        row.append(p + n)
+    rows.append(row)
+hood = shell(rows)
+bmesh.ops.remove_doubles(hood, verts=hood.verts[:], dist=0.0015)
+inner = [e for e in hood.edges if e.is_boundary and e.verts[0].co.y < C.y]
+got = bmesh.ops.extrude_edge_only(hood, edges=inner)['geom']
+for v in [g for g in got if isinstance(g, bmesh.types.BMVert)]:
+    v.co = C + (v.co - C) * 0.93 + Vector((0, 0.03, 0))
+bmesh.ops.subdivide_edges(hood, edges=hood.edges[:], cuts=1, use_grid_fill=True, smooth=0.7)
+finish(hood, 'hood', 'canvas.yellow', lambda p: {'head': 0.92 - 0.6 * smooth(neck.z + 0.12, neck.z + 0.02, p.z) if False else max(0.35, min(1, (p.z - neck.z) / 0.1)), 'chest': max(0.0, 1 - max(0.35, min(1, (p.z - neck.z) / 0.1)))}, sharp=80)
 
 # the scarf: two loose turns and a long end behind
 neck_rule = lambda p: {'neck': 0.45, 'chest': 0.55}
@@ -960,18 +921,6 @@ if 'preview' in args:
         cam.rotation_euler = (Vector((0, 0, 0.92)) - Vector(eye)).to_track_quat('-Z', 'Y').to_euler()
         scene.render.filepath = os.path.join(ROOT, '.playwright-mcp', f'{WHO}-{name}.png')
         bpy.ops.render.render(write_still=True)
-    # the picture on the first page
-    for t in tracks:
-        t.mute = t.name != 'idle'
-    scene.frame_set(0)
-    scene.render.film_transparent = True
-    scene.render.resolution_x, scene.render.resolution_y, scene.cycles.samples = 480, 880, 48
-    cam.data.ortho_scale = 2.0
-    cam.location = (-1.6, -4, 1.35)
-    cam.rotation_euler = (Vector((0, 0, 0.93)) - cam.location).to_track_quat('-Z', 'Y').to_euler()
-    scene.render.filepath = os.path.join(ROOT, 'tools', 'blender', 'out', f'{WHO}.png')
-    bpy.ops.render.render(write_still=True)
-    scene.render.film_transparent = False
 for t in skeleton.animation_data.nla_tracks:
     t.mute = t.name != 'idle'
 bpy.ops.wm.save_as_mainfile(filepath=os.path.join(ROOT, 'tools', 'blender', f'{WHO}.blend'), compress=True)

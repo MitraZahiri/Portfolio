@@ -29,7 +29,3 @@ if os.path.exists(meadow):
     lit.putalpha(Image.fromarray((d[..., 3] * 255).astype(np.uint8)).filter(ImageFilter.MinFilter(3)).filter(ImageFilter.GaussianBlur(0.8)))
     lit.save(os.path.join(ROOM, 'meadow.webp'), quality=88, method=6, exact=True)
 Image.open(os.path.join(OUT, 'around.png')).convert('RGB').save(os.path.join(ROOM, 'around.webp'), quality=85)
-for who in ('woman', 'man'):
-    f = os.path.join(OUT, f'{who}.png')
-    if os.path.exists(f):
-        Image.open(f).save(os.path.join(ROOM, f'{who}.webp'), quality=84, method=6)

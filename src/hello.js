@@ -43,7 +43,7 @@ export function screenAt(t) {
 
 const CODE = 'hello world { mind } if (dream) build(); merhaba dünya while (alive) paint(); salam donya for (idea of night) keep(idea); ';
 
-/** The outline of a head seen from the side, with a bun; from 0 to 1. */
+/** The outline of a head seen from the side: nobody's in particular; from 0 to 1. */
 function outline(pen, w, h) {
   const p = (x, y) => [x * w, y * h];
   pen.beginPath();
@@ -59,8 +59,6 @@ function outline(pen, w, h) {
   pen.bezierCurveTo(...p(0.7, 0.76), ...p(0.64, 0.79), ...p(0.56, 0.765)); // chin and jaw
   pen.bezierCurveTo(...p(0.545, 0.85), ...p(0.57, 0.92), ...p(0.63, 0.99));
   pen.closePath();
-  pen.moveTo(...p(0.36, 0.2));
-  pen.ellipse(0.29 * w, 0.2 * h, 0.085 * w, 0.1 * h, 0, 0, Math.PI * 2);
 }
 
 const RAINBOW = ['#ff5a4a', '#ff9a3d', '#ffe04a', '#58ff9a', '#4ab8ff', '#7a6bff', '#d06bff'];
@@ -87,7 +85,7 @@ export function drawScreen(pen, w, h, t, calm = false) {
   pen.lineWidth = h / 65;
   pen.strokeStyle = '#8dffbd';
   pen.stroke();
-  pen.fill(); // takes the inner half of the line away, and where the bun meets the head
+  pen.fill(); // takes the inner half of the line away
   // The head: rows of code that only show inside it, and the seven colours where the thoughts are
   pen.save();
   outline(pen, w, h);

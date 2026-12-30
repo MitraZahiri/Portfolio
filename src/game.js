@@ -45,9 +45,8 @@ const flat = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
  * the room is alive the gate opens. Whoever walks out sees the colour paint the whole
  * factory, and then hears somebody call from a maze behind it. Under the factory
  * there is a plant that gives all of it light again.
- * askWho: shows the question and promises 'woman' or 'man'.
  */
-export async function startGame(canvas, ui, askWho) {
+export async function startGame(canvas, ui) {
   // Without an alpha of its own: the soft edges of the grass would let the page shine through
   const context = canvas.getContext('webgl2', { alpha: false, antialias: true, powerPreference: 'high-performance' });
   if (!context) throw new Error('No WebGL 2');
@@ -69,7 +68,8 @@ export async function startGame(canvas, ui, askWho) {
   timer.connect(document);
   const loading = loadModel('factory');
   const later = Promise.all([loadModel('garden'), loadModel('pofi')]);
-  for (const x of [loading, later]) x.catch(() => {}); // they are awaited later, and fail there
+  const dressing = loadModel('visitor');
+  for (const x of [loading, later, dressing]) x.catch(() => {}); // they are awaited later, and fail there
   const [surfaces, building] = await Promise.all([createSurfaces(renderer, wave), loadModel('outside')]);
   const [outsideLight, skyPicture, treePicture, plants] = await Promise.all([
     surfaces.loadLight('outside.webp'), surfaces.loadLight('sky.webp', true), surfaces.loadLight('trees.webp', true), createPlants(surfaces, outer),
@@ -236,7 +236,7 @@ export async function startGame(canvas, ui, askWho) {
   await arriving;
   hands.abort();
   gate.visible = true;
-  const visitor = createVisitor(await loadModel(await askWho()), surfaces);
+  const visitor = createVisitor(await dressing, surfaces);
   visitor.group.position.set(0, 0, 4.6);
   visitor.group.rotation.y = Math.PI;
   scene.add(visitor.group, visitor.stage);
