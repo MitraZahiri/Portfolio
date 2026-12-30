@@ -52,3 +52,6 @@ Thumbs.db
 *.blend
 *.blend1
 __pycache__/
+
+# Photographs of the paintings, as they were sent: they stay on the computer
+use these/
