@@ -55,6 +55,7 @@ export function createRoom(model, surfaces, powder, wave) {
         g.deleteAttribute('color');
         mesh.material = surface(name, 'points', part.name === 'static');
       }
+      if (name === 'art') mesh.renderOrder = -1; // under the glass and the powder
       mesh.updateMatrix();
     });
   }

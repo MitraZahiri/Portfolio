@@ -12,6 +12,7 @@ from mathutils import Euler, Matrix, Vector, noise
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 TILES = os.path.join(ROOT, 'public', 'room')
 TINTS = json.load(open(os.path.join(ROOT, 'src', 'tints.json')))
+TRACES = os.path.join(ROOT, 'src', 'traces.json')
 # How many metres one tile covers
 SIZE = {'brick': (1.76, 1.5), 'paintwall': (1.76, 1.5), 'concrete': (4.5, 4.5), 'paint': (1.7, 1.7), 'iron': (1.3, 1.3),
         'steel': (0.9, 0.9), 'wood': (1.1, 1.1), 'sack': (0.8, 0.8), 'canvas': (0.6, 0.6), 'plaster': (7, 7), 'ground': (1.7, 1.7), 'earth': (1.6, 1.6),
@@ -41,6 +42,16 @@ def material(name):
     if tile in ('powder', 'grass'):
         b.inputs['Base Color'].default_value = srgb(TINTS[tint])
         b.inputs['Roughness'].default_value = 1
+        return m
+    if tile == 'wet':  # paint that has not dried
+        b.inputs['Base Color'].default_value = srgb(TINTS[tint])
+        b.inputs['Roughness'].default_value = 0.2
+        return m
+    if tile == 'art':  # everything in the picture made by tools/traces/atlas.py
+        n = nodes.new('ShaderNodeTexImage')
+        n.image = bpy.data.images.load(os.path.join(TILES, 'traces.webp'), check_existing=True)
+        links.new(n.outputs[0], b.inputs['Base Color'])
+        links.new(n.outputs[1], b.inputs['Alpha'])
         return m
     if tile == 'lens':
         b.inputs['Base Color'].default_value = srgb('#1b2a2c')
@@ -266,6 +277,86 @@ class Part:
             self.box(mat, (x + math.cos(a) * r * 0.5, y + math.sin(a) * r * 0.5, z), (r * 0.7, r * 0.17, thick * 0.6), (0, 0, a), 0.015)
         self.rod(mat, pos, r * 0.27, thick * 1.25, (math.pi / 2, 0, 0), 24)
         self.rod('steel.steel', (x, y, z + thick * 0.4), r * 0.12, thick * 1.5, (math.pi / 2, 0, 0), 18)
+
+    def picture(self, name, pos, wide, high, facing=(0, 1, 0), turn=0.0, curl=0.0):
+        """A painted piece from the atlas, lying flat or hung on a wall. facing: where it looks; turn: around that.
+        curl: how far the corners of a sheet of paper come up"""
+        u0, v0, u1, v1 = json.load(open(TRACES))[name]
+        n = Vector(facing).normalized()
+        up = Vector((0, 0, -1)) if abs(n.y) > 0.9 else Vector((0, 1, 0))
+        right = up.cross(n).normalized()
+        up = n.cross(right)
+        right, up = right * math.cos(turn) + up * math.sin(turn), up * math.cos(turn) - right * math.sin(turn)
+        k = 4 if curl else 1
+        bm = bmesh.new()
+        uv = bm.loops.layers.uv.new('UVMap')
+        grid = {}
+        for i in range(k + 1):
+            for j in range(k + 1):
+                a, b = i / k, j / k
+                lift = curl * (abs(2 * a - 1) * abs(2 * b - 1)) ** 2 * (1 if i > j else 0.35)
+                grid[i, j] = bm.verts.new(Vector(pos) + right * ((a - 0.5) * wide) + up * ((b - 0.5) * high) + n * lift)
+        for i in range(k):
+            for j in range(k):
+                f = bm.faces.new([grid[c] for c in ((i, j), (i + 1, j), (i + 1, j + 1), (i, j + 1))])
+                for l, (a, b) in zip(f.loops, ((i, j), (i + 1, j), (i + 1, j + 1), (i, j + 1))):
+                    l[uv].uv = (u0 + (u1 - u0) * a / k, 1 - (v1 + (v0 - v1) * b / k))
+        bmesh.ops.transform(bm, matrix=FLIP, verts=bm.verts)
+        me = bpy.data.meshes.new(self.name)
+        bm.to_mesh(me)
+        bm.free()
+        me.shade_smooth()
+        me.materials.append(material('art'))
+        o = bpy.data.objects.new(self.name, me)
+        bpy.context.scene.collection.objects.link(o)
+        self.pieces.append(o)
+
+    def tube(self, tint, pos, r, long, turn=0.0, sides=18, squeezed=0.0):
+        """A tube of oil paint lying down: the cap towards +x, the tail folded flat. pos: the middle of its axis"""
+        shape = ((0, 1.36, 0.05), (0.07, 1.36, 0.06), (0.072, 1.34, 0.13), (0.22, 1.24, 0.42), (0.42, 1.1, 0.76), (0.62, 1.01, 0.96), (0.8, 1, 1), (0.83, 0.96, 0.96), (0.88, 0.45, 0.45))
+        for mat, part in (('steel.steel', shape[:3]), (f'wet.{tint}', shape[2:7]), ('steel.steel', shape[6:])):
+            bm = bmesh.new()
+            rows = []
+            for t, wide, high in part:
+                flat = high * (1 - squeezed * (1 if t < 0.7 else 0.2))
+                rows.append([bm.verts.new((long * (t - 0.5), r * flat * math.sin(a) - r * (high - flat), r * wide * math.cos(a))) for a in (2 * math.pi * i / sides for i in range(sides))])
+            for a, b in zip(rows, rows[1:]):
+                for i in range(sides):
+                    bm.faces.new((a[i], a[(i + 1) % sides], b[(i + 1) % sides], b[i]))
+            if part[0][0] == 0:
+                bm.faces.new(rows[0])
+            self.place(bm, mat, pos, (0, turn, 0), smooth=50)
+        q = Euler((0, turn, 0)).to_matrix()
+        self.rod('powder.white', Vector(pos) + q @ Vector((long * 0.44, 0, 0)), r * 0.6, long * 0.12, (q @ Euler((0, 0, math.pi / 2)).to_matrix()).to_euler(), 10)
+
+    def brush(self, tint, a, b, r):
+        """A paintbrush from the end of its handle, a, to its tip, b"""
+        a, b = Vector(a), Vector(b)
+        q = Vector((0, 1, 0)).rotation_difference((b - a).normalized()).to_euler()
+        n = (b - a).length
+        self.lathe('wood', a, [(0, 0), (r * 0.4, n * 0.01), (r * 0.55, n * 0.2), (r, n * 0.55), (r * 0.72, n * 0.7)], q, 12)
+        self.lathe('steel.brass', a, [(r * 0.74, n * 0.69), (r * 0.84, n * 0.7), (r * 1.0, n * 0.82), (r * 0.9, n * 0.825)], q, 12)
+        self.lathe('sack.kraft', a, [(r * 0.95, n * 0.82), (r * 1.2, n * 0.87)], q, 12)
+        self.lathe(f'wet.{tint}', a, [(r * 1.2, n * 0.87), (r * 1.05, n * 0.93), (0, n)], q, 12)
+
+    def pencil(self, tint, a, b, r):
+        a, b = Vector(a), Vector(b)
+        q = Vector((0, 1, 0)).rotation_difference((b - a).normalized()).to_euler()
+        n = (b - a).length
+        self.lathe('powder.red', a, [(0, 0), (r * 0.9, 0), (r * 0.95, r * 1.6)], q, 6)
+        self.lathe('steel.brass', a, [(r, r * 1.6), (r, r * 3.4)], q, 12)
+        self.lathe(f'paint.{tint}', a, [(r, r * 3.4), (r, n - r * 5)], q, 6)
+        self.lathe('wood', a, [(r, n - r * 5), (r * 0.25, n - r * 1.2)], q, 12)
+        self.lathe('powder.dark', a, [(r * 0.25, n - r * 1.2), (0, n)], q, 12)
+
+    def crumple(self, pos, r, seed=0):
+        """A sheet of paper that was not good enough"""
+        bm = bmesh.new()
+        bmesh.ops.create_icosphere(bm, subdivisions=2, radius=1)
+        off = Vector((seed * 3.7, seed * 1.3, seed * 5.1))
+        for v in bm.verts:
+            v.co *= r * (1 + 0.34 * noise.noise(v.co * 2.3 + off) + 0.22 * noise.noise(v.co * 5.1 + off))
+        self.place(bm, 'powder.white', pos, (0, 0, 0), smooth=12)
 
     def place(self, bm, mat, pos, rot, smooth=40):
         e = rot if isinstance(rot, Euler) else Euler(rot)

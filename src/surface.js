@@ -36,10 +36,11 @@ export async function createSurfaces(renderer, wave) {
     }
     tiles.set(name, set);
   };
-  const [light, around] = await Promise.all([
-    load('light.webp'), load('around.webp', true),
+  const [light, around, traces] = await Promise.all([
+    load('light.webp'), load('around.webp', true), load('traces.webp', true),
     ...['brick', 'paintwall', 'concrete', 'paint', 'iron', 'steel', 'wood', 'sack', 'canvas', 'plaster', 'ground', 'earth', 'soil', 'bark', 'hedge', 'roof', 'redbrick', 'stone'].map(loadTile),
   ]);
+  traces.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
   around.flipY = true;
   around.mapping = EquirectangularReflectionMapping;
   const pmrem = new PMREMGenerator(renderer);
@@ -70,6 +71,16 @@ export async function createSurfaces(renderer, wave) {
       m.metalnessMap = set[2];
       m.metalness = 1;
       m.normalScale.set(1, -1).multiplyScalar(tile === 'canvas' ? 0.55 : 1);
+    } else if (tile === 'art') { // pictures on walls, floor and stones
+      m.map = traces;
+      m.transparent = true;
+      m.depthWrite = false;
+      m.polygonOffset = true;
+      m.polygonOffsetFactor = m.polygonOffsetUnits = -2;
+      m.roughness = 0.62;
+    } else if (tile === 'wet') { // paint that has not dried
+      m.color.copy(colour.value);
+      m.roughness = 0.16;
     } else if (tile === 'lens') {
       m.color.set('#10191b');
       m.roughness = 0.06;
@@ -105,6 +116,13 @@ export async function createSurfaces(renderer, wave) {
         f = f.replace('#include <map_fragment>', `#include <map_fragment>
           diffuseColor.rgb *= mix(vec3(1.0), uTint, texture2D(roughnessMap, vRoughnessMapUv).r);${soft ? `
           diffuseColor.a = smoothstep(0.12, 0.5, vLight.a + (dot(diffuseColor.rgb, vec3(1.0)) - 0.5) * 0.35);` : ''}`);
+      }
+      if (tile === 'art') {
+        // Whatever is yellow and not pale is gold leaf
+        f = f.replace('#include <metalnessmap_fragment>', `#include <metalnessmap_fragment>
+          float leaf = smoothstep(0.12, 0.4, (diffuseColor.r - diffuseColor.b) / max(diffuseColor.r, 0.01)) * smoothstep(0.55, 0.8, diffuseColor.g / max(diffuseColor.r, 0.01)) * smoothstep(0.15, 0.4, diffuseColor.r);
+          roughnessFactor = mix(roughnessFactor, 0.34, leaf);
+          metalnessFactor = leaf * 0.45;`);
       }
       if (wide) {
         // A tile that covers a whole wall must not be seen again and again
@@ -160,7 +178,7 @@ export async function createSurfaces(renderer, wave) {
       }
       shader.fragmentShader = f;
     };
-    m.customProgramCacheKey = () => `${kind}${set ? 'tile' : ''}${cut ? 'cut' : ''}${soft ? 'soft' : ''}${frost ? 'frost' : ''}${tile === 'glow' ? 'glow' : ''}${panes ? `panes${tile}` : ''}${['ground', 'redbrick', 'roof', 'stone', 'hedge'].includes(tile) ? (tile === 'ground' ? 'ground' : 'wide') : ''}${hide.key}`;
+    m.customProgramCacheKey = () => `${kind}${set ? 'tile' : ''}${cut ? 'cut' : ''}${soft ? 'soft' : ''}${frost ? 'frost' : ''}${tile === 'glow' ? 'glow' : ''}${tile === 'art' ? 'art' : ''}${panes ? `panes${tile}` : ''}${['ground', 'redbrick', 'roof', 'stone', 'hedge'].includes(tile) ? (tile === 'ground' ? 'ground' : 'wide') : ''}${hide.key}`;
     materials.push(m);
     return m;
   }

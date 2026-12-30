@@ -25,6 +25,7 @@ export function createGarden(model, surfaces, wave) {
         made.set(name, m);
       }
       mesh.material = made.get(name);
+      if (name === 'art') mesh.renderOrder = -1;
     });
   }
   group.visible = false;

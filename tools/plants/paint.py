@@ -10,7 +10,7 @@ import time
 import urllib.parse
 import urllib.request
 
-HOST = 'http://127.0.0.1:8188'
+HOST = os.environ.get('COMFY', 'http://127.0.0.1:8188')
 CUT = 'photographed from the side at eye level, whole plant in frame with empty space around it, isolated on a plain pure white background, no shadow, no pot, no soil, soft overcast daylight, natural muted colours, sharp botanical photograph'
 FLAT = 'pressed flat and photographed straight from above, whole sprig in frame with empty space around it, isolated on a plain pure white background, no shadow, soft even daylight, natural muted colours, sharp botanical photograph'
 TOP = 'photographed straight from above, fills the whole frame evenly from edge to edge, flat even overcast light, no shadows, no horizon, no objects, natural muted colours, sharp detailed photo texture'

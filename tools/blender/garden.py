@@ -24,7 +24,11 @@ RAINBOW = ('red', 'flame', 'yellow', 'lime', 'blue', 'indigo', 'violet')
 bpy.ops.wm.read_factory_settings(use_empty=True)
 fine = Part('garden')
 walls = Part('walls')
+traces = Part('traces')  # the pictures on the stones, from tools/traces
 R = shuffle(23)
+TOLD = shuffle(8)  # which stones are painted
+STONES = ['s_dog', 's_moon', 's_fish', 's_bird', 's_flower', 's_house', 's_snail', 's_eye']
+told = []
 
 # ---------------------------------------------------------------- the ground, a little uneven
 bm = bmesh.new()
@@ -46,8 +50,13 @@ def slabs(points):
         n = max(1, int(math.hypot(xb - xa, zb - za) / 0.82))
         for k in range(n):
             t = (k + 0.5) / n
-            fine.box('concrete', (xa + (xb - xa) * t + R.uniform(-0.06, 0.06), 0.02, za + (zb - za) * t), (R.uniform(0.6, 0.76), 0.07, R.uniform(0.6, 0.72)),
-                     (R.uniform(-0.02, 0.02), R.uniform(-0.3, 0.3), R.uniform(-0.02, 0.02)), 0.02, 1)
+            x, z = xa + (xb - xa) * t + R.uniform(-0.06, 0.06), za + (zb - za) * t
+            size = (R.uniform(0.6, 0.76), 0.07, R.uniform(0.6, 0.72))
+            lean = (R.uniform(-0.02, 0.02), R.uniform(-0.3, 0.3), R.uniform(-0.02, 0.02))
+            fine.box('concrete', (x, 0.02, z), size, lean, 0.02, 1)
+            if len(told) % 2 == 0 or TOLD.random() < 0.15:
+                traces.picture(STONES[(len(told) * 3 // 2) % 8], (x, 0.063, z), 0.5, 0.5, turn=lean[1] + TOLD.choice((0, 0, PI / 2, PI, -PI / 2)) + TOLD.uniform(-0.3, 0.3))
+            told.append((x, z))
 
 
 slabs(((X0 + 0.6, WAY['z']), (X0 + 1.9, WAY['z'])))
@@ -244,6 +253,7 @@ for o in objects.values():  # leaves and petals have no tile, so they need no pl
         if f.material_index in plain:
             for l in f.loop_indices:
                 uv[l].uv = (0, 0)
+add_points(objects['traces'], 0.3)
 add_points(objects['walls'], 0.6)
 add_points(objects['garden'], 1.1)
 print('TRIANGLES', sum(len(p.vertices) - 2 for o in objects.values() for p in o.data.polygons))
@@ -298,6 +308,7 @@ if 'bake' in args:
     for n, o in objects.items():  # the cages are lit as if their cloths were already gone
         for c in cloths:
             c.hide_render = not n.startswith('cloth')
+        objects['traces'].hide_render = n != 'traces'
         bake_points(o)
     bpy.ops.object.select_all(action='DESELECT')
     for o in objects.values():
