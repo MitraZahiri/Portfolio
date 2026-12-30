@@ -1,5 +1,6 @@
 import { AdditiveBlending, BoxGeometry, CanvasTexture, CircleGeometry, Color, CylinderGeometry, DoubleSide, Group, MathUtils, Mesh, MeshBasicMaterial, PlaneGeometry, SphereGeometry, Sprite, SpriteMaterial, Vector3 } from 'three';
 import { BELOW, BOARDING, CELLAR, ground, OPENED, OUTSIDE } from './layout.js';
+import { drawScreen } from './hello.js';
 import { createLift } from './lift.js';
 import { BAND, createPlant, VOLTS } from './plant.js';
 
@@ -153,19 +154,18 @@ export function createCellar(model, surfaces, wave, powder, sound, garden) {
   tube.renderOrder = 3;
   const chill = shine('#6db9ff', [gx, gy + 0.6, gz - 0.1], 1.9);
   // The computer in the corner
-  const screenMap = picture(256, (pen, r) => {
-    pen.fillStyle = '#04120a';
-    pen.fillRect(0, 0, r * 2, r * 2);
-    pen.fillStyle = '#58ff9a';
-    pen.font = '600 44px ui-monospace, monospace';
-    pen.fillText('hello.', 34, 104);
-    pen.font = '600 24px ui-monospace, monospace';
-    pen.fillText('where are my hands?', 34, 150, 196);
-  });
+  const paper = document.createElement('canvas');
+  [paper.width, paper.height] = [576, 456];
+  const inkPen = paper.getContext('2d');
+  const screenMap = own(new CanvasTexture(paper));
+  screenMap.colorSpace = 'srgb';
+  screenMap.anisotropy = 4;
+  let drawn = -1; // the moment that is on the screen
   const screen = own(new MeshBasicMaterial({ map: screenMap, color: '#000' }));
   add(new PlaneGeometry(0.48, 0.38), screen, [CELLAR.screen[0], CELLAR.screen[1], CELLAR.screen[2] + 0.004]);
-  const cursor = own(new MeshBasicMaterial({ color: '#58ff9a' }));
-  const blink = add(new PlaneGeometry(0.022, 0.034), cursor, [CELLAR.screen[0] - 0.165, CELLAR.screen[1] - 0.085, CELLAR.screen[2] + 0.007]);
+  // The same picture, thrown large on the wall behind it
+  const thrown = own(new MeshBasicMaterial({ map: screenMap, color: '#000', transparent: true, blending: AdditiveBlending, depthWrite: false }));
+  add(new PlaneGeometry(2.3, 1.82), thrown, [CELLAR.screen[0] - 0.75, 2.35, hall.minZ + 0.04]).renderOrder = 2;
   const screenGlow = shine('#3dff8a', [CELLAR.screen[0], CELLAR.screen[1], CELLAR.screen[2] + 0.12], 1.3);
   // The lights that went home: Pofi carries them down here
   const carried = shine('#bfe2ff', [0, 0, 0], 1.25);
@@ -432,7 +432,14 @@ export function createCellar(model, surfaces, wave, powder, sound, garden) {
       hand.color.setRGB(0.42 + all * 0.3, 0.02, 0.012);
       const awake = smoothstep(lit, 3, 3.6);
       screen.color.setScalar(awake * 1.3);
-      blink.visible = awake > 0.5 && (calm || t % 1.1 < 0.6);
+      thrown.color.setScalar(awake * 0.8);
+      // Drawn again only when somebody can see it, and no more often than an old computer would
+      const tick = calm ? 0 : Math.floor(t * 12);
+      if (awake > 0.01 && below && tick !== drawn) {
+        drawn = tick;
+        drawScreen(inkPen, paper.width, paper.height, tick / 12, calm);
+        screenMap.needsUpdate = true;
+      }
       level(screenGlow, awake * 0.35);
 
       // Pofi brings the light along, until there is enough of it
