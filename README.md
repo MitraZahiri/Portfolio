@@ -12,11 +12,17 @@
 
 ![The same room in colour: seven glass tubes full of powder, and a rainbow standing over the red mixer](./docs/images/rainbow.jpg)
 
+![Gold and lapis medallions on old brick, stacks of big oil paint tubes, drums full of brushes, and sketches on the floor](./docs/images/traces.jpg)
+
+![Stepping stones between the hedges with a moon, a fish, a tulip and a snail painted on them](./docs/images/stones.jpg)
+
 ![A see-through dog made of coloured light stands in an old cage between high hedges, beside somebody in a yellow coat](./docs/images/maze.jpg)
 
 ![A small black dog with a white chest walking ahead of a figure in a yellow coat through a green walled garden](./docs/images/pofi.jpg)
 
 ![A dark basement full of machines: a tower white with frost, a tank marked N2, three dials with their needles in the green, and a small dog that brings the light](./docs/images/basement.jpg)
+
+![An old computer throws a head made of glowing code on the basement wall, with a rainbow where the thoughts are](./docs/images/computer.jpg)
 
 ![A high grey hall with a red, a yellow and a blue funnel over a conveyor belt; the front of a rainbow stands across the floor, and behind it everything has its colour back](./docs/images/works.jpg)
 
@@ -37,6 +43,7 @@ I am building this in the open, one small piece at a time.
 - [x] The basement, down from the garden: a nitrogen plant that gives the whole factory its electricity
 - [x] Pofi leads the way out of the maze, the plant is a harder riddle, and a lift goes up into the works
 - [x] The works: red, yellow and blue fall into jars on a belt, and you mix the colour that is wanted
+- [x] Traces of me: illumination on the walls, oil paint, watercolours and sketches on the floor, painted stones in the maze, and a computer that says hello world
 - [ ] More sound
 - [ ] The card that lets you in
 - [ ] More rooms: the workshop, the music room, the mirrors, the tapes, the attic. Their doors are already there, still locked
@@ -62,6 +69,8 @@ Then turn your speakers up. Somebody is calling from a maze behind the factory: 
 Whoever you find there leads you out again, to a small iron door in the garden wall: follow, and you will be waited for. Behind it a stair goes down to a nitrogen plant that has stood still for years. Push the flywheel until the compressor runs by itself, bring four needles into the green (every valve turns its neighbours too), let the cold fill the glass, and open the turbine slowly. Then there is one big switch, and a right moment for it.
 
 With the electricity a lift wakes up. It goes to the hall where the colours were once made. A sign shows the one that is wanted, a jar comes along the belt, and red, yellow and blue are in your hands. Every right jar gives a piece of the hall its colour back.
+
+Look around on the way. Somebody paints here: there is old gold and lapis on the brick, tubes of oil paint are stacked where the sacks once were, and some stones between the hedges have pictures on them. The computer in the basement says hello in every language it knows, and then it dreams.
 
 There are no instructions inside. If you stay lost for a while, watch the lamps.
 
@@ -94,6 +103,7 @@ npm run build
 | `src/plants.js` | grass, leaves, flowers and trees, and the wind in them |
 | `src/plant.js` | the rules of the nitrogen plant: air, valves, cold, turbine, electricity |
 | `src/cellar.js`, `src/cellar.json` | the basement with its machines and dials, and the plan of it |
+| `src/hello.js` | what the computer in the basement types, and whose head it has in its mind |
 | `src/lift.js` | the lift between the basement and the works |
 | `src/mixing.js` | the rules of the belt: which colours make which, and what is wanted |
 | `src/works.js`, `src/works.json` | the hall where colours are mixed, and the plan of it |
@@ -106,6 +116,7 @@ npm run build
 | `tools/blender/` | the factory, the garden, the basement with its lift, the works, Pofi, the two visitors and every texture |
 | `tools/maze.mjs` | draws the maze into the plan of the garden |
 | `tools/plants/` | paints the plants, the sky and the far trees, and cuts them out |
+| `tools/traces/` | paints the illumination, the sketches and the pictures on the stones, and puts them in one picture |
 | `tools/sounds.py` | makes Pofi's voice and the sounds of the machines out of pulses and noise |
 
 To rebuild the models (Blender 5.3, Python with NumPy and Pillow):
@@ -128,7 +139,7 @@ python tools/sounds.py                                                      # th
 
 The two `.glb` files of the visitors land in `tools/blender/out/`; copy them to `public/room/`.
 
-The pictures of plants, sky, bark and stone are painted on my own computer with [FLUX.2 klein 4B](https://huggingface.co/black-forest-labs/FLUX.2-klein-4B) (Apache 2.0) through ComfyUI. `tools/plants/paint.py` asks for them, and `tools/plants/atlas.py` (needs SciPy) turns them into what the game loads.
+The pictures of plants, sky, bark and stone are painted on my own computer with [FLUX.2 klein 4B](https://huggingface.co/black-forest-labs/FLUX.2-klein-4B) (Apache 2.0) through ComfyUI. `tools/plants/paint.py` asks for them, and `tools/plants/atlas.py` (needs SciPy) turns them into what the game loads. The illumination, the sketches and the painted stones are made the same way, with `tools/traces/paint.py` and `tools/traces/atlas.py`; the medallions are one painted wedge, mirrored all the way round.
 
 The body under the clothes comes from [MakeHuman](https://static.makehumancommunity.org/) (CC0), read from the DA Rig add-on for Blender. The clothes, the factory and the textures are made here.
 
