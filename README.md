@@ -14,17 +14,21 @@
 
 ![Gold and lapis medallions on old brick, stacks of big oil paint tubes, drums full of brushes, and sketches on the floor](./docs/images/traces.jpg)
 
-![Stepping stones between the hedges with a moon, a fish, a tulip and a snail painted on them](./docs/images/stones.jpg)
+![Stepping stones between the hedges with small pictures painted on them](./docs/images/stones.jpg)
 
 ![A see-through dog made of coloured light stands in an old cage between high hedges, beside somebody in a yellow coat](./docs/images/maze.jpg)
 
 ![A small black dog with a white chest walking ahead of a figure in a yellow coat through a green walled garden](./docs/images/pofi.jpg)
 
+![A figure in a yellow coat in front of the factory, and a small black dog running back over the grass with a yellow duck](./docs/images/toys.jpg)
+
 ![A dark basement full of machines: a tower white with frost, a tank marked N2, three dials with their needles in the green, and a small dog that brings the light](./docs/images/basement.jpg)
 
 ![An old computer throws a head made of glowing code on the basement wall, with a rainbow where the thoughts are](./docs/images/computer.jpg)
 
-![A high grey hall with coloured funnels over a conveyor belt; the front of a rainbow comes across the floor, and where it has been everything has its colour back](./docs/images/works.jpg)
+![A very long hall with green iron columns, a conveyor belt, poems and code on the walls, and a painted rainbow hanging between them](./docs/images/works.jpg)
+
+![A white cloth on a conveyor belt, full of drawings that look like children made them, with a rainbow being painted in the middle](./docs/images/cloth.jpg)
 
 ![The factory in the evening, seen from the front: the windows and the name MEETRAVANI are lit](./docs/images/evening.jpg)
 
@@ -42,8 +46,11 @@ I am building this in the open, one small piece at a time.
 - [x] The garden is a maze now: the voice leads the way, and what the other cages hold is a small secret
 - [x] The basement, down from the garden: a nitrogen plant that gives the whole factory its electricity
 - [x] Pofi leads the way out of the maze, the plant is a harder riddle, and a lift goes up into the works
-- [x] The works: red, yellow and blue fall into jars on a belt, and you mix the colour that is wanted
+- [x] The works, first version: a belt where colours were mixed (gone again, the great hall stands there now)
 - [x] Traces of me: illumination on the walls, oil paint, watercolours and sketches on the floor, painted stones in the maze, and a computer that says hello world
+- [x] You start outside the gate and walk in with the wheel
+- [x] Pofi's toys are in the other cages: collect them in your bag, then throw them
+- [x] The great hall: ten thousand cubic metres, a line with ten metres of painted cloth and one empty piece for you, poems in three languages, code, computers, instruments, a gramophone and an oscilloscope
 - [ ] More sound
 - [ ] The card that lets you in
 - [ ] More rooms: the workshop, the music room, the mirrors, the tapes, the attic. Their doors are already there, still locked
@@ -58,17 +65,23 @@ I am building this in the open, one small piece at a time.
 | Run | hold `Shift` |
 | Duck | hold `C` or the space bar; out of a run it becomes a slide |
 | Look around | drag with the mouse |
+| Throw a toy for Pofi | `1` to `4`, or press its picture |
+| Paint on the cloth | drag with the mouse, or the arrow keys with the space bar held |
 | Use something | `E` beside it, or press the button that appears |
 
 Seven colours are hidden in the hall. Some are behind low pipes, one runs away, one is behind a shutter that does not wait, and one is guarded by steam.
 
 When all seven are in the machine, pull the lever. The gate opens. Walk out the way you came in, and the colour goes out over the whole factory.
 
-Then turn your speakers up. Somebody is calling from a maze behind the factory: every step on the right way makes the voice louder and faster, every wrong turn makes it slower. Not every cage holds who you are looking for, but none of them is empty. With the sound off, an arrow shows where the bark comes from.
+Then turn your speakers up. Somebody is calling from a maze behind the factory: every step on the right way makes the voice louder and faster, every wrong turn makes it slower. Not every cage holds who you are looking for, but none of them is empty: there is a ball, a bone, a rope and a duck to take along, and somebody who will want them back. With the sound off, an arrow shows where the bark comes from.
 
-Whoever you find there leads you out again, to a small iron door in the garden wall: follow, and you will be waited for. Behind it a stair goes down to a nitrogen plant that has stood still for years. Push the flywheel until the compressor runs by itself, bring four needles into the green (every valve turns its neighbours too), let the cold fill the glass, and open the turbine slowly. Then there is one big switch, and a right moment for it.
+Whoever you find there leads you out again, to a small iron door in the garden wall: follow, and you will be waited for. Behind it a stair goes down to a nitrogen plant that has stood still for years. Push the flywheel until the compressor runs by itself, turn four valves until each has its light, let the cold fill the glass, and open the turbine slowly. Nothing down there can be lost again. Then there is one big switch, and a right moment for it.
 
-With the electricity a lift wakes up. It goes to the hall where the colours were once made. A sign shows the one that is wanted, a jar comes along the belt, and red, yellow and blue are in your hands. Every right jar gives a piece of the hall its colour back.
+With the electricity a lift wakes up. It goes up to a hall that is fifty metres long. Start the line, and a white cloth comes along it, ten metres of it, full of drawings. One piece in the middle is still empty, and that one is yours. The more you paint, the more of the hall has its colour back, and when you are done your picture hangs on the wall. Everybody wins.
+
+The idea is a memory: a car factory, a long white cloth, and children who were allowed to sit on it and paint.
+
+The computers in the hall can be run, the setar, the daf, the tombak and the gramophone play together, and the oscilloscope shows what they sound like.
 
 Look around on the way. Somebody paints here: there is old gold and lapis on the brick, tubes of oil paint are stacked where the sacks once were, and some stones between the hedges have pictures on them. The computer in the basement says hello in every language it knows, and then it dreams.
 
@@ -104,9 +117,13 @@ npm run build
 | `src/plant.js` | the rules of the nitrogen plant: air, valves, cold, turbine, electricity |
 | `src/cellar.js`, `src/cellar.json` | the basement with its machines and dials, and the plan of it |
 | `src/hello.js` | what the computer in the basement types, and whose head it has in its mind |
-| `src/lift.js` | the lift between the basement and the works |
-| `src/mixing.js` | the rules of the belt: which colours make which, and what is wanted |
-| `src/works.js`, `src/works.json` | the hall where colours are mixed, and the plan of it |
+| `src/play.js`, `src/toys.js` | the rules of the bag and of a throw, and the four toys |
+| `src/lift.js` | the lift between the basement and the great hall |
+| `src/works.js`, `src/works.json` | the great hall, and the plan of it |
+| `src/cloth.js` | the rules of the line and of the empty piece |
+| `src/easel.js` | painting on it with the mouse or the keys |
+| `src/music.js` | what the four instruments play, as numbers |
+| `src/screens.js` | the programs on the three computers |
 | `src/pofi.js` | Pofi: the fur, and how a small dog moves |
 | `src/lead.js` | how Pofi stays beside you, always a little ahead |
 | `src/guide.js` | how Pofi shows a way, and waits |
@@ -116,7 +133,7 @@ npm run build
 | `tools/blender/` | the factory, the garden, the basement with its lift, the works, Pofi, the visitor and every texture |
 | `tools/maze.mjs` | draws the maze into the plan of the garden |
 | `tools/plants/` | paints the plants, the sky and the far trees, and cuts them out |
-| `tools/traces/` | paints the illumination, the sketches and the pictures on the stones, and puts them in one picture |
+| `tools/traces/` | puts my paintings, stones and calligraphy, the poems, the code and the cloth into the pictures the game uses |
 | `tools/sounds.py` | makes Pofi's voice and the sounds of the machines out of pulses and noise |
 
 To rebuild the models (Blender 5.3, Python with NumPy and Pillow):
@@ -129,13 +146,15 @@ blender -b --factory-startup -P tools/blender/outside.py -- bake            # th
 node tools/maze.mjs                                                         # only for another maze
 blender -b --factory-startup -P tools/blender/garden.py -- bake             # the back garden
 blender -b --factory-startup -P tools/blender/cellar.py -- bake             # the basement and the lift
-blender -b --factory-startup -P tools/blender/works.py -- bake              # the works
+blender -b --factory-startup -P tools/blender/works.py -- bake              # the great hall
 blender -b --factory-startup -P tools/blender/ground.py                     # where grass grows, and its light
 blender -b --factory-startup -P tools/blender/pofi.py                       # Pofi
 blender -b --factory-startup -P tools/blender/visitor.py -- preview export
 python tools/blender/pictures.py
 python tools/sounds.py                                                      # the bark and the machines (needs ffmpeg)
 ```
+
+The photographs of my own work that `tools/traces/mine.py` cuts out are not in here, only the finished pictures are; `tools/traces/atlas.py` alone would put drawn ones in their place.
 
 `visitor.glb` lands in `tools/blender/out/`; copy it to `public/room/`.
 
