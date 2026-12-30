@@ -40,6 +40,7 @@ export async function createSurfaces(renderer, wave) {
     load('light.webp'), load('around.webp', true), load('traces.webp', true),
     ...['brick', 'paintwall', 'concrete', 'paint', 'iron', 'steel', 'wood', 'sack', 'canvas', 'plaster', 'ground', 'earth', 'soil', 'bark', 'hedge', 'roof', 'redbrick', 'stone'].map(loadTile),
   ]);
+  let gallery = null;
   traces.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
   around.flipY = true;
   around.mapping = EquirectangularReflectionMapping;
@@ -71,8 +72,8 @@ export async function createSurfaces(renderer, wave) {
       m.metalnessMap = set[2];
       m.metalness = 1;
       m.normalScale.set(1, -1).multiplyScalar(tile === 'canvas' ? 0.55 : 1);
-    } else if (tile === 'art') { // pictures on walls, floor and stones
-      m.map = traces;
+    } else if (tile === 'art' || tile === 'gallery') { // pictures on walls, floor and stones
+      m.map = tile === 'art' ? traces : gallery;
       m.transparent = true;
       m.depthWrite = false;
       m.polygonOffset = true;
@@ -185,6 +186,8 @@ export async function createSurfaces(renderer, wave) {
 
   return {
     make,
+    /** The pictures of the great hall; only fetched when somebody is on the way there. */
+    async hang() { gallery = await load('gallery.webp', true); gallery.anisotropy = traces.anisotropy; },
     loadLight: load,
     guide, day, power, cellar,
     environment: environment.texture,

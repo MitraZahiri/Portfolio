@@ -25,6 +25,8 @@ export function createSound() {
   const voices = {};
   const drones = {};
   let echo;
+  let listener = null; // for the oscilloscope
+  let hush = null; // a second of noise
   const set = (thing, name, value) => {
     if (thing[name]) thing[name].setTargetAtTime(value, ctx.currentTime, 0.04);
   };
@@ -37,6 +39,8 @@ export function createSound() {
       place = new PannerNode(ctx, { panningModel: 'HRTF', rolloffFactor: 0 });
       wall = new BiquadFilterNode(ctx, { type: 'lowpass', frequency: 16000 });
       wall.connect(place).connect(master).connect(ctx.destination);
+      listener = new AnalyserNode(ctx, { fftSize: 2048 });
+      master.connect(listener);
       // The basement answers. Its walls are made of noise that dies away
       const long = Math.floor(ctx.sampleRate * 1.5);
       const walls = new AudioBuffer({ length: long, numberOfChannels: 2, sampleRate: ctx.sampleRate });
@@ -66,6 +70,38 @@ export function createSound() {
       where.connect(echo);
       source.start();
     },
+    /** One small voice without a file: `freq` glides to `to`, in Hz. type 'noise' is a breath around freq. when: seconds from now. */
+    tone(at, { type = 'sine', freq, to = freq, lasts = 0.3, volume = 0.2, when = 0, soft = 0.004 }) {
+      if (!ctx) return;
+      const now = ctx.currentTime + when;
+      const gain = new GainNode(ctx, { gain: 0 });
+      gain.gain.setValueAtTime(0, now);
+      gain.gain.linearRampToValueAtTime(volume, now + soft);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + lasts);
+      const where = new PannerNode(ctx, { positionX: at.x, positionY: at.y, positionZ: at.z, refDistance: 3, rolloffFactor: 0.6 });
+      gain.connect(where).connect(master);
+      where.connect(echo);
+      let source;
+      if (type === 'noise') {
+        if (!hush) {
+          hush = new AudioBuffer({ length: ctx.sampleRate, sampleRate: ctx.sampleRate });
+          const n = hush.getChannelData(0);
+          for (let i = 0; i < n.length; i++) n[i] = Math.random() * 2 - 1;
+        }
+        source = new AudioBufferSourceNode(ctx, { buffer: hush, loop: true });
+        source.connect(new BiquadFilterNode(ctx, { type: 'bandpass', frequency: freq, Q: 0.9 })).connect(gain);
+      } else {
+        source = new OscillatorNode(ctx, { type, frequency: freq });
+        source.frequency.setValueAtTime(freq, now);
+        source.frequency.exponentialRampToValueAtTime(to, now + lasts);
+        source.connect(gain);
+      }
+      source.start(now);
+      source.stop(now + lasts + 0.05);
+      source.onended = () => where.disconnect();
+    },
+    /** What can be heard right now, as a curve; false if there is no sound yet. */
+    wave(into) { if (!listener) return false; listener.getFloatTimeDomainData(into); return true; },
     /** A sound that goes on: 'hum', 'whirr', 'hiss', 'winch' or 'belt'. volume 0 is silence; pitch in Hz. */
     drone(name, at, volume, pitch) {
       if (!ctx || (!drones[name] && !volume)) return;

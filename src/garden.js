@@ -69,11 +69,11 @@ export function createGarden(model, surfaces, wave) {
       spot.label = '';
       for (const [i, c] of cages.entries()) {
         const mine = i === home;
-        if (Math.hypot(me.x - c.x, me.z - c.z) > spot.reach || (c.lifted && (!mine || c.opened))) continue;
+        if (Math.hypot(me.x - c.x, me.z - c.z) > spot.reach || (c.lifted && (mine ? c.opened : !c.toy))) continue;
         spot.x = c.x;
         spot.z = c.z;
         spot.mark.set(c.x, 1.25, c.z + 0.2);
-        spot.label = c.lifted ? 'Press E to open the cage' : 'Press E to lift the cloth';
+        spot.label = c.lifted ? (mine ? 'Press E to open the cage' : `Press E to put the ${c.toy} into your bag`) : 'Press E to lift the cloth';
         spot.cage = c;
       }
     },

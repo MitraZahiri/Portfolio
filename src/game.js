@@ -22,6 +22,8 @@ import { createSpirit } from './spirit.js';
 import { COLORS, createState } from './state.js';
 import { createSurfaces } from './surface.js';
 import { createRunner, SHUTTER_TOP, shutterGap, steamAt, steamHits } from './tricks.js';
+import { TOYS } from './play.js';
+import { createToys } from './toys.js';
 import { createVisitor } from './visitor.js';
 import { createWave } from './wave.js';
 import { createWorks } from './works.js';
@@ -31,6 +33,7 @@ const RUN = 4.6;
 const SNEAK = 1.4;
 const LYING = ['orange', 'green', 'indigo', 'violet']; // loose already, but not easy to reach
 const LOST_AFTER = 12; // seconds without progress before a light shows the way
+const STUCK_AFTER = 5; // the same in the basement
 const EVENING = 9.5; // seconds the lit factory is shown
 const LOOK_FIRST = 3.2; // seconds with the rainbow in the room before the gate opens
 /** The places Pofi leads to: the small door, and the corner of the lift where there is room for a dog. */
@@ -38,6 +41,8 @@ const HATCH = { x: CELLAR.stair.x, z: CELLAR.stair.wall - 1.5 };
 const BESIDE = { x: HATCH.x + 1.05, z: HATCH.z + 0.2 };
 const CORNER = { x: LIFT.x1 - 0.42, z: LIFT.z + LIFT.side - 0.32 };
 const DOWNWARDS = createTrack([[HATCH.x, HATCH.z + 0.2], [HATCH.x, CELLAR.stair.foot + 0.9], [-7.3, -9.6], [-5.5, -7]]);
+/** Where the visitor walks during the ride: how far along it, and z. The gate is wide enough when they get there. */
+const PATH = [[0, 26], [0.55, 11.6], [0.68, 10.4], [1, 4.6]];
 const flat = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 
 /**
@@ -109,6 +114,24 @@ export async function startGame(canvas, ui) {
   addEventListener('resize', resize);
   resize();
 
+  // --- the visitor stands in front of the gate, and walks in with the wheel ---
+  const visitor = createVisitor(await dressing, surfaces);
+  visitor.group.position.set(3.4, 0, PATH[0][1]);
+  visitor.group.rotation.y = Math.PI;
+  scene.add(visitor.group, visitor.stage);
+  function stroll(dt, p) {
+    const at = visitor.group.position;
+    const i = Math.max(1, PATH.findIndex(([q]) => q >= p));
+    const [[p0, z0], [p1, z1]] = [PATH[i - 1], PATH[i]];
+    const z = z0 + ((z1 - z0) * (p - p0)) / (p1 - p0);
+    const step = z - at.z;
+    const pace = dt ? Math.min(Math.abs(step) / dt, 5) : 0;
+    at.set(3.4 * Math.max(0, 1 - p / 0.5) ** 2, 0, z);
+    const turn = (step > 0.004 ? 0 : Math.PI) - visitor.group.rotation.y; // whoever scrolls back walks back
+    visitor.group.rotation.y += Math.atan2(Math.sin(turn), Math.cos(turn)) * (1 - Math.exp(-dt * 7));
+    visitor.update(dt, pace, null);
+  }
+
   // --- the way in ---
   const journey = createJourney(GATE);
   const arrival = createArrival(building, outsideLight, surfaces, outer, powder, { sky: skyPicture, trees: treePicture });
@@ -154,6 +177,7 @@ export async function startGame(canvas, ui) {
     arrival.update(dt, reduced.matches ? 0 : t, p, sway, camera, scene.fog, renderer, false);
     for (const x of inner) x.visible = p > GATE;
     arrival.group.visible = arrival.air.visible = !journey.done;
+    stroll(dt, p);
     plants.update(reduced.matches ? 0 : t, camera);
     powder.update(t);
     ui.enter.classList.toggle('waiting', journey.waiting || (reduced.matches && journey.started && !inner.length));
@@ -170,14 +194,15 @@ export async function startGame(canvas, ui) {
   const [gardenModel, pofiModel] = await later;
   const garden = createGarden(gardenModel, surfaces, outer.mild);
   const pofi = createPofi(pofiModel, surfaces.environment);
-  const spirit = createSpirit(pofiModel, surfaces.environment, garden.cages, garden.home);
   const ways = createWays(garden.home);
   const home = createWays(HATCH, 0.5); // out of the maze again
   const sound = createSound();
+  const toys = createToys(surfaces.environment, sound);
+  const spirit = createSpirit(pofiModel, surfaces.environment, garden.cages, garden.home, toys);
   garden.group.add(plants.garden, spirit.group);
   pofi.place(garden.home.x, garden.home.z, 0.11);
   pofi.group.visible = false;
-  scene.add(garden.group, pofi.group);
+  scene.add(garden.group, pofi.group, toys.group);
   const beams = createBeams(LAMPS);
 
   // Dust hanging in the light
@@ -236,10 +261,8 @@ export async function startGame(canvas, ui) {
   await arriving;
   hands.abort();
   gate.visible = true;
-  const visitor = createVisitor(await dressing, surfaces);
   visitor.group.position.set(0, 0, 4.6);
   visitor.group.rotation.y = Math.PI;
-  scene.add(visitor.group, visitor.stage);
 
   const input = createInput(canvas, ui.action);
   const say = (text) => { ui.status.textContent = text; };
@@ -292,7 +315,9 @@ export async function startGame(canvas, ui) {
   let stand = null; // where Pofi waits in the works
   let led = false; // all the way down to the compressor
   let plan = 0; // seconds until Pofi thinks again about the way
+  let feast = null; // the last machine that was cheered
   let errand = null; // where Pofi waits, to show what needs the visitor
+  let bent = 0; // how far the camera is over the cloth
   let steep = 0; // the camera leans with the stair
   const ahead = new Vector3();
   const feet = []; // who walks through the grass
@@ -302,11 +327,12 @@ export async function startGame(canvas, ui) {
   const own = { place: new Vector3(), turn: new Quaternion() };
   const still = { x: 0, y: 0 };
   const used = new Set();
+  const playing = new AbortController(); // listens for toys
   const runner = createRunner(TRACK, HIDES);
 
   const belowWave = createWave(new Vector3(CELLAR.main[0], CELLAR.main[1] + CELLAR.floor, CELLAR.main[2]), { speed: 5.2, reach: 26 });
   let upstairs = room.boxes;
-  const worksWave = createWave(new Vector3(WORKS.belt.x, 1.4, WORKS.belt.to));
+  const worksWave = createWave(new Vector3(WORKS.stop, 0.7, WORKS.belt.z));
 
   /** Fetched while the visitor is still looking for Pofi, and handed to the graphics card bit by bit. */
   async function prepareCellar() {
@@ -319,7 +345,9 @@ export async function startGame(canvas, ui) {
 
   /** Fetched while the visitor goes down the stair. Until then the lift has nowhere to go. */
   async function prepareWorks() {
-    const made = createWorks(await loadModel('works'), surfaces, worksWave, powder, sound, garden.solid, ABOVE.filter((b) => b.height));
+    const [model, cloth] = await Promise.all([loadModel('works'), surfaces.loadLight('cloth.webp', true), surfaces.hang()]);
+    const made = createWorks(model, { surfaces, wave: worksWave, powder, sound, solid: garden.solid, boxes: ABOVE.filter((b) => b.height), cloth, world: canvas });
+    ui.easel(made.easel, () => leaveCloth(made.finish()), playing.signal);
     await renderer.compileAsync(made.group, camera, scene);
     scene.add(made.group);
     made.place.lamps.push(cellar.lift.lamp);
@@ -418,7 +446,12 @@ export async function startGame(canvas, ui) {
       plan = 0;
       return;
     }
-    if (aloft) { say(works.use(what)); return; }
+    if (aloft) {
+      say(works.use(what));
+      if (what === 'cloth') { ui.paint(true); works.easel.eye = camera; canvas.focus({ preventScroll: true }); }
+      if (what === 'js') { pofi.cheer(); nextWord = 0.7; }
+      return;
+    }
     if (what === 'gate') ui.locked();
     if (what === 'hatch' && !pofi.free) {
       ui.locked();
@@ -444,6 +477,21 @@ export async function startGame(canvas, ui) {
     }
   }
 
+  /** Away from the cloth, and a look at the wall where the picture hangs now. */
+  function leaveCloth(words) {
+    ui.paint(false);
+    works.easel.eye = null;
+    canvas.focus({ preventScroll: true });
+    say(words);
+    if (works.line.stage !== 'goes') return;
+    const me = visitor.group.position;
+    yaw = Math.atan2(me.x - WORKS.banner[0], me.z - WORKS.banner[2]) + 0.32; // beside the visitor, not behind them
+    pitch = -0.16;
+    pofi.cheer();
+    nextWord = 0.2;
+    progress();
+  }
+
   /** Down the stair and up again; the evening; and Pofi, who shows what is next. */
   function downstairs(dt, t) {
     if (!cellar) return;
@@ -467,7 +515,7 @@ export async function startGame(canvas, ui) {
         visited ||= aloft;
         progress();
         plan = 0;
-        say(aloft ? 'The works: a high hall with three huge funnels over a belt. Here the colours were mixed. It is grey, all but the paint.' : 'The basement again.');
+        say(aloft ? 'A huge hall, with a long line in the middle. There are poems and code on its walls, computers, and things that make music. It is grey, all but the paint.' : 'The basement again.');
       }
       room.boxes = lift.moving ? RIDING : aloft ? ABOVE : below ? cellar.boxes(true) : upstairs;
     }
@@ -476,15 +524,24 @@ export async function startGame(canvas, ui) {
     const holding = below && near === 'cellar' && room.spots.cellar.what === 'throttle' && input.acting;
     if (holding) progress();
     const news = cellar.update(dt, t, { me, below, holding, flicker: pofi.free && !cellar.opened, pofi: pofi.group.position, calm: reduced.matches });
-    if (news === 'cold') { say('The glass is full: liquid nitrogen, colder than any winter. Now it wants to be a gas again. Open the throttle of the turbine.'); progress(); }
-    if (news === 'blow') say('Too much. The safety valve lets it go. Try again, gently.');
-    if (news === 'ready') { say('The turbine sings. Now the main switch: its lamp is green only while all three needles are in the green together.'); progress(); }
+    if (news === 'cold') { say('The glass is full: liquid nitrogen, colder than any winter. Now hold the throttle of the turbine, and keep its needle in the green.'); progress(); }
+    if (news === 'blow') say('Pffff! A little too much. Let go for a moment, and go on.');
+    if (news === 'ready') { say('The turbine sings. Now the main switch: pull it while its lamp is green.'); progress(); }
+    // Every machine that runs is worth a small feast
+    if (cellar.plant.stage !== feast) {
+      if (feast && below) {
+        pofi.cheer();
+        nextWord = 0.15;
+        for (const name of COLORS) powder.burst(point.copy(me).setY(me.y + 1.1), PAINT[name], 7, { size: 0.28, lasts: 2, force: 1.6, push: { x: 0, y: 1.2, z: 0 } });
+      }
+      feast = cellar.plant.stage;
+    }
     belowWave.update(dt);
     sound.cave = Math.max(MathUtils.smoothstep(-me.y, 0.3, 3), aloft ? 0.6 : 0);
     if (works) upInTheWorks(dt, t);
     if (aloft) { errand = null; return; }
 
-    const hint = below && !cellar.on && (quiet > LOST_AFTER || cellar.plant.lost) ? cellar.plant.hint() : null;
+    const hint = below && !cellar.on && quiet > STUCK_AFTER ? cellar.plant.hint() : null;
     const beside = cellar.guide(hint, t);
     if (!beside || (errand && flat(errand, beside) > 0.1)) errand = null;
     if (beside && !errand && open(pofi.group.position, beside, room.boxes, YARD, 0.12)) { errand = beside; nextWord = 0.8; }
@@ -497,9 +554,9 @@ export async function startGame(canvas, ui) {
   const storey = (p, low) => ((below || aloft) && inLift(p) ? cellar.lift.floor : ground(p, low));
 
   function upInTheWorks(dt, t) {
-    const words = works.update(dt, t, { inside: aloft, calm: reduced.matches });
+    const words = works.update(dt, t, { inside: aloft, calm: reduced.matches, me: visitor.group.position });
     if (words) { say(words); progress(); }
-    stand = aloft ? works.guide(quiet > LOST_AFTER || works.line.misses > 1, t) : null;
+    stand = aloft ? works.guide(quiet > LOST_AFTER, t) : null;
   }
 
   /** Pofi shows the way: out of the maze, down the stair, into the lift and to the belt. */
@@ -553,6 +610,16 @@ export async function startGame(canvas, ui) {
 
   function useCage(cage) {
     visitor.tug();
+    if (cage.lifted && cage !== garden.home) {
+      const { toy } = cage;
+      if (!toys.bag.take(toy)) return;
+      spirit.take(cage);
+      toys.speak(toy, point.set(cage.x, 0.5, cage.z));
+      powder.burst(point.set(cage.x, 0.5, cage.z + 0.3), '#ffe39a', 22, { size: 0.2, lasts: 1.4, force: 0.9, push: { x: 0, y: 0.9, z: 0.5 } });
+      showBag();
+      say(`The ${toy} is in your bag. ${toys.bag.found} of ${TOYS.length} toys.${pofi.free ? ' Press its number to throw it.' : ' Pofi will want to play with it.'}`);
+      return;
+    }
     if (!cage.lifted) {
       cage.lifted = true;
       powder.burst(point.set(cage.x, 0.9, cage.z), '#cfc4ad', 26, { size: 0.4, lasts: 1.6, force: 1.2, spread: 0.5 });
@@ -569,13 +636,42 @@ export async function startGame(canvas, ui) {
     }
     cage.opened = true;
     pofi.release();
+    if (toys.bag.found) showBag();
     spirit.rest();
     ui.hear(null);
     nextWord = 0.2;
     gazing = 4.5;
-    say(spirit.met ? 'The lights were Pofi\'s. They go home. Pofi is free, and comes along with you.' : 'Pofi is free, and comes along with you.');
+    say(`${spirit.met ? 'The lights were Pofi\'s. They go home. ' : ''}Pofi is free, and comes along with you.${toys.bag.found ? ' Press 1 to 4 to throw a toy from your bag.' : ''}${toys.bag.found < TOYS.length ? ' There are still toys of Pofi\'s in the other cages.' : ''}`);
     for (let i = 0; i < spirit.met; i++) powder.burst(point.set(cage.x, 1 + i * 0.3, cage.z), '#dcecff', 26, { size: 0.3, lasts: 2.8, force: 0.9, push: { x: 0, y: -0.4, z: 0 } });
     for (const name of COLORS) powder.burst(point.set(cage.x, 0.6, cage.z + 0.4), PAINT[name], 9, { size: 0.42, lasts: 2.4, force: 1.7, push: { x: 0, y: 1.1, z: 0.6 } });
+  }
+
+  const showBag = () => ui.bag(toys.bag.where, pofi.free);
+
+  /** Out of the bag, and as far as there is room. */
+  function throwToy(name) {
+    if (!pofi.free || show || touring() || works?.painting || boarding || cellar?.lift.moving || toys.bag.where(name) !== 'bag' || toys.bag.out) return;
+    const me = visitor.group.position;
+    // The camera's way and a little to the right, or the visitor's own back would hide all of it
+    const way = yaw + Math.PI - 0.42;
+    if (!toys.throw(name, me, way, room.boxes, bounds, (p) => storey(p, below))) { say('There is no room to throw it here.'); return; }
+    visitor.group.rotation.y = way;
+    visitor.tug();
+    progress();
+    nextWord = 0.1;
+    showBag();
+    say(`You throw the ${name}. Pofi runs!`);
+  }
+  ui.onToy(throwToy, playing.signal);
+
+  /** What Pofi does with it. Returns the place Pofi runs to. */
+  function fetching(dt) {
+    const { lead: toy, news, name } = toys.update(dt, visitor.group.position, pofi, room.boxes, bounds);
+    if (news === 'grab') say(`Pofi has the ${name}.`);
+    if (news === 'back') { pofi.cheer(); nextWord = 0.1; say(`Pofi brings the ${name} back. Again?`); }
+    if (news === 'lost') say(`The ${name} is back in your bag.`);
+    if (news) showBag();
+    return toy;
   }
 
   /** The way the visitor came in is the way out. */
@@ -661,9 +757,10 @@ export async function startGame(canvas, ui) {
     if (cellar?.opened) walker.floor = (at) => storey(at, sunk);
     const down = MathUtils.smoothstep(-y, 0.2, 2);
     lead(dt);
+    const toy = fetching(dt);
     const day = aloft ? 0.62 : indoors(pofi.group.position) ? 0.55 : MathUtils.lerp(1, 0.42, arrival.dusk);
-    const waits = walker.lead ? null : errand;
-    pofi.update(dt, t, waits ?? me, MathUtils.lerp(day, cellar?.on ? 0.6 : 0.34, down), waits ? { ...walker, heading: waits.heading, speed: 0 } : walker);
+    const waits = walker.lead || toys.bag.out ? null : errand;
+    pofi.update(dt, t, waits ?? me, MathUtils.lerp(day, cellar?.on ? 0.6 : 0.34, down), waits ? { ...walker, heading: waits.heading, speed: 0 } : toys.bag.out ? { ...walker, lead: toy } : walker);
     voice.set(x, y + 0.4, z);
     ears.copy(me);
     ears.y += 1.5;
@@ -729,8 +826,9 @@ export async function startGame(canvas, ui) {
   }
 
   function walk(dt) {
-    const axis = (show && show !== 'back') || touring() ? { x: 0, z: 0 } : input.axis();
+    const axis = (show && show !== 'back') || touring() || works?.painting ? { x: 0, z: 0 } : input.axis();
     const moving = Boolean(axis.x || axis.z);
+    if (moving) works?.leave();
     const me = visitor.group.position;
     const dir = {
       x: -Math.sin(yaw) * axis.z + Math.cos(yaw) * axis.x,
@@ -845,6 +943,7 @@ export async function startGame(canvas, ui) {
   }
 
   function film(dt) {
+    if (works?.painting) input.look.x = input.look.y = 0;
     yaw -= input.look.x * 0.0045;
     if (beckon > 0) {
       // Once, to where the daylight comes in
@@ -891,7 +990,7 @@ export async function startGame(canvas, ui) {
     limit(head.z, back.z, here.minZ + 0.2, (through ? YARD : here).maxZ - 0.2);
     const lift = (below || aloft) && inLift(head) ? cellar.lift : null;
     if (lift) limit(head.y, back.y, lift.floor + 0.2, lift.floor + 2.2);
-    else limit(head.y, back.y, under ? CELLAR.floor + 0.25 : 0.25, inside ? 6.3 : aloft ? 5.6 : 30);
+    else limit(head.y, back.y, under ? CELLAR.floor + 0.25 : 0.25, inside ? 6.3 : aloft ? 7.2 : 30);
     ray.set(head, back);
     ray.far = room4;
     const hit = ray.intersectObjects(cellar?.lift.moving ? cellar.lift.camera.ride : aloft ? aloftSolids() : under ? cellar.solids : room.solids, false)[0];
@@ -903,6 +1002,18 @@ export async function startGame(canvas, ui) {
     camera.lookAt(head.x, head.y - 0.1 * Math.min(1, distance), head.z);
     // With its back to a wall the camera looks through the visitor's own eyes
     visitor.group.visible = distance > 0.62;
+    // Over the cloth, while somebody paints
+    bent = MathUtils.damp(bent, works?.painting || works?.looking ? 1 : 0, reduced.matches ? 60 : 4.5, dt);
+    if (bent < 0.002) return;
+    const k = MathUtils.smoothstep(bent, 0, 0.98);
+    own.place.copy(camera.position);
+    own.turn.copy(camera.quaternion);
+    camera.position.copy(works.view.from);
+    if (works.painting) camera.position.y += Math.max(0, 1.5 / camera.aspect - 1) * 2.4; // a narrow window needs to see all of it too
+    camera.lookAt(works.view.to);
+    camera.position.lerpVectors(own.place, camera.position, k);
+    camera.quaternion.copy(own.turn.slerp(camera.quaternion, k));
+    if (k > 0.4) visitor.group.visible = false;
   }
 
   let high = null;
@@ -985,13 +1096,14 @@ export async function startGame(canvas, ui) {
   renderer.setAnimationLoop(frame);
 
   if (import.meta.env.DEV) {
-    window.__game = { get cellar() { return cellar; }, get below() { return below; }, get aloft() { return aloft; }, get works() { return works; }, get lead() { return walker.lead; }, get tour() { return tour; }, get errand() { return errand; }, get pitch() { return pitch; }, set pitch(v) { pitch = v; }, surfaces, state, room, visitor, garden, pofi, spirit, ways, get mist() { return mist; }, sound, wave, outer, journey, arrival, plants, get show() { return show; }, get called() { return called; }, get ajar() { return ajar; }, renderer, input, runner, camera, get gap() { return gap; }, get now() { return timer.getElapsed(); }, get ducked() { return ducked; }, get yaw() { return yaw; }, set yaw(v) { yaw = v; }, free, get quality() { return quality; }, get lush() { return lush; } };
+    window.__game = { toys, throwToy, get cellar() { return cellar; }, get below() { return below; }, get aloft() { return aloft; }, get works() { return works; }, get lead() { return walker.lead; }, get tour() { return tour; }, get errand() { return errand; }, get pitch() { return pitch; }, set pitch(v) { pitch = v; }, surfaces, state, room, visitor, garden, pofi, spirit, ways, get mist() { return mist; }, sound, wave, outer, journey, arrival, plants, get show() { return show; }, get called() { return called; }, get ajar() { return ajar; }, renderer, input, runner, camera, get gap() { return gap; }, get now() { return timer.getElapsed(); }, get ducked() { return ducked; }, get yaw() { return yaw; }, set yaw(v) { yaw = v; }, free, get quality() { return quality; }, get lush() { return lush; } };
   }
 
   return {
     dispose() {
       renderer.setAnimationLoop(null);
       hands.abort();
+      playing.abort();
       removeEventListener('resize', resize);
       input.dispose();
       timer.dispose();
@@ -1001,7 +1113,7 @@ export async function startGame(canvas, ui) {
       visitor.dispose();
       arrival.dispose();
       plants.dispose();
-      [surfaces, powder, beams, garden, spirit, pofi, sound].forEach((x) => x.dispose());
+      [surfaces, powder, beams, garden, spirit, toys, pofi, sound].forEach((x) => x.dispose());
       [dust, dustMaterial, orbGeometry].forEach((x) => x.dispose());
       renderer.dispose();
     },

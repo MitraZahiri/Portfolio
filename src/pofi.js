@@ -181,6 +181,8 @@ export function createPofi(model, environment, { spirit = false } = {}) {
   let side = 1; // which hand of the visitor
   let settled = false;
   let gallop = 0;
+  let carries = null; // between the teeth
+  let beside = Infinity; // how far the visitor is
   let pinned = 0; // seconds without getting anywhere
   const face = (goal, ease) => { const d = goal - group.rotation.y; group.rotation.y += Math.atan2(Math.sin(d), Math.cos(d)) * ease; };
 
@@ -223,7 +225,7 @@ export function createPofi(model, environment, { spirit = false } = {}) {
       }
     }
     // Out of breath, happy, or saying something
-    const pants = free ? 0.3 + Math.sin(t * 15) * 0.05 : 0.07;
+    const pants = carries ? 0.24 : free ? 0.3 + Math.sin(t * 15) * 0.05 : 0.07;
     mouth = damp(mouth, Math.max(pants, kick * 0.55), 22, dt);
     jaw.rotation.x = mouth;
     tongue.scale.z = 0.03 + Math.min(0.018, mouth * 0.05);
@@ -243,6 +245,18 @@ export function createPofi(model, environment, { spirit = false } = {}) {
       speed = 0;
     },
     release() { free = true; joy = 3.4; still = 0; },
+    /** Something went well. Only right beside the visitor: joy does not look where it runs. */
+    cheer() { if (free && beside < 2) { joy = Math.max(joy, 1); still = 0; } },
+    /** Something in the mouth, or null. */
+    hold(thing) {
+      if (carries) carries.removeFromParent();
+      carries = thing;
+      if (!thing) return;
+      thing.position.set(0, 0.388, 0.385).sub(headAt);
+      thing.rotation.set(0, 0, 0);
+      thing.scale.setScalar(0.8);
+      head.add(thing);
+    },
     bark() { woof = 1; },
 
     /** me: where the visitor is. day: how bright it is around Pofi. walker: heading and speed of the visitor, and the boxes and bounds they both keep to.
@@ -250,7 +264,7 @@ export function createPofi(model, environment, { spirit = false } = {}) {
     update(dt, t, me, day, walker) {
       uniforms.uTime.value = t;
       uniforms.uDay.value = damp(uniforms.uDay.value, day, 4, dt);
-      const away = Math.hypot(me.x - at.x, me.z - at.z);
+      const away = beside = Math.hypot(me.x - at.x, me.z - at.z);
       const toMe = Math.atan2(me.x - at.x, me.z - at.z);
       let goal = 0;
       if (free) {
@@ -290,7 +304,7 @@ export function createPofi(model, environment, { spirit = false } = {}) {
           vx += ((at.x - me.x) / Math.max(away, 0.05)) * close;
           vz += ((at.z - me.z) / Math.max(away, 0.05)) * close;
           const want = Math.hypot(vx, vz);
-          settled = (lead ? lead.last : walker.speed < 0.2) && off < (settled ? 0.75 : 0.25);
+          settled = (lead ? lead.last : walker.speed < 0.2) && off < (settled && !lead?.fetch ? 0.75 : 0.25);
           goal = settled ? 0 : Math.min(want, 8.2);
           speed = damp(speed, goal, 9, dt);
           if (goal > 0.05) {

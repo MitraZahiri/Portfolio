@@ -12,7 +12,7 @@ from mathutils import Euler, Matrix, Vector, noise
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 TILES = os.path.join(ROOT, 'public', 'room')
 TINTS = json.load(open(os.path.join(ROOT, 'src', 'tints.json')))
-TRACES = os.path.join(ROOT, 'src', 'traces.json')
+SHEETS = {'art': ('traces.webp', 'traces.json'), 'gallery': ('gallery.webp', 'gallery.json')}
 # How many metres one tile covers
 SIZE = {'brick': (1.76, 1.5), 'paintwall': (1.76, 1.5), 'concrete': (4.5, 4.5), 'paint': (1.7, 1.7), 'iron': (1.3, 1.3),
         'steel': (0.9, 0.9), 'wood': (1.1, 1.1), 'sack': (0.8, 0.8), 'canvas': (0.6, 0.6), 'plaster': (7, 7), 'ground': (1.7, 1.7), 'earth': (1.6, 1.6),
@@ -47,9 +47,9 @@ def material(name):
         b.inputs['Base Color'].default_value = srgb(TINTS[tint])
         b.inputs['Roughness'].default_value = 0.2
         return m
-    if tile == 'art':  # everything in the picture made by tools/traces/atlas.py
+    if tile in SHEETS:  # everything in the pictures made in tools/traces
         n = nodes.new('ShaderNodeTexImage')
-        n.image = bpy.data.images.load(os.path.join(TILES, 'traces.webp'), check_existing=True)
+        n.image = bpy.data.images.load(os.path.join(TILES, SHEETS[tile][0]), check_existing=True)
         links.new(n.outputs[0], b.inputs['Base Color'])
         links.new(n.outputs[1], b.inputs['Alpha'])
         return m
@@ -278,10 +278,10 @@ class Part:
         self.rod(mat, pos, r * 0.27, thick * 1.25, (math.pi / 2, 0, 0), 24)
         self.rod('steel.steel', (x, y, z + thick * 0.4), r * 0.12, thick * 1.5, (math.pi / 2, 0, 0), 18)
 
-    def picture(self, name, pos, wide, high, facing=(0, 1, 0), turn=0.0, curl=0.0):
+    def picture(self, name, pos, wide, high, facing=(0, 1, 0), turn=0.0, curl=0.0, sheet='art'):
         """A painted piece from the atlas, lying flat or hung on a wall. facing: where it looks; turn: around that.
         curl: how far the corners of a sheet of paper come up"""
-        u0, v0, u1, v1 = json.load(open(TRACES))[name]
+        u0, v0, u1, v1 = json.load(open(os.path.join(ROOT, 'src', SHEETS[sheet][1])))[name][:4]
         n = Vector(facing).normalized()
         up = Vector((0, 0, -1)) if abs(n.y) > 0.9 else Vector((0, 1, 0))
         right = up.cross(n).normalized()
@@ -306,7 +306,7 @@ class Part:
         bm.to_mesh(me)
         bm.free()
         me.shade_smooth()
-        me.materials.append(material('art'))
+        me.materials.append(material(sheet))
         o = bpy.data.objects.new(self.name, me)
         bpy.context.scene.collection.objects.link(o)
         self.pieces.append(o)

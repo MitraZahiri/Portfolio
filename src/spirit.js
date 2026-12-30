@@ -1,6 +1,5 @@
 import {
-  AdditiveBlending, CanvasTexture, Color, CylinderGeometry, DoubleSide, Group, LatheGeometry, MathUtils, Mesh, MeshBasicMaterial, MeshStandardMaterial,
-  PlaneGeometry, RingGeometry, SphereGeometry, Sprite, SpriteMaterial, Vector2,
+  AdditiveBlending, CanvasTexture, Group, MathUtils, Sprite, SpriteMaterial,
 } from 'three';
 import { createPofi } from './pofi.js';
 
@@ -8,16 +7,13 @@ const PACE = 3.3;
 const { damp } = MathUtils;
 
 /**
- * What the other four cages hold: something of Pofi's, and a light in the shape of a small dog.
+ * What the other four cages hold: one of Pofi's toys, and a light in the shape of a small dog.
  * It wakes when the cloth is lifted, runs a part of the right way, waits there, and is gone.
  */
-export function createSpirit(model, environment, cages, home) {
+export function createSpirit(model, environment, cages, home, toys) {
   const group = new Group();
   const owned = [];
   const own = (x) => { owned.push(x); return x; };
-  const solid = (color, roughness = 0.5, metalness = 0) => own(new MeshStandardMaterial({ color, roughness, metalness, envMap: environment, envMapIntensity: 1.1 }));
-  const light = (color, opacity, map = null) => own(new MeshBasicMaterial({ color, map, transparent: true, opacity, blending: AdditiveBlending, depthWrite: false, side: DoubleSide }));
-  const mesh = (parent, g, m, x = 0, y = 0, z = 0) => { const o = new Mesh(own(g), m); o.position.set(x, y, z); parent.add(o); return o; };
   const picture = (size, draw) => {
     const canvas = document.createElement('canvas');
     canvas.width = canvas.height = size;
@@ -32,46 +28,12 @@ export function createSpirit(model, environment, cages, home) {
     pen.fillStyle = g;
     pen.fillRect(0, 0, 64, 64);
   });
-  const paw = picture(64, (pen) => {
-    pen.fillStyle = '#fff';
-    for (const [x, y, w, h] of [[32, 42, 13, 11], [13, 26, 5.5, 8], [25, 14, 5.5, 8.5], [39, 14, 5.5, 8.5], [51, 26, 5.5, 8]]) {
-      pen.beginPath();
-      pen.ellipse(x, y, w, h, 0, 0, Math.PI * 2);
-      pen.fill();
-    }
-  });
-
-  /** Each one builds itself into `g`, in a cage that stands at 0, and may move with the time. */
+  /** What is in them, and how it stirs when the cloth is lifted. */
   const TRACES = [
-    { word: 'A ball. It rolls, but nobody touched it.', build(g) {
-      const ball = mesh(g, new SphereGeometry(0.085, 32, 20), solid('#b3170f', 0.62), 0, 0.27, 0.12);
-      const band = mesh(ball, new CylinderGeometry(0.0862, 0.0862, 0.028, 40, 1, true), solid('#e9dcc0', 0.7));
-      band.rotation.x = Math.PI / 2;
-      return (t) => { const x = Math.sin(t * 0.9) * 0.24; ball.position.x = x; ball.rotation.z = -x / 0.085; };
-    } },
-    { word: 'A bowl of water. It is still moving.', build(g) {
-      const side = [[0, 0], [0.15, 0], [0.17, 0.02], [0.14, 0.09], [0.125, 0.09], [0.12, 0.03], [0, 0.03]].map(([x, y]) => new Vector2(x, y));
-      mesh(g, new LatheGeometry(side, 40), solid('#2c5f9e', 0.3), 0, 0.19, 0.12);
-      const water = mesh(g, new CylinderGeometry(0.129, 0.129, 0.004, 40), solid('#20343c', 0.04), 0, 0.262, 0.12);
-      const rings = [0, 1, 2].map(() => { const r = mesh(g, new RingGeometry(0.9, 1, 40).rotateX(-Math.PI / 2), light('#cfe9ff', 0.5), 0, water.position.y + 0.004, 0.12); r.material = r.material.clone(); own(r.material); return r; });
-      return (t) => rings.forEach((r, i) => { const k = (t * 0.45 + i / 3) % 1; r.scale.setScalar(0.012 + k * 0.108); r.material.opacity = 0.75 * (1 - k); });
-    } },
-    { word: 'Paw prints, made of light. They lead out through the bars.', build(g) {
-      const flat = new PlaneGeometry(0.13, 0.13).rotateX(-Math.PI / 2).rotateY(Math.PI);
-      const prints = Array.from({ length: 11 }, (_, i) => mesh(g, flat, light('#ffe7a8', 1, paw), (i % 2 ? 0.07 : -0.07) + Math.sin(i * 0.5) * 0.06, i < 3 ? 0.235 : 0.1, -0.16 + i * 0.19));
-      return (t) => prints.forEach((p, i) => { p.material.opacity = 0.45 + 0.55 * Math.max(0, Math.sin(t * 2.4 - i * 0.6)); });
-    } },
-    { word: 'A lantern. Somebody lit it a moment ago.', build(g) {
-      const iron = solid('#1d1a18', 0.5, 0.4);
-      mesh(g, new CylinderGeometry(0.075, 0.085, 0.03, 24), iron, 0, 0.215, 0.1);
-      mesh(g, new CylinderGeometry(0.02, 0.08, 0.06, 24), iron, 0, 0.43, 0.1);
-      for (let i = 0; i < 4; i++) mesh(g, new CylinderGeometry(0.005, 0.005, 0.18, 6), iron, Math.cos(i * 1.571 + 0.78) * 0.068, 0.315, 0.1 + Math.sin(i * 1.571 + 0.78) * 0.068);
-      const flame = mesh(g, new SphereGeometry(0.024, 16, 12), own(new MeshBasicMaterial({ color: new Color('#ffd27a').multiplyScalar(3) })), 0, 0.3, 0.1);
-      const glow = new Sprite(own(new SpriteMaterial({ map: halo, color: '#ffb347', blending: AdditiveBlending, depthWrite: false, transparent: true })));
-      glow.position.copy(flame.position);
-      g.add(glow);
-      return (t) => { const k = 1 + 0.12 * Math.sin(t * 11) + 0.08 * Math.sin(t * 17.3); flame.scale.set(1, 1.7 * k, 1); glow.scale.setScalar(0.85 * k); };
-    } },
+    { toy: 'ball', word: 'Pofi\'s ball. It rolls, but nobody touched it.', stir: (g, t) => { const x = Math.sin(t * 0.9) * 0.12; g.position.x = x; g.rotation.z = -x / 0.075; } },
+    { toy: 'bone', word: 'Pofi\'s bone, chewed at both ends.', stir: (g, t) => { g.rotation.y = 0.5 + Math.sin(t * 1.3) * 0.12; } },
+    { toy: 'rope', word: 'Pofi\'s rope. Somebody has to pull at the other end.', stir: (g, t) => { g.rotation.y = -0.4; g.rotation.x = Math.sin(t * 1.7) * 0.2; } },
+    { toy: 'duck', word: 'Pofi\'s duck. It squeaks.', stir: (g, t) => { g.rotation.y = Math.sin(t * 0.8) * 0.5; g.scale.y = 1 - 0.09 * Math.max(0, Math.sin(t * 3)) ** 6; } },
   ];
   // Never the same thing in the same cage
   for (let i = TRACES.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [TRACES[i], TRACES[j]] = [TRACES[j], TRACES[i]]; }
@@ -79,13 +41,15 @@ export function createSpirit(model, environment, cages, home) {
   let n = 0;
   for (const cage of cages) {
     if (cage === home) continue;
+    const { toy, word, stir } = TRACES[n++ % TRACES.length];
     const g = new Group();
-    const { word, build } = TRACES[n++ % TRACES.length];
-    const move = build(g);
-    g.position.set(cage.x, 0, cage.z);
+    g.add(toys.models[toy]);
+    g.position.set(cage.x - 0.24, toy === 'bone' ? 0.25 : 0.29, cage.z + 0.2); // beside the lock, where it can be seen
+    g.scale.setScalar(1.35);
     g.visible = false;
     group.add(g);
-    traces.set(cage, { g, word, move });
+    cage.toy = toy;
+    traces.set(cage, { g, word, stir, toy: toys.models[toy] });
   }
 
   const dog = createPofi(model, environment, { spirit: true });
@@ -126,11 +90,21 @@ export function createSpirit(model, environment, cages, home) {
       met++;
       return trace.word;
     },
+    /** The toy goes into the bag. */
+    take(cage) {
+      const { g, toy } = traces.get(cage);
+      g.visible = false;
+      toy.removeFromParent();
+      toy.rotation.set(0, 0, 0);
+      toy.position.set(0, 0, 0);
+      toy.scale.setScalar(1);
+      cage.toy = null;
+    },
     /** Pofi is out: whatever still waits somewhere goes out too. */
     rest() { if (phase) { phase = 'go'; speed = 0; } },
     /** Returns 'runs' or 'gone' in the frame in which that happens. */
     update(dt, t, me) {
-      for (const { g, move } of traces.values()) if (g.visible) move(t);
+      for (const { g, stir, toy } of traces.values()) if (g.visible) stir(toy, t);
       if (!phase) return null;
       since += dt;
       let news = null;

@@ -26,6 +26,46 @@ const ui = {
       $('world').focus({ preventScroll: true });
     });
   },
+  /** The bag with Pofi's toys. where(toy): 'cage', 'bag', or somewhere on its way. ready: Pofi is there to play. */
+  bag(where, ready) {
+    const bag = $('bag');
+    bag.hidden = false;
+    bag.classList.toggle('ready', ready);
+    for (const b of bag.querySelectorAll('button')) {
+      const { toy } = b.dataset;
+      b.dataset.at = ['cage', 'bag'].includes(where(toy)) ? where(toy) : 'out';
+      b.disabled = !ready || where(toy) !== 'bag';
+      b.setAttribute('aria-label', where(toy) === 'cage' ? `The ${toy}: not found yet` : `Throw the ${toy}`);
+    }
+  },
+  /** pick(toy) is called for a click on it, or for the keys 1 to 4. */
+  onToy(pick, signal) {
+    const buttons = [...$('bag').querySelectorAll('button')];
+    for (const b of buttons) b.addEventListener('click', () => { pick(b.dataset.toy); $('world').focus({ preventScroll: true }); }, { signal });
+    addEventListener('keydown', (e) => {
+      const b = /^(Digit|Numpad)[1-4]$/.test(e.code) && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey && buttons[e.code.at(-1) - 1];
+      if (b && !b.disabled) pick(b.dataset.toy);
+    }, { signal });
+  },
+  /** The palette. brush: { colour, size } is what the next stroke is drawn with. */
+  easel({ brush, undo }, done, signal) {
+    const all = [...$('palette').querySelectorAll('button[name]')];
+    const mark = () => { for (const b of all) b.setAttribute('aria-pressed', brush[b.name] === b.value); };
+    for (const b of all) b.addEventListener('click', () => { brush[b.name] = b.value; mark(); $('world').focus({ preventScroll: true }); }, { signal });
+    mark();
+    $('undo').addEventListener('click', () => { undo(); $('world').focus({ preventScroll: true }); }, { signal });
+    $('done').addEventListener('click', done, { signal });
+    addEventListener('keydown', (e) => {
+      if ($('palette').hidden) return;
+      if (e.code === 'Escape') done();
+      if (e.code === 'KeyZ' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); undo(); }
+    }, { signal });
+  },
+  /** At the cloth there is only the palette. */
+  paint(on) {
+    $('palette').hidden = !on;
+    document.body.classList.toggle('painting', on);
+  },
   /** The bark as a picture. way: in turns, 0 is straight ahead; null hides it. */
   hear(way, far = 0) {
     $('hear').hidden = way === null;
@@ -48,7 +88,7 @@ function showStill(text) {
   $('world').hidden = true;
   ui.walkKeys.hidden = ui.moreKeys.hidden = $('found').hidden = true;
   ui.action.hidden = true;
-  $('veil').hidden = $('enter').hidden = $('call').hidden = $('sound').hidden = $('hear').hidden = true;
+  $('veil').hidden = $('enter').hidden = $('call').hidden = $('sound').hidden = $('hear').hidden = $('bag').hidden = $('palette').hidden = true;
   $('still').hidden = false;
   $('still-text').textContent = text;
 }

@@ -65,10 +65,12 @@ test('the lift can be walked into below, and out of it above, but never out of t
   for (const p of reach(cabin, RIDING)) assert.ok(inLift(p), `${p.x}, ${p.z}`);
 });
 
-test('in the works every handle can be reached, and the hall is closed', () => {
+test('in the great hall everything can be walked up to, and the hall is closed', () => {
   const places = reach({ x: LIFT.x1 - 0.6, z: LIFT.z }, ABOVE);
-  for (const [x, , z] of [WORKS.start, ...WORKS.pulls]) assert.ok(near(places, x - 0.8, z), `${x}, ${z}`);
-  assert.ok(near(places, 22, -6), 'the far side of the belt');
+  assert.ok(near(places, WORKS.start[0], WORKS.start[2] - 0.8));
+  for (const [name, { at: [x, , z], side }] of Object.entries(WORKS.stations)) assert.ok(near(places, x, z + side * 0.7), name);
+  for (const s of [-1, 1]) assert.ok(near(places, WORKS.stop, WORKS.belt.z + s * 1.9), 'both sides of the cloth');
   const { hall: h } = WORKS;
+  assert.ok((h.maxX - h.minX) * (h.maxZ - h.minZ) * WORKS.high >= 9999, 'ten thousand cubic metres');
   for (const p of places) assert.ok(inLift(p) || (p.x > LIFT.x1 && p.x < h.maxX && p.z > h.minZ && p.z < h.maxZ), `${p.x}, ${p.z}`);
 });

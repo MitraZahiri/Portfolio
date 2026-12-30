@@ -1,6 +1,6 @@
 import DOWN from './cellar.json' with { type: 'json' };
 import PLAN from './garden.json' with { type: 'json' };
-import HALL_OF_JARS from './works.json' with { type: 'json' };
+import GREAT_HALL from './works.json' with { type: 'json' };
 
 /**
  * What stands where in the grey room, as plain numbers on the floor. Nothing here
@@ -154,14 +154,15 @@ export const BOARDING = [
 ];
 /** While it moves nobody gets out. */
 export const RIDING = [...SHAFT, ...posts(HALL.maxX, LX0), ...posts(LX1, LX1 + LT), LOW_DOOR, HIGH_DOOR];
-/** The hall above, where colours are mixed. */
-export const WORKS = HALL_OF_JARS;
-const { hall: JARS } = WORKS;
+/** The great hall above, with the line that carries the cloth. */
+export const WORKS = GREAT_HALL;
+const { hall: GREAT } = WORKS;
 export const ABOVE = [
   ...SHAFT, ...posts(HALL.maxX, LX0), ...posts(LX1, LX1 + LT), LOW_DOOR,
-  span(JARS.minX - 1, JARS.minX, JARS.minZ - 1, LZ - LS), span(JARS.minX - 1, JARS.minX, LZ + LS, JARS.maxZ + 1), span(JARS.maxX, JARS.maxX + 1, JARS.minZ - 1, JARS.maxZ + 1),
-  span(JARS.minX - 1, JARS.maxX + 1, JARS.minZ - 1, JARS.minZ), span(JARS.minX - 1, JARS.maxX + 1, JARS.maxZ, JARS.maxZ + 1),
+  span(GREAT.minX - 1, GREAT.minX, GREAT.minZ - 1, LZ - LS), span(GREAT.minX - 1, GREAT.minX, LZ + LS, GREAT.maxZ + 1), span(GREAT.maxX, GREAT.maxX + 1, GREAT.minZ - 1, GREAT.maxZ + 1),
+  span(GREAT.minX - 1, GREAT.maxX + 1, GREAT.minZ - 1, GREAT.minZ), span(GREAT.minX - 1, GREAT.maxX + 1, GREAT.maxZ, GREAT.maxZ + 1),
   ...WORKS.boxes.map((b) => box(...b)),
+  ...WORKS.columns.x.flatMap((x) => WORKS.columns.z.map((z) => box(x, z, 0.17, 0.17))),
 ];
 /** On the stair, or behind the small door. */
 export const onStair = ({ x, z }) => x > SX0 - 0.05 && x < SX1 + 0.05 && z > -21 && z < STAIR.foot;

@@ -14,10 +14,10 @@ const STEPS = [0.68, 0.95, 0.1, 0.4];
 const GREEN = [0.58, 0.78];
 /** Where somebody stands to use a thing, and what it is called. */
 const SPOTS = {
-  flywheel: { at: CELLAR.flywheel, side: -1, reach: 1.75, label: 'Press E to push the flywheel. Push when the white mark is at the top' },
+  flywheel: { at: CELLAR.flywheel, side: -1, reach: 1.75, label: 'Press E to push the flywheel' },
   ...Object.fromEntries(CELLAR.valves.map((at, i) => [`valve${i}`, { at, side: -1, reach: 1.3, label: `Press E to turn valve ${i + 1}` }])),
   throttle: { at: CELLAR.throttle, side: -1, reach: 1.4, label: 'Hold E to open the throttle. Keep the needle in the green' },
-  main: { at: CELLAR.main, side: 1, reach: 1.6, label: 'Press E to pull the main switch. All three needles have to be in the green together' },
+  main: { at: CELLAR.main, side: 1, reach: 1.6, label: 'Press E to pull the main switch when its lamp is green' },
 };
 
 /**
@@ -146,6 +146,8 @@ export function createCellar(model, surfaces, wave, powder, sound, garden) {
   const pilot = own(new MeshBasicMaterial({ color: '#5a0a05' }));
   add(new SphereGeometry(0.045, 18, 12), pilot, [mx, 1.92, mz + 0.03]);
   const pilotGlow = shine('#46ff7a', [mx, 1.92, mz + 0.08], 0.7);
+  // A coloured light over every valve that is right
+  const goods = CELLAR.valves.map(([x, y, z], i) => ({ glow: shine(LIGHTS[i], [x, y + 0.1, z - 0.22], 1.5), on: 0 }));
   // Liquid nitrogen in the glass
   const [gx, gy, gz] = CELLAR.glass;
   const liquid = own(new MeshBasicMaterial({ color: '#7fc4f2' }));
@@ -286,18 +288,21 @@ export function createCellar(model, surfaces, wave, powder, sound, garden) {
         const good = plant.push();
         pushed = 1;
         sound.strike('clunk', world(CELLAR.flywheel), 0.25 + good * 0.4, good === 1 ? 0.75 : 0.55);
-        if (plant.stage !== 'valves') return good === 1 ? 'A good push.' : 'It turns, slowly.';
-        return 'The compressor runs by itself. Now the air needs a way through the four valves.';
+        if (plant.stage !== 'valves') return good === 1 ? 'A good push. Once more!' : 'It turns. When the white mark is at the top it is easier.';
+        return 'The compressor runs by itself! Now the four valves: turn each one until its light comes on.';
       }
       if (what.startsWith('valve')) {
         const i = Number(what.slice(5));
         const moved = plant.turn(i);
         if (!moved) return '';
-        for (const k of moved) turned[k] += 1;
-        sound.strike('clunk', world(CELLAR.valves[i]), 0.8);
-        if (plant.stage === 'fill') return 'All four needles are in the green. Frost creeps along the pipes.';
-        const read = plant.needles.map((n) => (n ? 'wrong' : 'right'));
-        return `The chains turn valve ${moved.map((k) => k + 1).join(', ')}. The needles: ${read.join(', ')}.`;
+        turned[i] += 1;
+        sound.strike('clunk', world(CELLAR.valves[i]), 0.6);
+        if (moved === 'closer') return 'Closer. Once more.';
+        // Every light that comes on sings a little higher
+        const lit = plant.needles.filter((n) => !n).length;
+        [0, 0.09, 0.18].forEach((when, k) => sound.tone(world(CELLAR.valves[i]), { type: 'triangle', freq: SCALE[lit - 1] * [1, 1.25, 1.5][k], lasts: 0.7, volume: 0.16, when }));
+        powder.burst(world(CELLAR.valves[i]).add(OUT), LIGHTS[i], 34, { size: 0.2, lasts: 1.5, force: 1.5 });
+        return plant.stage === 'fill' ? 'All four lights are on. Frost creeps along the pipes.' : `Light ${lit} of 4 is on.`;
       }
       if (what === 'main') {
         const result = plant.pull();
@@ -306,7 +311,7 @@ export function createCellar(model, surfaces, wave, powder, sound, garden) {
         if (result === 'early') {
           sparks = 0.5;
           sound.strike('blow', world(CELLAR.main), 0.4, 1.6);
-          return 'Sparks! The three needles have to be in the green together. The turbine has lost some of its speed: open the throttle again.';
+          return 'Sparks! Almost. Wait until the lamp is green, then pull.';
         }
         if (!result) return 'Nothing. The plant is not running yet.';
         on = true;
@@ -378,6 +383,7 @@ export function createCellar(model, surfaces, wave, powder, sound, garden) {
       CELLAR.valves.forEach((_, i) => { const v = parts[`valve${i}`]; v.rotation.z = damp(v.rotation.z, turned[i] * Math.PI / 2, 9, dt); });
       const flowing = plant.stage !== 'still';
       flows.forEach((set, i) => set(flowing ? STEPS[plant.needles[i]] + Math.sin(t * 13 + i * 2) * 0.008 : 0, dt));
+      goods.forEach((r, i) => { r.on = damp(r.on, flowing && !plant.needles[i] ? 1 : 0, 5, dt); level(r.glow, r.on * (0.75 + Math.sin(t * 2.2 + i * 1.6) * 0.12)); });
       steamed += dt;
       const leaks = plant.stage === 'valves' ? plant.needles.flatMap((n, i) => (n ? [i] : [])) : [];
       if (steamed > 0.09) {
@@ -467,4 +473,7 @@ export function createCellar(model, surfaces, wave, powder, sound, garden) {
   };
 }
 const tone = new Color();
+const OUT = new Vector3(0, 0, -0.3);
+const LIGHTS = ['#ff4a30', '#ffc21b', '#3fe06a', '#4aa0ff'];
+const SCALE = [262, 330, 392, 523];
 const LIFTED = ['shaft', 'cabin', 'crank', 'gate_low', 'gate_high'];

@@ -16,6 +16,7 @@
       <p id="how" class="sr-only">
         Walk with W A S D or the arrow keys. Drag to look around. Press or hold E beside a thing to use it.
         Hold Shift to run. Hold C or the space bar to duck under low things.
+        Press 1, 2, 3 or 4 to throw a toy from your bag.
         The seven colours of the rainbow are hidden in this room, and the machine in the middle needs them all.
       </p>
 
@@ -34,6 +35,33 @@
         <p><strong>Turn your speakers up</strong>Someone is calling. The closer you are, the faster it gets.</p>
       </div>
       <button id="sound" class="sound" type="button" aria-pressed="true" hidden>Sound on</button>
+      <div id="bag" class="bag" role="group" aria-label="Pofi's toys" hidden>
+        <button type="button" data-toy="ball" disabled><svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="13" fill="#d3261b" /><path d="M7.5 17q12.5 6 25 0v6q-12.5 6-25 0z" fill="#f0e4c8" /></svg><kbd>1</kbd></button>
+        <button type="button" data-toy="bone" disabled><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M12 24l12-12a4.6 4.6 0 1 1 6-3 4.6 4.6 0 1 1-2 7L16 28a4.6 4.6 0 1 1-6 3 4.6 4.6 0 1 1 2-7z" fill="#f0e4c8" /></svg><kbd>2</kbd></button>
+        <button type="button" data-toy="rope" disabled><svg viewBox="0 0 40 40" aria-hidden="true" fill="none" stroke-linecap="round"><path d="M9 31L31 9" stroke="#3f86ea" stroke-width="7" /><path d="M9 31L31 9" stroke="#f0e4c8" stroke-width="7" stroke-dasharray="1 9" /><path d="M13 21l6 6M21 13l6 6" stroke="#f0e4c8" stroke-width="5" /></svg><kbd>3</kbd></button>
+        <button type="button" data-toy="duck" disabled><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M6 21q6 3 10 0a8 8 0 1 1 13-3q6 4 3 10-3 6-13 6T6 21z" fill="#f4c21b" /><path d="M29 12l7 2-7 3z" fill="#f07a1c" /><circle cx="24" cy="12" r="1.7" fill="#1b1b1c" /></svg><kbd>4</kbd></button>
+        <p id="bag-note">Throw it for Pofi</p>
+      </div>
+      <div id="palette" class="palette" role="group" aria-label="Paint" hidden>
+        <div role="group" aria-label="Colour">
+          <button type="button" name="colour" value="red" aria-label="Red" style="--ink: #d8261c"></button>
+          <button type="button" name="colour" value="orange" aria-label="Orange" style="--ink: #f07a1c"></button>
+          <button type="button" name="colour" value="yellow" aria-label="Yellow" style="--ink: #f2c21a"></button>
+          <button type="button" name="colour" value="green" aria-label="Green" style="--ink: #2f9d45"></button>
+          <button type="button" name="colour" value="blue" aria-label="Blue" style="--ink: #2468c8"></button>
+          <button type="button" name="colour" value="indigo" aria-label="Indigo" style="--ink: #4a36b8"></button>
+          <button type="button" name="colour" value="violet" aria-label="Violet" style="--ink: #a63fc4"></button>
+          <button type="button" name="colour" value="black" aria-label="Black" style="--ink: #262322"></button>
+          <button type="button" name="colour" value="white" aria-label="White" style="--ink: #fbf6ea"></button>
+        </div>
+        <div role="group" aria-label="Brush" class="sizes">
+          <button type="button" name="size" value="small" aria-label="Small brush"></button>
+          <button type="button" name="size" value="middle" aria-label="Middle brush"></button>
+          <button type="button" name="size" value="large" aria-label="Large brush"></button>
+        </div>
+        <button id="undo" class="word" type="button">Undo</button>
+        <button id="done" class="word strong" type="button">Done</button>
+      </div>
       <button id="action" class="action" type="button" hidden><kbd>E</kbd></button>
 
       <div id="dark" class="dark" aria-hidden="true"></div>
