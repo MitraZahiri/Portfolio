@@ -24,7 +24,7 @@
 
 ![An old computer throws a head made of glowing code on the basement wall, with a rainbow where the thoughts are](./docs/images/computer.jpg)
 
-![A high grey hall with a red, a yellow and a blue funnel over a conveyor belt; the front of a rainbow stands across the floor, and behind it everything has its colour back](./docs/images/works.jpg)
+![A high grey hall with coloured funnels over a conveyor belt; the front of a rainbow comes across the floor, and where it has been everything has its colour back](./docs/images/works.jpg)
 
 ![The factory in the evening, seen from the front: the windows and the name MEETRAVANI are lit](./docs/images/evening.jpg)
 
@@ -111,9 +111,9 @@ npm run build
 | `src/lead.js` | how Pofi stays beside you, always a little ahead |
 | `src/guide.js` | how Pofi shows a way, and waits |
 | `src/sound.js` | the bark, where it comes from, how near it is, and the machines |
-| `src/visitor.js` | you |
+| `src/visitor.js` | you, neither a woman nor a man |
 | `src/game.js` | the loop that ties it together |
-| `tools/blender/` | the factory, the garden, the basement with its lift, the works, Pofi, the two visitors and every texture |
+| `tools/blender/` | the factory, the garden, the basement with its lift, the works, Pofi, the visitor and every texture |
 | `tools/maze.mjs` | draws the maze into the plan of the garden |
 | `tools/plants/` | paints the plants, the sky and the far trees, and cuts them out |
 | `tools/traces/` | paints the illumination, the sketches and the pictures on the stones, and puts them in one picture |
@@ -132,12 +132,12 @@ blender -b --factory-startup -P tools/blender/cellar.py -- bake             # th
 blender -b --factory-startup -P tools/blender/works.py -- bake              # the works
 blender -b --factory-startup -P tools/blender/ground.py                     # where grass grows, and its light
 blender -b --factory-startup -P tools/blender/pofi.py                       # Pofi
-blender -b --factory-startup -P tools/blender/visitors.py -- woman preview export   # and again with: man
+blender -b --factory-startup -P tools/blender/visitor.py -- preview export
 python tools/blender/pictures.py
 python tools/sounds.py                                                      # the bark and the machines (needs ffmpeg)
 ```
 
-The two `.glb` files of the visitors land in `tools/blender/out/`; copy them to `public/room/`.
+`visitor.glb` lands in `tools/blender/out/`; copy it to `public/room/`.
 
 The pictures of plants, sky, bark and stone are painted on my own computer with [FLUX.2 klein 4B](https://huggingface.co/black-forest-labs/FLUX.2-klein-4B) (Apache 2.0) through ComfyUI. `tools/plants/paint.py` asks for them, and `tools/plants/atlas.py` (needs SciPy) turns them into what the game loads. The illumination, the sketches and the painted stones are made the same way, with `tools/traces/paint.py` and `tools/traces/atlas.py`; the medallions are one painted wedge, mirrored all the way round.
 

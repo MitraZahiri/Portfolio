@@ -11,5 +11,5 @@ Date: 2026-12-30. Asked for by Mitra after playing: the factory is in Mitra's mi
 
 - Everything stays grey until the wave, as before, so the loose colours are still the only colour in the room at first.
 - The rules, the walls and the hard places did not change. Only the easel is new to walk around.
-- The head is a symbol, not a portrait. The sketches show things from the design: Pofi, the factory, the hand of the robot, the moon of the attic, the tapes, the dancer of the mirrors.
+- The head is a symbol, not a portrait, and neither a woman's nor a man's. The same goes for the visitor since this day: one person under a hood, and no question at the gate. The sketches show things from the design: Pofi, the factory, the hand of the robot, the moon of the attic, the tapes, the dancer of the mirrors.
 - The pictures are painted by FLUX.2 klein on Mitra's computer. Real drawings by Mitra can take their place: put them in the folder `atlas.py` reads, under the same names.
