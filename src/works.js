@@ -2,6 +2,7 @@ import {
   AdditiveBlending, CanvasTexture, Color, CylinderGeometry, Group, MathUtils, Mesh, MeshBasicMaterial, MeshStandardMaterial, Plane, PlaneGeometry, RepeatWrapping, SphereGeometry, Sprite,
   SpriteMaterial, Vector3,
 } from 'three';
+import { createBenches } from './benches.js';
 import { createCloth, EMPTY, KEPT, LONG, WIDE } from './cloth.js';
 import { createEasel } from './easel.js';
 import { LIFT, WORKS } from './layout.js';
@@ -30,13 +31,14 @@ const NAMES = { python: 'the Python program', js: 'the JavaScript program', cpp:
 /**
  * The great hall over the lift: two lines with the way between them. One carries a cloth with an empty
  * piece for the visitor, the other what was drawn before. Around them computers, instruments and measuring
- * things, and a door to a small room full of pictures made of code. The rules are in cloth.js, riddle.js,
- * memory.js and music.js, the shapes and the light come from tools/blender/works.py.
+ * things, three puzzles, and a door to a small room full of pictures made of code. The rules are in cloth.js,
+ * riddle.js, puzzles.js, memory.js and music.js, the shapes and the light come from tools/blender/works.py.
  */
 export function createWorks(model, { surfaces, wave, powder, sound, solid, boxes, cloth: painted, kept: linen, memory, world }) {
   const group = new Group();
   const line = createCloth({ ...BELT, stop: STOP });
   const riddle = createRiddle();
+  const benches = createBenches({ surfaces, wave, powder, sound });
   const easel = createEasel(world, line, { x: STOP, y: BELT.y + ABOVE, z: BELT.z });
   const owned = [];
   const own = (x) => { owned.push(x); return x; };
@@ -61,7 +63,7 @@ export function createWorks(model, { surfaces, wave, powder, sound, solid, boxes
     });
   }
   group.visible = false;
-  group.add(easel.sheet, easel.ring);
+  group.add(easel.sheet, easel.ring, benches.group);
   const add = (geometry, material, [x, y, z], parent = group) => {
     const mesh = new Mesh(own(geometry), material);
     mesh.position.set(x, y, z);
@@ -318,6 +320,7 @@ export function createWorks(model, { surfaces, wave, powder, sound, solid, boxes
   let ticked = -1;
   let together = false;
   let look = 0; // seconds of a close look that are left
+  let puzzle = null; // the one somebody bends over
   let glad = false;
 
   function label(what) {
@@ -411,7 +414,19 @@ export function createWorks(model, { surfaces, wave, powder, sound, solid, boxes
     get painting() { return line.stage === 'painting'; },
     /** Something with a screen or a dial is worth a close look. */
     get looking() { return look > 0; },
-    leave() { look = 0; },
+    leave() { look = 0; puzzle = null; },
+    /** The puzzle somebody bends over, for the page; null if there is none. */
+    get puzzle() { return look > 0 && puzzle ? benches.view(puzzle) : null; },
+    /** What can be clicked there. */
+    get hits() { return benches.hits(puzzle); },
+    /** Does something at the puzzle. Returns what to say. */
+    solve(id) {
+      const { says, won } = benches.act(puzzle, id);
+      if (!won) return says;
+      glad = true;
+      party = 3;
+      return benches.won === benches.names.length ? `${says} That was the last of the three puzzles.` : says;
+    },
     /** Where the camera hangs while somebody paints or looks closely, and where it looks. */
     view: { from: OVER.from.clone(), to: OVER.to.clone() },
 
@@ -430,6 +445,8 @@ export function createWorks(model, { surfaces, wave, powder, sound, solid, boxes
         take(what, close ? [x, y - 0.4, z + s.side * 0.3] : [x, y + (what === 'setar' ? 0.1 : -0.02), z + s.side * 0.12], 2.6, label(what));
       }
       if (close || best < Infinity) return;
+      const found = benches.near(me);
+      if (found) { const { at: [x, y, z], side } = WORKS.puzzles[found]; take(found, [x, y, z + side * 0.2], 2.6, benches.label(found)); return; }
       if (line.stage === 'still' && Math.hypot(me.x - START[0], me.z - START[2]) < 1.8) take('start', START, 2.4, 'Press E to start the line');
       // From both sides, all along the empty piece
       const off = Math.abs(me.z - BELT.z);
@@ -439,6 +456,8 @@ export function createWorks(model, { surfaces, wave, powder, sound, solid, boxes
 
     /** Returns what to say. */
     use(what) {
+      puzzle = null;
+      if (WORKS.puzzles[what]) { puzzle = what; look = 3600; return benches.look(what, this.view); }
       if (NEAR[what]) {
         const { at: [x, y, z], side } = STATIONS[what];
         this.view.from.set(x + 0.12, y + 0.1, z + side * NEAR[what]);
@@ -521,12 +540,13 @@ export function createWorks(model, { surfaces, wave, powder, sound, solid, boxes
     /** The light around the thing that needs the visitor. Returns where Pofi waits. */
     guide(lost, t) {
       const next = riddle.hint();
-      const s = { still: START, here: [STOP, 0, BELT.z - 0.6] }[line.made ? '' : line.stage] ?? (next === 'door' ? [hall.maxX - 0.8, 0, DOOR.z] : next && STATIONS[next].at);
+      const s = { still: START, here: [STOP, 0, BELT.z - 0.6] }[line.made ? '' : line.stage] ?? (next === 'door' ? [hall.maxX - 0.8, 0, DOOR.z] : next ? STATIONS[next].at : benches.hint());
       const g = surfaces.guide.value;
       if (s) { g.x = s[0]; g.y = s[2]; }
       g.z += ((s && lost ? 1 + Math.sin(t * 2.6) * 0.6 : 0) - g.z) * 0.06;
       if (!s) return null;
       if (s[0] > 58) return { x: s[0] - 0.7, z: DOOR.z + 1.2 };
+      if (s[2] < hall.minZ + 1) return { x: s[0] + 1.4, z: s[2] + 1.6 };
       return s[2] > 0 ? { x: s[0] + 1.3, z: s[2] - 1.3 } : { x: s[0] + 1.1, z: BELT.z - 2.3 };
     },
 
@@ -550,6 +570,7 @@ export function createWorks(model, { surfaces, wave, powder, sound, solid, boxes
         const y = smoothstep(lift, 0, 1) * (DOOR.high - 0.08);
         parts.door.position.y = parts.seal.position.y = y;
       }
+      benches.update(dt, t, { calm, me });
       const before = line.front;
       const news = line.update(dt);
       let words = null;
@@ -633,6 +654,6 @@ export function createWorks(model, { surfaces, wave, powder, sound, solid, boxes
       }
       return words;
     },
-    dispose() { easel.dispose(); painted.dispose(); linen.dispose(); owned.forEach((x) => x.dispose()); },
+    dispose() { easel.dispose(); benches.dispose(); painted.dispose(); linen.dispose(); owned.forEach((x) => x.dispose()); },
   };
 }

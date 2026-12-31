@@ -71,6 +71,12 @@
         <button type="button" class="word" value="rumi">Rumi <span lang="fa" dir="rtl">مولانا</span></button>
         <button type="button" class="word" value="">Look around first</button>
       </div>
+      <div id="puzzle" class="palette puzzle" role="group" aria-labelledby="puzzle-title" hidden>
+        <p id="puzzle-title"></p>
+        <p id="puzzle-hint" class="hint" hidden></p>
+        <p id="puzzle-news" class="last" hidden></p>
+        <div id="puzzle-rows" class="rows"></div>
+      </div>
       <p id="news" class="news" role="status" hidden></p>
       <a id="secret" class="secret" href="https://mitrazahiri.github.io/oled2c/" target="_blank" rel="noopener" hidden>
         <code>static const uint8_t PROGMEM</code> You found the code. Make your own with OLED2C

@@ -299,6 +299,21 @@ kbd {
   transform: translateX(-50%);
 }
 
+/* the puzzles in the great hall */
+.puzzle { flex-direction: column; flex-wrap: nowrap; gap: 0.5rem; }
+.puzzle p { max-width: 58rem; margin: 0; text-align: center; text-wrap: balance; }
+.puzzle .hint { font-weight: 500; }
+.puzzle .last { color: #ffd76a; }
+.puzzle .rows { flex-direction: column; gap: 0.5rem; }
+.puzzle .word { position: relative; min-width: 2.75rem; padding: 0 0.8rem; }
+.puzzle .word:disabled { opacity: 0.4; cursor: default; }
+.puzzle .word:disabled:hover { background: rgb(243 241 236 / 0.14); }
+.puzzle .word[aria-pressed='true'] { background: #ffd76a; color: #1b1b1c; }
+.puzzle [data-mark] { background: #ffd76a; color: #1b1b1c; }
+.puzzle [data-mark]:hover { background: #ffe6a3; }
+.puzzle [data-mark]::after { content: ' ' attr(data-mark); font-size: 0.8rem; }
+#world.useful { cursor: pointer; }
+
 /* the question of the door, and the code behind the pictures */
 .quiz p { margin: 0; font-size: 1.125rem; }
 .quiz .word span { margin-inline-start: 0.4rem; }

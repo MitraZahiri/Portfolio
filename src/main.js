@@ -70,7 +70,7 @@ const ui = {
   /** The door's question. done(poet) is called with the answer, or with null. */
   quiz(done, signal) {
     for (const b of $('quiz').querySelectorAll('button')) b.addEventListener('click', () => done(b.value || null), { signal });
-    addEventListener('keydown', (e) => { if (ui.asking && e.code === 'Escape') done(null); }, { signal });
+    addEventListener('keydown', (e) => { if (!$('quiz').hidden && e.code === 'Escape') done(null); }, { signal });
   },
   ask(on) {
     if ($('quiz').hidden === !on) return;
@@ -78,7 +78,40 @@ const ui = {
     document.body.classList.toggle('asking', on);
     if (on) $('quiz').querySelector('button').focus({ preventScroll: true });
   },
-  get asking() { return !$('quiz').hidden; },
+  get asking() { return !$('quiz').hidden || !$('puzzle').hidden; },
+  /** act(id) is called for every button of a puzzle; Escape leaves it. */
+  onPuzzle(act, signal) {
+    $('puzzle').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) act(b.dataset.id); }, { signal });
+    addEventListener('keydown', (e) => { if (!$('puzzle').hidden && e.code === 'Escape') act('leave'); }, { signal });
+  },
+  /** The puzzle as it is now, or null: nobody is at one. */
+  puzzle(view) {
+    const box = $('puzzle');
+    const fresh = box.hidden;
+    if (!view && fresh) return;
+    const had = box.contains(document.activeElement) ? document.activeElement.dataset.id : null;
+    box.hidden = !view;
+    document.body.classList.toggle('asking', Boolean(view));
+    if (!view) { $('puzzle-rows').replaceChildren(); return; }
+    $('puzzle-title').textContent = view.title;
+    for (const [id, text] of [['puzzle-news', view.news], ['puzzle-hint', view.hint]]) { $(id).textContent = text ?? ''; $(id).hidden = !text; }
+    $('puzzle-rows').replaceChildren(...view.rows.map((row) => {
+      const line = document.createElement('div');
+      line.append(...row.map(({ id, label, say, mark, on, off, strong }) => {
+        const b = document.createElement('button');
+        Object.assign(b, { type: 'button', className: `word${strong ? ' strong' : ''}`, textContent: label, disabled: Boolean(off) });
+        b.dataset.id = id;
+        if (mark) b.dataset.mark = mark;
+        if (say) b.setAttribute('aria-label', say);
+        if (on !== undefined) b.setAttribute('aria-pressed', Boolean(on));
+        return b;
+      }));
+      return line;
+    }));
+    if (!fresh && had === null) return; // the mouse is on the things themselves
+    const free = [...box.querySelectorAll('button:enabled')];
+    (free.find((b) => b.dataset.id === had) ?? free.find((b) => b.classList.contains('strong')) ?? free[0]).focus({ preventScroll: true });
+  },
   /** News that everybody should see, for a moment. */
   tell(text) {
     clearTimeout(ui.telling);
@@ -117,7 +150,7 @@ function showStill(text) {
   $('world').hidden = true;
   ui.walkKeys.hidden = ui.moreKeys.hidden = $('found').hidden = true;
   ui.action.hidden = true;
-  $('veil').hidden = $('enter').hidden = $('call').hidden = $('sound').hidden = $('hear').hidden = $('bag').hidden = $('palette').hidden = $('quiz').hidden = $('secret').hidden = true;
+  $('veil').hidden = $('enter').hidden = $('call').hidden = $('sound').hidden = $('hear').hidden = $('bag').hidden = $('palette').hidden = $('quiz').hidden = $('puzzle').hidden = $('secret').hidden = true;
   $('still').hidden = false;
   $('still-text').textContent = text;
 }

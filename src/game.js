@@ -1,6 +1,6 @@
 import {
   AgXToneMapping, BufferAttribute, BufferGeometry, Fog, Group, IcosahedronGeometry, MathUtils, Mesh, PCFShadowMap, PerspectiveCamera,
-  Points, PointsMaterial, Quaternion, Raycaster, RepeatWrapping, Scene, Timer, Vector3, WebGLRenderer,
+  Points, PointsMaterial, Quaternion, Raycaster, RepeatWrapping, Scene, Timer, Vector2, Vector3, WebGLRenderer,
 } from 'three';
 import { createArrival, GATE } from './arrival.js';
 import { createCellar } from './cellar.js';
@@ -276,6 +276,8 @@ export async function startGame(canvas, ui) {
   const input = createInput(canvas, ui.action);
   const say = (text) => { ui.status.textContent = text; };
   const ray = new Raycaster();
+  const finger = new Raycaster(); // the mouse, at a puzzle
+  const mouse = new Vector2();
   const done = { red: 0, blue: 0 }; // progress of each hand action
   const head = new Vector3();
   const back = new Vector3();
@@ -357,6 +359,9 @@ export async function startGame(canvas, ui) {
     const [model, cloth, kept, , others] = await Promise.all([loadModel('works'), surfaces.loadLight('cloth.webp', true), surfaces.loadLight('memory.webp', true), surfaces.hang(), service?.shown().catch(() => []) ?? []]);
     const made = createWorks(model, { surfaces, wave: worksWave, powder, sound, solid: garden.solid, boxes: ABOVE.filter((b) => b.height), cloth, kept, memory: createMemory(shelf(), others.map((o) => o.drawing)), world: canvas });
     ui.quiz(answerDoor, playing.signal);
+    ui.onPuzzle(tinker, playing.signal);
+    canvas.addEventListener('pointerdown', (e) => { const id = touched(e); if (id) tinker(id); }, { signal: playing.signal });
+    canvas.addEventListener('pointermove', (e) => { canvas.classList.toggle('useful', Boolean(touched(e))); }, { signal: playing.signal });
     ui.easel(made.easel, handIn, playing.signal, Boolean(service));
     await renderer.compileAsync(made.group, camera, scene);
     scene.add(made.group);
@@ -460,6 +465,7 @@ export async function startGame(canvas, ui) {
       say(works.use(what));
       if (what === 'cloth') { ui.paint(true); works.easel.eye = camera; canvas.focus({ preventScroll: true }); }
       if (what === 'door' && works.riddle.whole) ui.ask(true);
+      ui.puzzle(works.puzzle);
       gladden();
       return;
     }
@@ -489,6 +495,29 @@ export async function startGame(canvas, ui) {
   }
 
   const gladden = () => { if (works.glad) { pofi.cheer(); nextWord = 0.3; } };
+
+  /** What of a puzzle is under the mouse: the name of what it does, or undefined. */
+  function touched(e) {
+    if (!works?.puzzle || bent < 0.9) return undefined;
+    mouse.set((e.clientX / canvas.clientWidth) * 2 - 1, 1 - (e.clientY / canvas.clientHeight) * 2);
+    finger.setFromCamera(mouse, camera);
+    return finger.intersectObjects(works.hits, false)[0]?.object.userData.act;
+  }
+
+  /** Something is done at a puzzle, with a button or on the thing itself. */
+  function tinker(id) {
+    if (!works.puzzle) return;
+    if (id === 'leave') {
+      works.leave();
+      canvas.focus({ preventScroll: true });
+    } else {
+      const words = works.solve(id);
+      if (words) say(words);
+      gladden();
+    }
+    ui.puzzle(works.puzzle);
+    progress();
+  }
 
   /** What the visitor told the door; null: nothing, they went away. */
   function answerDoor(poet) {
@@ -869,7 +898,7 @@ export async function startGame(canvas, ui) {
   function walk(dt) {
     const axis = (show && show !== 'back') || touring() || works?.painting ? { x: 0, z: 0 } : input.axis();
     const moving = Boolean(axis.x || axis.z);
-    if (moving && works?.looking) { works.leave(); ui.ask(false); }
+    if (moving && works?.looking) { works.leave(); ui.ask(false); ui.puzzle(null); }
     const me = visitor.group.position;
     const dir = {
       x: -Math.sin(yaw) * axis.z + Math.cos(yaw) * axis.x,
@@ -984,7 +1013,7 @@ export async function startGame(canvas, ui) {
   }
 
   function film(dt) {
-    if (works?.painting) input.look.x = input.look.y = 0;
+    if (works?.painting || works?.puzzle) input.look.x = input.look.y = 0;
     yaw -= input.look.x * 0.0045;
     if (beckon > 0) {
       // Once, to where the daylight comes in
@@ -1051,6 +1080,7 @@ export async function startGame(canvas, ui) {
     own.turn.copy(camera.quaternion);
     camera.position.copy(works.view.from);
     if (works.painting) camera.position.y += Math.max(0, 1.5 / camera.aspect - 1) * 2.4; // a narrow window needs to see all of it too
+    if (works.puzzle) camera.position.sub(works.view.to).multiplyScalar(Math.max(1, 1.5 / camera.aspect)).add(works.view.to);
     camera.lookAt(works.view.to);
     camera.position.lerpVectors(own.place, camera.position, k);
     camera.quaternion.copy(own.turn.slerp(camera.quaternion, k));

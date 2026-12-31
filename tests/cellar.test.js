@@ -69,6 +69,7 @@ test('in the great hall everything can be walked up to, and the hall is closed',
   const places = reach({ x: LIFT.x1 - 0.6, z: LIFT.z }, ABOVE);
   assert.ok(near(places, WORKS.start[0], WORKS.start[2] - 0.8));
   for (const [name, { at: [x, , z], side }] of Object.entries(WORKS.stations)) if (x < WORKS.hall.maxX) assert.ok(near(places, x, z + side * 0.7), name);
+  for (const [name, { at: [x, , z], side }] of Object.entries(WORKS.puzzles)) assert.ok(near(places, x, z + side * 0.85), name);
   for (const s of [-1, 1]) assert.ok(near(places, WORKS.stop, WORKS.belt.z + s * 1.9), 'both sides of the cloth');
   const { hall: h } = WORKS;
   assert.ok((h.maxX - h.minX) * (h.maxZ - h.minZ) * WORKS.high >= 9999, 'ten thousand cubic metres');
