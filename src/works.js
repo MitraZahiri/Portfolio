@@ -2,11 +2,14 @@ import {
   AdditiveBlending, CanvasTexture, Color, CylinderGeometry, Group, MathUtils, Mesh, MeshBasicMaterial, MeshStandardMaterial, Plane, PlaneGeometry, RepeatWrapping, SphereGeometry, Sprite,
   SpriteMaterial, Vector3,
 } from 'three';
-import { createCloth, EMPTY, LONG, WIDE } from './cloth.js';
-import { createEasel } from './easel.js';
+import { createCloth, EMPTY, KEPT, LONG, WIDE } from './cloth.js';
+import { createEasel, drawStroke } from './easel.js';
 import { LIFT, WORKS } from './layout.js';
 import { play, PLAYERS, STEP } from './music.js';
-import { drawProgram, PROGRAMS } from './screens.js';
+import { code } from './oled.js';
+import { PICTURES, showPicture } from './pictures.js';
+import { createRiddle, PIECES } from './riddle.js';
+import { drawPiece, drawProgram, PROGRAMS } from './screens.js';
 import TINTS from './tints.json' with { type: 'json' };
 
 const { damp, lerp, smoothstep } = MathUtils;
@@ -16,17 +19,23 @@ const AIR = new Color('#2a2a2c');
 const BRIGHT = new Color(1.5, 1.46, 1.4); // cloth under the lamps
 const ABOVE = 0.012; // the cloth over the belt
 const OVER = { from: new Vector3(STOP, BELT.y + 2.62, BELT.z - 0.95), to: new Vector3(STOP, BELT.y, BELT.z - 0.27) };
-const NEAR = { python: 0.95, js: 0.95, cpp: 0.95, scope: 0.8, meter: 0.5 }; // how near the camera goes to a screen
+const NEAR = { python: 0.95, js: 0.95, cpp: 0.95, scope: 0.8, meter: 0.5, me: 1.6, ship: 1.5 }; // how near the camera goes to a screen
+const { door: DOOR, den: DEN, me: ME, panels: PANELS } = WORKS;
+const CODED = ['me', 'ship']; // stations that show what a picture is made of
+const SHOW = ['face2', 'ship', 'me', 'balcony', 'face1', 'face3']; // on the computers
+const DREAM = 7; // seconds for a program, and as many for a picture
 const NAMES = { python: 'the Python program', js: 'the JavaScript program', cpp: 'the C++ program' };
 
 /**
- * The great hall over the lift: a line that carries ten metres of cloth, with one empty piece for
- * the visitor; computers, instruments and measuring things around it. The rules are in cloth.js and
- * music.js, the shapes and the light come from tools/blender/works.py.
+ * The great hall over the lift: two lines with the way between them. One carries a cloth with an empty
+ * piece for the visitor, the other what was drawn before. Around them computers, instruments and measuring
+ * things, and a door to a small room full of pictures made of code. The rules are in cloth.js, riddle.js,
+ * memory.js and music.js, the shapes and the light come from tools/blender/works.py.
  */
-export function createWorks(model, { surfaces, wave, powder, sound, solid, boxes, cloth: painted, world }) {
+export function createWorks(model, { surfaces, wave, powder, sound, solid, boxes, cloth: painted, kept: linen, memory, world }) {
   const group = new Group();
   const line = createCloth({ ...BELT, stop: STOP });
+  const riddle = createRiddle();
   const easel = createEasel(world, line, { x: STOP, y: BELT.y + ABOVE, z: BELT.z });
   const owned = [];
   const own = (x) => { owned.push(x); return x; };
@@ -44,7 +53,7 @@ export function createWorks(model, { surfaces, wave, powder, sound, solid, boxes
       g.setAttribute('light', g.attributes.color);
       g.deleteAttribute('color');
       if (name.startsWith('night')) { mesh.material = night; return; }
-      const free = part.name === 'walls' || part.name === 'start';
+      const free = ['walls', 'start', 'seal'].includes(part.name);
       const key = name + free;
       if (!made.has(key)) made.set(key, surfaces.make(name, 'points', free ? wave.free : wave.mild));
       mesh.material = made.get(key);
@@ -91,6 +100,13 @@ export function createWorks(model, { surfaces, wave, powder, sound, solid, boxes
     group.add(b, s);
   }
   const lamps = WORKS.lamps.map(([x, y, z]) => ({ x, y, z, power: 1 }));
+  { // and one in the small room
+    const [x, y, z] = [(DEN.minX + DEN.maxX) / 2, DEN.high - 0.66, (DEN.minZ + DEN.maxZ) / 2];
+    const b = new Mesh(ball, bulb);
+    b.position.set(x, y, z);
+    group.add(b);
+    lamps.push({ x, y, z, power: 1 });
+  }
 
   // --- the belt, with a seam every 45 cm
   const rubber = sheet(128, 128);
@@ -108,13 +124,48 @@ export function createWorks(model, { surfaces, wave, powder, sound, solid, boxes
   const long = BELT.to - BELT.from;
   rubber.map.repeat.set(long / 0.45, 4);
   const lit = (map, more) => own(new MeshStandardMaterial({ map, roughness: 0.9, envMap: surfaces.environment, envMapIntensity: 0.5, ...more }));
-  add(new PlaneGeometry(long, BELT.hw * 2 - 0.02).rotateX(-Math.PI / 2), lit(rubber.map), [(BELT.from + BELT.to) / 2, BELT.y + 0.002, BELT.z]);
+  const black = lit(rubber.map);
+  for (const z of [BELT.z, WORKS.other]) add(new PlaneGeometry(long, BELT.hw * 2 - 0.02).rotateX(-Math.PI / 2), black, [(BELT.from + BELT.to) / 2, BELT.y + 0.002, z]);
 
-  // --- the cloth: its front goes ahead, and whoever stands at the line reads it from there
+  // --- the cloth: its front goes ahead, and whoever stands on the way between the lines reads it from there
   const ends = [new Plane(new Vector3(1, 0, 0), -BELT.from), new Plane(new Vector3(-1, 0, 0), BELT.to)];
   painted.flipY = true;
   painted.anisotropy = 8;
   const cloth = add(new PlaneGeometry(LONG, WIDE).rotateX(-Math.PI / 2).rotateY(Math.PI), own(new MeshBasicMaterial({ map: painted, color: BRIGHT, fog: false, clippingPlanes: ends })), [0, BELT.y + ABOVE, BELT.z]);
+  // The other one is turned round, because it lies on the other side of the way
+  linen.flipY = true;
+  linen.anisotropy = 8;
+  const old = add(new PlaneGeometry(LONG, WIDE).rotateX(-Math.PI / 2), own(new MeshBasicMaterial({ map: linen, color: BRIGHT, fog: false, clippingPlanes: ends })), [0, BELT.y + ABOVE, WORKS.other]);
+  const drawn = sheet(4096, Math.round((4096 * WIDE) / LONG));
+  const layer = own(new MeshBasicMaterial({ map: drawn.map, color: BRIGHT, fog: false, transparent: true, depthWrite: false, clippingPlanes: ends, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
+  add(new PlaneGeometry(LONG, WIDE).rotateX(-Math.PI / 2), layer, [0, 0.003, 0], old).renderOrder = 1;
+  /** Everything that was drawn here before, the newest first; what is still free says so. */
+  function remember() {
+    const { pen, w, h, map } = drawn;
+    const k = w / LONG;
+    pen.clearRect(0, 0, w, h);
+    const { drawings } = memory;
+    KEPT.at.forEach((middle, i) => {
+      // Read from the way it begins at the end of the cloth that comes last out of the machine
+      const [x, y, pw, ph] = [(LONG - KEPT.at[KEPT.at.length - 1 - i] - KEPT.w / 2) * k, ((WIDE - KEPT.h) / 2) * k, KEPT.w * k, KEPT.h * k];
+      pen.save();
+      pen.translate(x, y);
+      if (drawings[i]) {
+        pen.beginPath();
+        pen.rect(16, 16, pw - 32, ph - 32);
+        pen.clip();
+        for (const stroke of drawings[i]) drawStroke(pen, stroke, pw, ph);
+      } else {
+        pen.fillStyle = 'rgb(94 78 58 / 0.6)';
+        pen.textAlign = 'center';
+        pen.textBaseline = 'middle';
+        ['still free', 'henüz boş', 'هنوز خالی'].forEach((text, n) => { pen.font = `italic 600 ${n === 2 ? 58 : 48}px Georgia, serif`; pen.fillText(text, pw / 2, ph / 2 + (n - 1) * 76); });
+      }
+      pen.restore();
+    });
+    map.needsUpdate = true;
+  }
+  remember();
   easel.sheet.material.clippingPlanes = ends;
   easel.sheet.material.color.copy(BRIGHT);
   easel.sheet.material.fog = false;
@@ -131,7 +182,7 @@ export function createWorks(model, { surfaces, wave, powder, sound, solid, boxes
     const { pen, w, map } = flag;
     pen.fillStyle = '#ebe2cf';
     pen.fillRect(0, 0, w, 1040);
-    pen.drawImage(easel.paper, 0, 0);
+    for (const stroke of memory.drawings[0]) drawStroke(pen, stroke, w, 900);
     RAINBOW.forEach((c, i) => { pen.fillStyle = c; pen.fillRect((i * w) / 7, 900, w / 7 + 1, 12); });
     pen.fillStyle = '#2a2320';
     pen.textAlign = 'center';
@@ -142,6 +193,71 @@ export function createWorks(model, { surfaces, wave, powder, sound, solid, boxes
     banner.visible = rod.visible = true;
     hung = 0;
   }
+
+  if (memory.drawings.length) hang(); // from the last visit
+
+  // --- pictures that are made of code, in their frames and over the door
+  const frames = [['me', ME[0], ME[1], ME[2] + 0.004, 's', ME[3], ME[3] * 1.2, '#ffdf8a'], ...PANELS.map(([name, x, y, z, side], i) => [name, x, y, z, side, 1.05, 1.4, ['#ff9d8a', '#8fd0ff', '#ffd257', '#d8a0ff', '#ffb070', '#8be39a'][i]])].map(([name, x, y, z, side, wide, tall, ink]) => {
+    const { w, h } = PICTURES[name];
+    const s = sheet(w * 6, h * 6);
+    const mesh = add(new PlaneGeometry(wide, tall).rotateY({ s: 0, n: Math.PI, w: -Math.PI / 2 }[side]), own(new MeshBasicMaterial({ map: s.map, color: new Color(1.25, 1.25, 1.25) })), [x, y, z]);
+    return { name, ink, mesh, ...s };
+  });
+  /** As dots of light, or written with the bytes it is made of. */
+  function develop({ name, ink, pen, w, h, map }, bytes) {
+    pen.globalCompositeOperation = 'source-over';
+    pen.fillStyle = '#080b0d';
+    pen.fillRect(0, 0, w, h);
+    if (bytes) {
+      pen.fillStyle = '#fff';
+      pen.font = '700 11px Consolas, ui-monospace, monospace';
+      pen.textBaseline = 'top';
+      pen.textAlign = 'left';
+      const rows = code(PICTURES[name], Math.floor(w / pen.measureText('0').width));
+      for (let y = 0; y * 10 < h; y++) pen.fillText(rows[y % rows.length], 0, y * 10);
+      // Bright where there is light, dim where there is none
+      const light = document.createElement('canvas');
+      [light.width, light.height] = [w, h];
+      const p = light.getContext('2d');
+      p.fillStyle = '#26343b';
+      p.fillRect(0, 0, w, h);
+      showPicture(p, name, 0, 0, w, h, ink);
+      pen.globalCompositeOperation = 'multiply';
+      pen.drawImage(light, 0, 0);
+    } else showPicture(pen, name, 0, 0, w, h, ink);
+    pen.globalCompositeOperation = 'source-over';
+    map.needsUpdate = true;
+  }
+  frames.forEach((f) => develop(f, false));
+  let bared = null; // the picture whose code can be seen
+  function bare(what) {
+    if (what === bared) return;
+    const touched = (f) => (f.name === 'me') === (what === 'me') || (f.name === 'me') === (bared === 'me');
+    const was = bared;
+    bared = what;
+    for (const f of frames) if (what ? touched(f) : (f.name === 'me') === (was === 'me')) develop(f, Boolean(what) && (f.name === 'me') === (what === 'me'));
+  }
+
+  const [above, across, up] = DOOR.screen;
+  const lintel = sheet(1152, 384);
+  const over = add(new PlaneGeometry(across, up).rotateY(-Math.PI / 2), own(new MeshBasicMaterial({ map: lintel.map, color: new Color(1.4, 1.4, 1.4) })), [hall.maxX - 0.068, above, DOOR.z]);
+  over.name = 'lintel';
+  /** The three pieces as they are read now, from left to right. */
+  function drawLintel() {
+    const { pen, w, h, map } = lintel;
+    pen.fillStyle = '#080b0d';
+    pen.fillRect(0, 0, w, h);
+    PIECES.forEach((p, i) => {
+      const reading = riddle.reading(p);
+      showPicture(pen, `word${i + 1}`, (i * w) / 3, 0, w / 3, h, reading === 'right' ? '#ffdf8a' : '#e0694f', reading);
+      if (riddle.whole) return;
+      pen.fillStyle = reading === 'right' ? '#ffdf8a' : '#e0694f';
+      pen.fillRect((i * w) / 3 + 20, h - 10, w / 3 - 40, 4);
+    });
+    map.needsUpdate = true;
+  }
+  drawLintel();
+  let lift = 0; // how far the door is up
 
   // --- screens and dials
   const glass = (w, h, wide, tall, [x, y, z], side) => {
@@ -168,7 +284,17 @@ export function createWorks(model, { surfaces, wave, powder, sound, solid, boxes
   block(cx, HIGH - 0.3, cz, w + 1, 1, d + 1);
   block(cx, 0, hall.minZ - 0.5, w + 1, HIGH, 0.5);
   block(cx, 0, hall.maxZ + 0.5, w + 1, HIGH, 0.5);
-  block(hall.maxX + 0.5, 0, cz, 0.5, HIGH, d + 1);
+  const [g0, g1] = [DOOR.z - DOOR.hw, DOOR.z + DOOR.hw];
+  for (const [a, b] of [[hall.minZ - 1, g0], [g1, hall.maxZ + 1]]) block(hall.maxX + 0.2, 0, (a + b) / 2, 0.2, HIGH, (b - a) / 2);
+  block(hall.maxX + 0.2, DOOR.high, DOOR.z, 0.2, HIGH - DOOR.high, DOOR.hw);
+  block(hall.maxX + 0.2, 0, DOOR.z, 0.2, DOOR.high, DOOR.hw);
+  const shut = solids.at(-1);
+  { // the small room
+    const [mx, mz, w2, d2] = [(DEN.minX + DEN.maxX) / 2, (DEN.minZ + DEN.maxZ) / 2, (DEN.maxX - DEN.minX) / 2, (DEN.maxZ - DEN.minZ) / 2];
+    block(mx, DEN.high - 0.12, mz, w2 + 0.4, 0.5, d2 + 0.4);
+    block(DEN.maxX + 0.2, 0, mz, 0.3, DEN.high, d2 + 0.4);
+    for (const s of [-1, 1]) block(mx, 0, mz + s * (d2 + 0.2), w2 + 0.4, DEN.high, 0.3);
+  }
   for (const [a, b] of [[hall.minZ - 1, shaft[0]], [shaft[1], hall.maxZ + 1]]) block(hall.minX - 0.2, 0, (a + b) / 2, 0.2, HIGH, (b - a) / 2);
 
   const place = { lamps, slope: false };
@@ -190,9 +316,11 @@ export function createWorks(model, { surfaces, wave, powder, sound, solid, boxes
   let ticked = -1;
   let together = false;
   let look = 0; // seconds of a close look that are left
+  let glad = false;
 
   function label(what) {
-    if (PROGRAMS[what]) return `Press E to run ${NAMES[what]}`;
+    if (PROGRAMS[what]) return riddle.reading(what) === 'right' ? `Press E to run ${NAMES[what]}` : 'Press E to read the code another way';
+    if (CODED.includes(what)) return 'Press E to see what this picture is made of';
     if (what === 'scope') return `Press E to turn the oscilloscope ${scope ? 'off' : 'on'}`;
     if (what === 'meter') return 'Press E to measure the electricity';
     return `Press E to ${playing.has(what) ? 'stop' : 'play'} the ${what}`;
@@ -256,7 +384,28 @@ export function createWorks(model, { surfaces, wave, powder, sound, solid, boxes
   drawScope(0);
 
   return {
-    group, line, place, solids, easel, playing,
+    group, line, place, solids, easel, playing, riddle,
+    /** Something went well: Pofi is glad about it. Asked once. */
+    get glad() { const was = glad; glad = false; return was; },
+    /** The door is up. */
+    get opened() { return riddle.open; },
+    /** The code of a picture can be seen. */
+    get bared() { return bared !== null; },
+    /** Who wrote the line? Returns what to say. */
+    answer(poet) {
+      if (riddle.answer(poet)) {
+        shut.position.y = -60;
+        shut.updateMatrixWorld();
+        glad = true;
+        party = 4;
+        look = 3.4;
+        sound.strike('thunk', at.set(hall.maxX, 1.5, DOOR.z), 0.9, 0.7);
+        [392, 523, 659, 784].forEach((freq, i) => sound.tone(at, { type: 'triangle', freq, lasts: 1.2, volume: 0.14, when: 0.14 * i }));
+        return 'Rumi. When I saw you, what could not be came to be. The door goes up.';
+      }
+      sound.strike('clunk', at.set(hall.maxX, 1.5, DOOR.z), 0.4, 0.8);
+      return 'No, it is not that one. The same line hangs in a frame, somewhere in this hall.';
+    },
     get painting() { return line.stage === 'painting'; },
     /** Something with a screen or a dial is worth a close look. */
     get looking() { return look > 0; },
@@ -266,7 +415,8 @@ export function createWorks(model, { surfaces, wave, powder, sound, solid, boxes
 
     find(me, spot) {
       spot.label = '';
-      if (line.stage === 'painting' || look > 0) return;
+      if (line.stage === 'painting') return;
+      const close = look > 0; // then only a computer that still reads its code in a wrong way wants another E
       const take = (what, [x, y, z], reachOf, text) => { Object.assign(spot, { what, x, z, reach: reachOf, label: text }); spot.mark.set(x, y, z); };
       let best = Infinity;
       for (const [what, s] of Object.entries(STATIONS)) {
@@ -274,13 +424,15 @@ export function createWorks(model, { surfaces, wave, powder, sound, solid, boxes
         const far = Math.hypot(me.x - x, me.z - z - s.side * 0.7);
         if (far > 1.05 || far > best) continue;
         best = far;
-        take(what, [x, y + (what === 'setar' ? 0.1 : -0.02), z + s.side * 0.12], 2.6, label(what));
+        if (close && !(PIECES.includes(what) && riddle.reading(what) !== 'right')) continue;
+        take(what, close ? [x, y - 0.4, z + s.side * 0.3] : [x, y + (what === 'setar' ? 0.1 : -0.02), z + s.side * 0.12], 2.6, label(what));
       }
-      if (best < Infinity) return;
+      if (close || best < Infinity) return;
       if (line.stage === 'still' && Math.hypot(me.x - START[0], me.z - START[2]) < 1.8) take('start', START, 2.4, 'Press E to start the line');
       // From both sides, all along the empty piece
       const off = Math.abs(me.z - BELT.z);
-      if (line.stage === 'here' && Math.abs(me.x - STOP) < 1.9 && off < 2.4) take('cloth', [STOP, BELT.y + 0.25, BELT.z + Math.sign(me.z - BELT.z) * 0.5], 4, 'Press E to paint on the cloth');
+      if (line.stage === 'here' && Math.abs(me.x - STOP) < 1.9 && off < 2.4) { take('cloth', [STOP, BELT.y + 0.25, BELT.z + Math.sign(me.z - BELT.z) * 0.5], 4, 'Press E to paint on the cloth'); return; }
+      if (!riddle.open && Math.hypot(me.x - hall.maxX + 0.9, me.z - DOOR.z) < 1.5) take('door', [hall.maxX - 0.1, 1.35, DOOR.z], 2.4, riddle.whole ? 'Press E to answer the door' : 'Press E to look at the door');
     },
 
     /** Returns what to say. */
@@ -289,20 +441,46 @@ export function createWorks(model, { surfaces, wave, powder, sound, solid, boxes
         const { at: [x, y, z], side } = STATIONS[what];
         this.view.from.set(x + 0.12, y + 0.1, z + side * NEAR[what]);
         this.view.to.set(x - (what === 'scope' ? 0.02 : 0), y, z);
-        look = 4;
+        look = CODED.includes(what) ? 14 : 4;
       }
       if (what === 'cloth') { this.view.from.copy(OVER.from); this.view.to.copy(OVER.to); }
       if (what === 'start') {
         line.start();
         pressed = 1;
         sound.strike('thunk', at.set(...START), 0.8, 1.2);
-        return 'The line runs. A long white cloth comes out of the machine, and children have painted on it.';
+        return memory.drawings.length ? 'Both lines run. One brings a white cloth with an empty piece, the other what you drew here before.' : 'Both lines run. One brings a white cloth with an empty piece, the other a cloth that waits for memories.';
       }
       if (what === 'cloth') {
         line.sit();
         return 'This piece is still empty. It is yours. Draw with the mouse, or with the arrow keys and the space bar.';
       }
+      if (what === 'door') {
+        this.view.from.set(hall.maxX - 4.4, 2.5, DOOR.z);
+        this.view.to.set(hall.maxX, 2.6, DOOR.z);
+        look = riddle.whole ? 3600 : 5; // as long as the question is open
+        sound.strike('clunk', at.set(hall.maxX, 1.3, DOOR.z), 0.4, 1.4);
+        return riddle.whole ? 'The line is whole. The door asks: who wrote it?' : `The door is shut. On the screen over it a line of writing is in three pieces, and ${riddle.right ? `only ${riddle.right} of them can be read` : 'none of them can be read'}. Each computer in the hall has one, and reads its code in a wrong way.`;
+      }
+      if (CODED.includes(what)) {
+        bare(what);
+        sound.tone(spotAt(what), { type: 'square', freq: 660, lasts: 0.08, volume: 0.05 });
+        return what === 'me' ? 'It is me, in 3840 bytes. I made the tool that turns pictures into code.' : 'Every picture in this room is C code: my painted stones, one bit for every dot of light.';
+      }
+      if (PROGRAMS[what] && riddle.reading(what) !== 'right') {
+        const news = riddle.turn(what);
+        drawLintel();
+        const c = computers.find((x) => x.what === what);
+        c.drawn = -1;
+        sound.tone(spotAt(what), { type: 'square', freq: news === 'wrong' ? 330 : 880, lasts: 0.09, volume: 0.05 });
+        if (news === 'wrong') return 'The same bytes, read another way. No, this is still noise.';
+        glad = true;
+        party = 2;
+        if (what === 'cpp') stars = 6;
+        if (what === 'python') bow = 2.2;
+        return news === 'whole' ? 'That is it! The line is whole now. The screen over the door shows all of it, and the door has a question.' : `That is it: a piece of handwriting. ${riddle.right} of 3 on the screen over the door.`;
+      }
       if (PROGRAMS[what]) {
+        glad = what === 'js';
         const c = computers.find((x) => x.what === what);
         c.ran = 0;
         sound.tone(spotAt(what), { type: 'square', freq: 880, lasts: 0.08, volume: 0.05 });
@@ -330,20 +508,24 @@ export function createWorks(model, { surfaces, wave, powder, sound, solid, boxes
     /** Done painting. Returns what to say. */
     finish() {
       if (!line.finish()) return 'The cloth waits. Nobody has to paint.';
+      const stays = memory.keep(line.strokes);
       hang();
       party = 6;
       sound.strike('bell', at.set(STOP, 3, BELT.z), 0.9);
       [523, 659, 784, 1047].forEach((freq, i) => sound.tone(at, { type: 'triangle', freq, lasts: 1.1, volume: 0.14, when: 0.12 * i }));
-      return 'Your picture goes along with the others, and it hangs on the wall now. Everybody wins.';
+      return `Your picture hangs on the wall now, and the other line will carry it. ${stays ? 'It is kept in this browser: it will be here when you come back.' : 'This browser keeps nothing, so it is only here today.'} Everybody wins.`;
     },
 
     /** The light around the thing that needs the visitor. Returns where Pofi waits. */
     guide(lost, t) {
-      const s = { still: START, here: [STOP, 0, BELT.z - 0.6] }[line.made ? '' : line.stage];
+      const next = riddle.hint();
+      const s = { still: START, here: [STOP, 0, BELT.z - 0.6] }[line.made ? '' : line.stage] ?? (next === 'door' ? [hall.maxX - 0.8, 0, DOOR.z] : next && STATIONS[next].at);
       const g = surfaces.guide.value;
       if (s) { g.x = s[0]; g.y = s[2]; }
       g.z += ((s && lost ? 1 + Math.sin(t * 2.6) * 0.6 : 0) - g.z) * 0.06;
-      return s ? { x: s[0] + 1.1, z: BELT.z - 2.3 } : null;
+      if (!s) return null;
+      if (s[0] > 58) return { x: s[0] - 0.7, z: DOOR.z + 1.2 };
+      return s[2] > 0 ? { x: s[0] + 1.3, z: s[2] - 1.3 } : { x: s[0] + 1.1, z: BELT.z - 2.3 };
     },
 
     /** How the air is up here. k: how much of it there is already, on the way up. */
@@ -360,6 +542,12 @@ export function createWorks(model, { surfaces, wave, powder, sound, solid, boxes
     update(dt, t, { inside, calm, me }) {
       if (!inside) { sound.drone('belt', at.set(STOP, 1, BELT.z), 0, 50); return null; }
       look = Math.max(0, look - dt);
+      if (!look) bare(null);
+      if (riddle.open && lift < 1) {
+        lift = calm ? 1 : Math.min(1, lift + dt / 2.6);
+        const y = smoothstep(lift, 0, 1) * (DOOR.high - 0.08);
+        parts.door.position.y = parts.seal.position.y = y;
+      }
       const before = line.front;
       const news = line.update(dt);
       let words = null;
@@ -367,10 +555,12 @@ export function createWorks(model, { surfaces, wave, powder, sound, solid, boxes
         sound.strike('clunk', at.set(STOP, 1, BELT.z), 0.5);
         words = line.made ? 'The cloth is back, with a new empty piece.' : 'The line stops. In the middle of the cloth one piece is still empty.';
       }
-      if (news === 'gone') easel.clean();
+      if (news === 'gone') { easel.clean(); remember(); }
       if (line.moving && line.front > before) rubber.map.offset.x = (rubber.map.offset.x - (line.front - before) / 0.45) % 1;
       cloth.visible = line.stage !== 'still';
       cloth.position.x = line.front - LONG / 2;
+      old.visible = cloth.visible;
+      old.position.x = cloth.position.x;
       easel.sheet.position.x = line.front - (EMPTY[0] + EMPTY[1]) / 2;
       easel.sheet.visible = cloth.visible && line.strokes.length > 0;
       easel.update(dt);
@@ -414,7 +604,15 @@ export function createWorks(model, { surfaces, wave, powder, sound, solid, boxes
           const [x, , z] = STATIONS[c.what].at;
           if (c.drawn >= 0 && Math.hypot(me.x - x, me.z - z) > 11) continue;
           c.drawn = tick;
-          drawProgram(c.pen, c.w, c.h, c.what, calm ? 1e3 : t, c.ran);
+          const n = PIECES.indexOf(c.what);
+          const beat = Math.floor(t / DREAM);
+          if (c.ran === null && riddle.reading(c.what) !== 'right') drawPiece(c.pen, c.w, c.h, { what: c.what, name: `word${n + 1}`, reading: riddle.reading(c.what), t: calm ? 0 : t, show: showPicture });
+          else if (c.ran === null && !riddle.whole) drawPiece(c.pen, c.w, c.h, { what: c.what, name: `word${n + 1}`, reading: 'right', t: 0, show: showPicture });
+          else if (c.ran === null && (beat + n) % 2) { // between two programs it shows a picture
+            c.pen.fillStyle = '#07110f';
+            c.pen.fillRect(0, 0, c.w, c.h);
+            showPicture(c.pen, SHOW[(Math.floor((beat + n) / 2) + n * 2) % SHOW.length], 0, 8, c.w, c.h - 16, PROGRAMS[c.what].ink);
+          } else drawProgram(c.pen, c.w, c.h, c.what, calm ? 1e3 : t, c.ran);
           c.map.needsUpdate = true;
         }
         if (scope && sound.wave(signal)) loud = damp(loud, signal.reduce((m, v) => Math.max(m, Math.abs(v)), 0), 9, 1 / 15);
@@ -433,6 +631,6 @@ export function createWorks(model, { surfaces, wave, powder, sound, solid, boxes
       }
       return words;
     },
-    dispose() { easel.dispose(); painted.dispose(); owned.forEach((x) => x.dispose()); },
+    dispose() { easel.dispose(); painted.dispose(); linen.dispose(); owned.forEach((x) => x.dispose()); },
   };
 }

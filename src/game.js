@@ -8,10 +8,11 @@ import { createGarden } from './garden.js';
 import { createTrack, nextStep, waitAt } from './guide.js';
 import { createInput } from './input.js';
 import { createJourney } from './journey.js';
-import { ABOVE, behindHouse, BOUNDS, CELLAR, DUCKED, GATEWAY, ground, HEDGES, HIDES, indoors, inGarden, inLift, JETS, LANDING, LIFT, onStair, OUTSIDE, RADIUS, RIDING, TALL, TRACK, TUBES, WORKS, YARD } from './layout.js';
+import { ABOVE, ABOVE_OPEN, ALOFT, behindHouse, BOUNDS, CELLAR, DUCKED, GATEWAY, ground, HEDGES, HIDES, indoors, inGarden, inLift, JETS, LANDING, LIFT, onStair, OUTSIDE, RADIUS, RIDING, TALL, TRACK, TUBES, WORKS, YARD } from './layout.js';
 import { open } from './lead.js';
 import { loadModel } from './load.js';
 import { createWays } from './maze.js';
+import { createMemory } from './memory.js';
 import { clampDt, isUnder, move, pushCrate } from './motion.js';
 import { createPlants } from './plants.js';
 import { createPofi } from './pofi.js';
@@ -44,6 +45,9 @@ const DOWNWARDS = createTrack([[HATCH.x, HATCH.z + 0.2], [HATCH.x, CELLAR.stair.
 /** Where the visitor walks during the ride: how far along it, and z. The gate is wide enough when they get there. */
 const PATH = [[0, 26], [0.55, 11.6], [0.68, 10.4], [1, 4.6]];
 const flat = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
+
+/** The browser may refuse to keep anything. */
+const shelf = () => { try { return localStorage; } catch { return null; } };
 
 /**
  * First the factory from outside, then in through the gate, then the room. When
@@ -345,8 +349,9 @@ export async function startGame(canvas, ui) {
 
   /** Fetched while the visitor goes down the stair. Until then the lift has nowhere to go. */
   async function prepareWorks() {
-    const [model, cloth] = await Promise.all([loadModel('works'), surfaces.loadLight('cloth.webp', true), surfaces.hang()]);
-    const made = createWorks(model, { surfaces, wave: worksWave, powder, sound, solid: garden.solid, boxes: ABOVE.filter((b) => b.height), cloth, world: canvas });
+    const [model, cloth, kept] = await Promise.all([loadModel('works'), surfaces.loadLight('cloth.webp', true), surfaces.loadLight('memory.webp', true), surfaces.hang()]);
+    const made = createWorks(model, { surfaces, wave: worksWave, powder, sound, solid: garden.solid, boxes: ABOVE.filter((b) => b.height), cloth, kept, memory: createMemory(shelf()), world: canvas });
+    ui.quiz(answerDoor, playing.signal);
     ui.easel(made.easel, () => leaveCloth(made.finish()), playing.signal);
     await renderer.compileAsync(made.group, camera, scene);
     scene.add(made.group);
@@ -449,7 +454,8 @@ export async function startGame(canvas, ui) {
     if (aloft) {
       say(works.use(what));
       if (what === 'cloth') { ui.paint(true); works.easel.eye = camera; canvas.focus({ preventScroll: true }); }
-      if (what === 'js') { pofi.cheer(); nextWord = 0.7; }
+      if (what === 'door' && works.riddle.whole) ui.ask(true);
+      gladden();
       return;
     }
     if (what === 'gate') ui.locked();
@@ -475,6 +481,20 @@ export async function startGame(canvas, ui) {
       powder.burst(point.set(CELLAR.main[0], CELLAR.main[1] + CELLAR.floor, CELLAR.main[2] + 0.2), '#ffe9a8', 40, { size: 0.12, lasts: 0.8, force: 2.6 });
       belowWave.start(reduced.matches);
     }
+  }
+
+  const gladden = () => { if (works.glad) { pofi.cheer(); nextWord = 0.3; } };
+
+  /** What the visitor told the door; null: nothing, they went away. */
+  function answerDoor(poet) {
+    ui.ask(false);
+    works.leave();
+    canvas.focus({ preventScroll: true });
+    if (!poet) return;
+    say(works.answer(poet));
+    ui.note(works.opened ? null : 'Not that one');
+    gladden();
+    progress();
   }
 
   /** Away from the cloth, and a look at the wall where the picture hangs now. */
@@ -512,12 +532,13 @@ export async function startGame(canvas, ui) {
       if (arrived) {
         aloft = arrived === 'up';
         below = sunk = !aloft;
+        bounds = aloft ? ALOFT : YARD;
         visited ||= aloft;
         progress();
         plan = 0;
-        say(aloft ? 'A huge hall, with a long line in the middle. There are poems and code on its walls, computers, and things that make music. It is grey, all but the paint.' : 'The basement again.');
+        say(aloft ? 'A huge hall, with two long lines and the way between them. There are poems and code on its walls, computers, and things that make music. It is grey, all but the paint.' : 'The basement again.');
       }
-      room.boxes = lift.moving ? RIDING : aloft ? ABOVE : below ? cellar.boxes(true) : upstairs;
+      room.boxes = lift.moving ? RIDING : aloft ? (works.opened ? ABOVE_OPEN : ABOVE) : below ? cellar.boxes(true) : upstairs;
     }
     me.y = storey(me, below);
     visitor.cellar = aloft ? works.place : below || me.y < -0.3 ? cellar.place : null;
@@ -556,6 +577,7 @@ export async function startGame(canvas, ui) {
   function upInTheWorks(dt, t) {
     const words = works.update(dt, t, { inside: aloft, calm: reduced.matches, me: visitor.group.position });
     if (words) { say(words); progress(); }
+    ui.secret(aloft && works.bared);
     stand = aloft ? works.guide(quiet > LOST_AFTER, t) : null;
   }
 
@@ -650,6 +672,7 @@ export async function startGame(canvas, ui) {
 
   /** Out of the bag, and as far as there is room. */
   function throwToy(name) {
+    if (ui.asking) return;
     if (!pofi.free || show || touring() || works?.painting || boarding || cellar?.lift.moving || toys.bag.where(name) !== 'bag' || toys.bag.out) return;
     const me = visitor.group.position;
     // The camera's way and a little to the right, or the visitor's own back would hide all of it
@@ -828,7 +851,7 @@ export async function startGame(canvas, ui) {
   function walk(dt) {
     const axis = (show && show !== 'back') || touring() || works?.painting ? { x: 0, z: 0 } : input.axis();
     const moving = Boolean(axis.x || axis.z);
-    if (moving) works?.leave();
+    if (moving && works?.looking) { works.leave(); ui.ask(false); }
     const me = visitor.group.position;
     const dir = {
       x: -Math.sin(yaw) * axis.z + Math.cos(yaw) * axis.x,
@@ -985,7 +1008,7 @@ export async function startGame(canvas, ui) {
     const under = below || Boolean(cellar?.opened && onStair(head));
     const inside = !under && indoors(head);
     const through = opened && Math.abs(head.x) < GATEWAY;
-    const here = inside ? BOUNDS : YARD;
+    const here = inside ? BOUNDS : aloft ? ALOFT : YARD;
     limit(head.x, back.x, here.minX + 0.2, here.maxX - 0.2);
     limit(head.z, back.z, here.minZ + 0.2, (through ? YARD : here).maxZ - 0.2);
     const lift = (below || aloft) && inLift(head) ? cellar.lift : null;

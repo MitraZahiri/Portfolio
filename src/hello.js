@@ -17,18 +17,21 @@ const TYPE = 0.045; // seconds for one letter
 const HOLD = 1.1; // seconds an answer stays before the next line
 const HEAD = 9; // seconds the head is shown
 const LINES = 9;
+const EACH = 3.4; // seconds for every picture that is made of code
+export const SHOWN = [['me', '#ffdf8a'], ['ship', '#8fd0ff'], ['face3', '#ff9d8a']];
 
 /** Where every line begins, in seconds, and how long one round takes. */
 export function schedule(lines = HELLO) {
   let at = 0;
   const starts = lines.map(([, code]) => { const from = at; at += code.length * TYPE + HOLD; return from; });
-  return { starts, typed: at, round: at + HEAD };
+  return { starts, typed: at, dreamt: at + HEAD, round: at + HEAD + SHOWN.length * EACH };
 }
 const PLAN = schedule();
 
 /** What stands on the screen after t seconds: lines of text, or how far the head has come (0 to 1). */
 export function screenAt(t) {
   const now = t % PLAN.round;
+  if (now >= PLAN.dreamt) return { head: 0, lines: [], since: now - PLAN.dreamt, picture: Math.floor((now - PLAN.dreamt) / EACH) };
   if (now >= PLAN.typed) return { head: Math.min(1, (now - PLAN.typed) / 2.6), lines: [], since: now - PLAN.typed };
   const lines = [];
   for (const [i, [name, code, answer]] of HELLO.entries()) {
@@ -63,13 +66,17 @@ function outline(pen, w, h) {
 
 const RAINBOW = ['#ff5a4a', '#ff9a3d', '#ffe04a', '#58ff9a', '#4ab8ff', '#7a6bff', '#d06bff'];
 
-/** Draws one moment. calm: everything at once, nothing moves. */
-export function drawScreen(pen, w, h, t, calm = false) {
+/** Draws one moment. calm: everything at once, nothing moves. show: draws one of the pictures. */
+export function drawScreen(pen, w, h, t, calm = false, show = null) {
   const now = calm ? { head: 1, lines: [], since: 5 } : screenAt(t);
   pen.fillStyle = '#04120a';
   pen.fillRect(0, 0, w, h);
   pen.textBaseline = 'top';
   pen.textAlign = 'left';
+  if (now.picture !== undefined) {
+    show?.(pen, SHOWN[now.picture][0], 0, h * 0.03, w, h * 0.94, SHOWN[now.picture][1]);
+    return;
+  }
   if (!now.head) {
     const size = h / 15;
     pen.font = `600 ${size}px ui-monospace, Consolas, monospace`;

@@ -1,10 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { ABOVE, BELOW, BOARDING, CELLAR, ground, inLift, LIFT, onStair, OPENED, OUTSIDE, RADIUS, RIDING, TALL, WORKS, YARD } from '../src/layout.js';
+import { ABOVE, ABOVE_OPEN, ALOFT, BELOW, BOARDING, CELLAR, ground, inLift, LIFT, onStair, OPENED, OUTSIDE, RADIUS, RIDING, TALL, WORKS, YARD } from '../src/layout.js';
 import { move } from '../src/motion.js';
 
 /** Everywhere somebody on foot can get to. */
-function reach(from, boxes) {
+function reach(from, boxes, bounds = YARD) {
   const step = 0.2;
   const start = [Math.round(from.x / step), Math.round(from.z / step)];
   const seen = new Set([start.join()]);
@@ -14,7 +14,7 @@ function reach(from, boxes) {
     for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
       const key = `${i + a},${k + b}`;
       if (seen.has(key)) continue;
-      const got = move({ x: i * step, z: k * step }, { x: a * step, z: b * step }, RADIUS, boxes, YARD, TALL);
+      const got = move({ x: i * step, z: k * step }, { x: a * step, z: b * step }, RADIUS, boxes, bounds, TALL);
       if (Math.hypot(got.x - (i + a) * step, got.z - (k + b) * step) > 0.01) continue;
       seen.add(key);
       queue.push([i + a, k + b]);
@@ -68,9 +68,22 @@ test('the lift can be walked into below, and out of it above, but never out of t
 test('in the great hall everything can be walked up to, and the hall is closed', () => {
   const places = reach({ x: LIFT.x1 - 0.6, z: LIFT.z }, ABOVE);
   assert.ok(near(places, WORKS.start[0], WORKS.start[2] - 0.8));
-  for (const [name, { at: [x, , z], side }] of Object.entries(WORKS.stations)) assert.ok(near(places, x, z + side * 0.7), name);
+  for (const [name, { at: [x, , z], side }] of Object.entries(WORKS.stations)) if (x < WORKS.hall.maxX) assert.ok(near(places, x, z + side * 0.7), name);
   for (const s of [-1, 1]) assert.ok(near(places, WORKS.stop, WORKS.belt.z + s * 1.9), 'both sides of the cloth');
   const { hall: h } = WORKS;
   assert.ok((h.maxX - h.minX) * (h.maxZ - h.minZ) * WORKS.high >= 9999, 'ten thousand cubic metres');
   for (const p of places) assert.ok(inLift(p) || (p.x > LIFT.x1 && p.x < h.maxX && p.z > h.minZ && p.z < h.maxZ), `${p.x}, ${p.z}`);
+});
+
+test('the way between the lines is wide, and the small room is shut until its door is open', () => {
+  const { door, den, stations, belt, other, columns } = WORKS;
+  assert.ok(Math.abs(belt.z - other) - belt.hw * 2 > 3.5);
+  assert.ok(Math.abs((belt.z + other) / 2 - (WORKS.hall.minZ + WORKS.hall.maxZ) / 2) < 0.01, 'in the middle of the hall');
+  assert.ok(columns.z.every((z) => Math.abs(z - belt.z) > 1.5 && Math.abs(z - other) > 1.5));
+  const start = { x: 58.6, z: door.z };
+  const behind = (p) => p.x > den.minX + 0.3;
+  assert.ok(!reach(start, ABOVE, ALOFT).some(behind));
+  const open = reach(start, ABOVE_OPEN, ALOFT);
+  assert.ok(near(open, stations.ship.at[0], stations.ship.at[2] + 0.7));
+  for (const p of open.filter(behind)) assert.ok(p.x < den.maxX && p.z > den.minZ && p.z < den.maxZ, `${p.x}, ${p.z}`);
 });

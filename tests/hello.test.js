@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { HELLO, schedule, screenAt } from '../src/hello.js';
+import { HELLO, schedule, screenAt, SHOWN } from '../src/hello.js';
 
 test('every hello is typed, answered, and then the head comes', () => {
-  const { starts, typed, round } = schedule();
+  const { starts, typed, dreamt, round } = schedule();
   assert.equal(starts.length, HELLO.length);
   assert.deepEqual([...starts].sort((a, b) => a - b), starts);
   for (const [i, [, code, answer]] of HELLO.entries()) {
@@ -13,7 +13,9 @@ test('every hello is typed, answered, and then the head comes', () => {
     assert.equal(lines.at(-1).text, answer);
     assert.equal(lines.at(-2).text, code);
   }
-  assert.equal(screenAt(round - 0.01).head, 1);
+  assert.equal(screenAt(dreamt - 0.01).head, 1);
+  assert.equal(screenAt(dreamt + 0.01).picture, 0);
+  assert.equal(screenAt(round - 0.01).picture, SHOWN.length - 1); // and pictures that are made of code
   assert.equal(screenAt(round + 0.01).head, 0);
 });
 

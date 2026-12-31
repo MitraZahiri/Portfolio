@@ -9,10 +9,7 @@ const ui = {
   lit() { $('found').classList.add('gone'); },
   /** A door that does not open yet says so, for a moment. */
   locked() {
-    const { action } = ui;
-    clearTimeout(ui.waiting);
-    action.dataset.note = 'Not open yet';
-    ui.waiting = setTimeout(() => delete action.dataset.note, 1800);
+    ui.note('Not open yet');
   },
   /** Somebody calls: time for the speakers. */
   call(sound) {
@@ -66,6 +63,27 @@ const ui = {
     $('palette').hidden = !on;
     document.body.classList.toggle('painting', on);
   },
+  /** The door's question. done(poet) is called with the answer, or with null. */
+  quiz(done, signal) {
+    for (const b of $('quiz').querySelectorAll('button')) b.addEventListener('click', () => done(b.value || null), { signal });
+    addEventListener('keydown', (e) => { if (ui.asking && e.code === 'Escape') done(null); }, { signal });
+  },
+  ask(on) {
+    if ($('quiz').hidden === !on) return;
+    $('quiz').hidden = !on;
+    document.body.classList.toggle('asking', on);
+    if (on) $('quiz').querySelector('button').focus({ preventScroll: true });
+  },
+  get asking() { return !$('quiz').hidden; },
+  /** A few words under the E, for a moment. */
+  note(text) {
+    clearTimeout(ui.waiting);
+    if (!text) { delete ui.action.dataset.note; return; }
+    ui.action.dataset.note = text;
+    ui.waiting = setTimeout(() => delete ui.action.dataset.note, 2400);
+  },
+  /** Where the code in the pictures comes from: only for whoever looked closely. */
+  secret(on) { $('secret').hidden = !on; },
   /** The bark as a picture. way: in turns, 0 is straight ahead; null hides it. */
   hear(way, far = 0) {
     $('hear').hidden = way === null;
@@ -88,7 +106,7 @@ function showStill(text) {
   $('world').hidden = true;
   ui.walkKeys.hidden = ui.moreKeys.hidden = $('found').hidden = true;
   ui.action.hidden = true;
-  $('veil').hidden = $('enter').hidden = $('call').hidden = $('sound').hidden = $('hear').hidden = $('bag').hidden = $('palette').hidden = true;
+  $('veil').hidden = $('enter').hidden = $('call').hidden = $('sound').hidden = $('hear').hidden = $('bag').hidden = $('palette').hidden = $('quiz').hidden = $('secret').hidden = true;
   $('still').hidden = false;
   $('still-text').textContent = text;
 }

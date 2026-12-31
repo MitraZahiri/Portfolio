@@ -62,6 +62,16 @@
         <button id="undo" class="word" type="button">Undo</button>
         <button id="done" class="word strong" type="button">Done</button>
       </div>
+      <div id="quiz" class="palette quiz" role="group" aria-labelledby="quiz-title" hidden>
+        <p id="quiz-title">Who wrote this line?</p>
+        <button type="button" class="word" value="hafez">Hafez <span lang="fa" dir="rtl">حافظ</span></button>
+        <button type="button" class="word" value="saadi">Saadi <span lang="fa" dir="rtl">سعدی</span></button>
+        <button type="button" class="word" value="rumi">Rumi <span lang="fa" dir="rtl">مولانا</span></button>
+        <button type="button" class="word" value="">Look around first</button>
+      </div>
+      <a id="secret" class="secret" href="https://mitrazahiri.github.io/oled2c/" target="_blank" rel="noopener" hidden>
+        <code>static const uint8_t PROGMEM</code> You found the code. Make your own with OLED2C
+      </a>
       <button id="action" class="action" type="button" hidden><kbd>E</kbd></button>
 
       <div id="dark" class="dark" aria-hidden="true"></div>

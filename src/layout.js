@@ -82,6 +82,8 @@ export const HEDGES = PLAN.hedges.map((h) => box(...h, PLAN.tall));
 export const CAGES = PLAN.cages.map(([x, z]) => ({ x, z }));
 /** How far anybody can go once they are out of the gate: to the wall around the yard. */
 export const YARD = { minX: -42, maxX: 61, minZ: -44, maxZ: 57 };
+/** The small room behind the great hall lies a little further out. */
+export const ALOFT = { ...YARD, maxX: 69 };
 export const indoors = ({ x, z }) => Math.abs(x) < 10 && Math.abs(z) < 9.3;
 export const inGarden = ({ x, z }) => x > GARDEN.minX && x < GARDEN.maxX && z > GARDEN.minZ && z < GARDEN.maxZ;
 /** Half the way through the front gate. */
@@ -157,13 +159,20 @@ export const RIDING = [...SHAFT, ...posts(HALL.maxX, LX0), ...posts(LX1, LX1 + L
 /** The great hall above, with the line that carries the cloth. */
 export const WORKS = GREAT_HALL;
 const { hall: GREAT } = WORKS;
-export const ABOVE = [
+const { door: GATE, den: DEN } = WORKS;
+const OUT = GREAT.maxX;
+const LEAF = span(OUT, DEN.minX, GATE.z - GATE.hw, GATE.z + GATE.hw, 3);
+/** With its door open: into the small room, and no further. */
+export const ABOVE_OPEN = [
   ...SHAFT, ...posts(HALL.maxX, LX0), ...posts(LX1, LX1 + LT), LOW_DOOR,
-  span(GREAT.minX - 1, GREAT.minX, GREAT.minZ - 1, LZ - LS), span(GREAT.minX - 1, GREAT.minX, LZ + LS, GREAT.maxZ + 1), span(GREAT.maxX, GREAT.maxX + 1, GREAT.minZ - 1, GREAT.maxZ + 1),
+  span(GREAT.minX - 1, GREAT.minX, GREAT.minZ - 1, LZ - LS), span(GREAT.minX - 1, GREAT.minX, LZ + LS, GREAT.maxZ + 1),
+  span(OUT, DEN.minX, GREAT.minZ - 1, GATE.z - GATE.hw), span(OUT, DEN.minX, GATE.z + GATE.hw, GREAT.maxZ + 1),
+  span(DEN.maxX, DEN.maxX + 1, DEN.minZ - 1, DEN.maxZ + 1), span(DEN.minX, DEN.maxX, DEN.minZ - 1, DEN.minZ), span(DEN.minX, DEN.maxX, DEN.maxZ, DEN.maxZ + 1),
   span(GREAT.minX - 1, GREAT.maxX + 1, GREAT.minZ - 1, GREAT.minZ), span(GREAT.minX - 1, GREAT.maxX + 1, GREAT.maxZ, GREAT.maxZ + 1),
   ...WORKS.boxes.map((b) => box(...b)),
   ...WORKS.columns.x.flatMap((x) => WORKS.columns.z.map((z) => box(x, z, 0.17, 0.17))),
 ];
+export const ABOVE = [...ABOVE_OPEN, LEAF];
 /** On the stair, or behind the small door. */
 export const onStair = ({ x, z }) => x > SX0 - 0.05 && x < SX1 + 0.05 && z > -21 && z < STAIR.foot;
 /** How high the ground is. below: whoever stands there has gone down the stair. */

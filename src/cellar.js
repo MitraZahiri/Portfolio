@@ -2,6 +2,7 @@ import { AdditiveBlending, BoxGeometry, CanvasTexture, CircleGeometry, Color, Cy
 import { BELOW, BOARDING, CELLAR, ground, OPENED, OUTSIDE } from './layout.js';
 import { drawScreen } from './hello.js';
 import { createLift } from './lift.js';
+import { showPicture } from './pictures.js';
 import { BAND, createPlant, VOLTS } from './plant.js';
 
 const { clamp, damp, lerp, smoothstep } = MathUtils;
@@ -46,8 +47,8 @@ export function createCellar(model, surfaces, wave, powder, sound, garden) {
       g.setAttribute('light', g.attributes.color);
       g.deleteAttribute('color');
       const cold = part.name === 'cold';
-      const key = name + cold;
-      if (!made.has(key)) made.set(key, surfaces.make(name, 'cellar', wave.mild, undefined, false, cold ? frost : null));
+      const key = name + (part.name === 'art' ? 'art' : cold);
+      if (!made.has(key)) made.set(key, surfaces.make(name, 'cellar', part.name === 'art' ? wave.free : wave.mild, undefined, false, cold ? frost : null));
       mesh.material = made.get(key);
     });
   }
@@ -443,7 +444,7 @@ export function createCellar(model, surfaces, wave, powder, sound, garden) {
       const tick = calm ? 0 : Math.floor(t * 12);
       if (awake > 0.01 && below && tick !== drawn) {
         drawn = tick;
-        drawScreen(inkPen, paper.width, paper.height, tick / 12, calm);
+        drawScreen(inkPen, paper.width, paper.height, tick / 12, calm, showPicture);
         screenMap.needsUpdate = true;
       }
       level(screenGlow, awake * 0.35);

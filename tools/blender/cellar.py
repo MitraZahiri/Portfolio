@@ -28,6 +28,7 @@ bpy.ops.wm.read_factory_settings(use_empty=True)
 shell = Part('shell')
 fine = Part('static')
 cold = Part('cold')  # frost will creep along these
+art = Part('art')  # illumination on the walls: it never lost its colour
 R = shuffle(11)
 FACE = (PI / 2, 0, 0)  # turns something that stands on y so that it looks along z
 
@@ -65,6 +66,26 @@ for x in (-3.6, 2.2):  # and two columns under them
     fine.box('concrete', (x, 0.12, -8.4), (0.62, 0.24, 0.62), bevel=0.03, segments=1)
     for k in range(6):
         fine.box('paint.yellow' if k % 2 else 'paint.dark', (x, 0.42 + k * 0.2, -8.4), (0.36, 0.2, 0.4), bevel=0.004, segments=1)
+
+# ---------------------------------------------------------------- illumination over the green, as in the room above
+def band(x0, z0, x1, z1, n):
+    long = math.hypot(x1 - x0, z1 - z0)
+    k = max(1, round(long / 1.3))
+    for i in range(k):
+        t = (i + 0.5) / k
+        x, z = x0 + (x1 - x0) * t + n[0] * 0.01, z0 + (z1 - z0) * t + n[2] * 0.01
+        art.picture('band', (x, 1.54, z), long / k, 0.42, n)
+        c = RAINBOW[len(art.pieces) // 2 % 7]  # and a line of powder paint in the seven colours under it
+        art.box(f'paint.{c}', (x, 1.275, z), (long / k, 0.075, 0.05) if n[2] else (0.05, 0.075, long / k), bevel=0)
+
+
+for a in ((X0, Z0, SX0, Z0, (0, 0, 1)), (SX1, Z0, X1, Z0, (0, 0, 1)), (X1, Z1, X0, Z1, (0, 0, -1)), (X0, Z1, X0, Z0, (1, 0, 0)), (X1, Z0, X1, LZ - LHW - 0.12, (-1, 0, 0)), (X1, LZ + LHW + 0.12, X1, Z1, (-1, 0, 0))):
+    band(*a)
+for name, x, y, z, r, n in (('shamsa1', -5.5, 2.62, Z0, 0.82, (0, 0, 1)), ('shamsa2', -3.6, 2.62, Z0, 0.56, (0, 0, 1)), ('shamsa1', -1.7, 2.62, Z0, 0.82, (0, 0, 1)), ('shamsa2', 4.95, 2.62, Z0, 0.6, (0, 0, 1)),
+                            ('shamsa2', -8.6, 2.2, Z1, 0.44, (0, 0, -1)), ('shamsa1', -5.6, 2.2, Z1, 0.44, (0, 0, -1)), ('shamsa2', 1.4, 2.2, Z1, 0.44, (0, 0, -1)), ('shamsa1', 5.4, 2.2, Z1, 0.44, (0, 0, -1)),
+                            ('shamsa1', X0, 2.2, -12.2, 0.44, (1, 0, 0)), ('shamsa2', X0, 2.2, -8.6, 0.44, (1, 0, 0)), ('shamsa1', X0, 2.2, -5.8, 0.44, (1, 0, 0)), ('shamsa2', X0, 2.2, -1.2, 0.44, (1, 0, 0)),
+                            ('shamsa2', X1, 2.2, -8.4, 0.44, (-1, 0, 0)), ('shamsa1', X1, 2.2, -5.0, 0.44, (-1, 0, 0)), ('shamsa2', X1, 2.2, -1.6, 0.44, (-1, 0, 0))):
+    art.picture(name, (x + n[0] * 0.012, y, z + n[2] * 0.012), r * 2, r * 2, n)
 
 # ---------------------------------------------------------------- the stair
 steps = 22
@@ -469,6 +490,7 @@ add_points(objects['shaft'], 0.4)
 add_points(objects['cabin'], 0.5)
 add_points(objects['static'], 0.9)
 add_points(objects['cold'], 0.5)
+add_points(objects['art'], 0.8)
 print('TRIANGLES', sum(len(p.vertices) - 2 for o in objects.values() for p in o.data.polygons), {n: sum(len(p.vertices) - 2 for p in o.data.polygons) for n, o in objects.items()})
 
 scene = bpy.context.scene
@@ -494,6 +516,10 @@ on = [light(f'lamp{i}', 'SPOT', 470, (1, 0.8, 0.55), (x, y + 0.02, z), spot_size
 on += [light('cabin', 'POINT', 26, (1, 0.8, 0.55), (lm, 2.12, LZ), shadow_soft_size=0.06), light('landing', 'SPOT', 90, (1, 0.8, 0.55), (X1 - 0.5, LD + 0.9, LZ), spot_size=2.4, spot_blend=0.8, shadow_soft_size=0.1)]
 on += [light('threshold', 'POINT', 60, (1, 0.83, 0.6), (LX1 + T + 0.9, WAY + 2.0, LZ), shadow_soft_size=0.2)]  # the hall above
 on += [light(f'shaft{k}', 'POINT', 22, (1, 0.8, 0.55), (lm + 0.3, y, LZ + 0.6), shadow_soft_size=0.1) for k, y in enumerate((3.6, WAY + 0.9, WAY + 2.3))]
+for i, (x, z, s) in enumerate(((-3.6, Z0, 1), (-7, Z1, -1), (3.4, Z1, -1))):  # the illumination is worth a lamp of its own
+    o = light(f'art{i}', 'AREA', 70, (1, 0.86, 0.66), (x, HIGH - 0.5, z + s * 2.2), shape='RECTANGLE', size=6, size_y=0.3)
+    o.rotation_euler = (at(x, 2.1, z) - at(x, HIGH - 0.5, z + s * 2.2)).to_track_quat('-Z', 'Y').to_euler()
+    on.append(o)
 on.append(light('fill', 'AREA', 80, (0.75, 0.85, 1), (-1.5, HIGH - 0.45, -6), shape='RECTANGLE', size=17, size_y=13))
 day = light('day', 'AREA', 260, (0.8, 0.9, 1), (S['x'], DEEP + 1.3, GATE - 0.25), shape='RECTANGLE', size=1.4, size_y=2.2)
 day.rotation_euler = (at(S['x'], 0.5, -14) - at(S['x'], DEEP + 1.3, GATE)).to_track_quat('-Z', 'Y').to_euler()
@@ -517,7 +543,7 @@ if 'preview' in args:
     scene.cycles.samples, scene.cycles.use_denoising = 14, True
     scene.render.resolution_x, scene.render.resolution_y = 960, 540
     only = [a[5:] for a in args if a.startswith('only=')]
-    for name, eye, target, lit in (('lift', (3.6, 1.8, -9.6), (8.2, 1.2, -11.2), True), ('cabin', (8.1, 1.7, -11.0), (9.6, 1.0, -11.6), True), ('stair', (-8.0, 2.3, -13.0), (-3.5, 1.0, -3), True), ('plant', (-1, 2.2, -8.2), (0.6, 1.3, 0), True), ('wheel', (-5.6, 1.9, -8.6), (-6.9, 1.3, -3), True),
+    for name, eye, target, lit in (('brick', (-1.5, 1.9, -8.6), (-3.6, 1.8, -13.4), True), ('south', (-6, 2.0, -8), (-3, 1.8, 2), True), ('lift', (3.6, 1.8, -9.6), (8.2, 1.2, -11.2), True), ('cabin', (8.1, 1.7, -11.0), (9.6, 1.0, -11.6), True), ('stair', (-8.0, 2.3, -13.0), (-3.5, 1.0, -3), True), ('plant', (-1, 2.2, -8.2), (0.6, 1.3, 0), True), ('wheel', (-5.6, 1.9, -8.6), (-6.9, 1.3, -3), True),
                                    ('turbine', (2.8, 2.0, -9.6), (5.2, 1.0, -5.5), True), ('board', (0.8, 1.9, -8.6), (3.6, 1.2, -13), True), ('dark', (-8.0, 2.3, -13.0), (-3.5, 1.0, -3), False)):
         if only and name not in only:
             continue
@@ -535,7 +561,14 @@ if 'bake' in args:
         for k in list(b.inputs['Metallic'].links):
             m.node_tree.links.remove(k)
         b.inputs['Metallic'].default_value = 0
-    for o in objects.values():
+    for name, o in sorted(objects.items(), key=lambda x: x[0] == 'art'):
+        if name == 'art':  # last, and as if nothing were cut out: a clear corner would take no light, and the whole picture would be dark
+            for m in o.data.materials:
+                shader = m.node_tree.nodes['Principled BSDF']
+                for what, plain in (('Alpha', 1), ('Base Color', (0.8, 0.8, 0.8, 1))):
+                    for k in list(shader.inputs[what].links):
+                        m.node_tree.links.remove(k)
+                    shader.inputs[what].default_value = plain
         dark = None
         for lit in (False, True):
             lamps(lit)

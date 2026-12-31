@@ -1,4 +1,6 @@
-/** The three computers in the great hall. Each knows one small program, and shows what comes out of it. */
+import { READINGS } from './oled.js';
+
+/** The three computers in the great hall. Each holds a piece of a picture made of code; once it reads it right, it knows one small program and shows pictures. */
 const INK = ['#ff5a4a', '#ff9a3d', '#ffe04a', '#58e08a', '#4ab8ff', '#7a6bff', '#d06bff'];
 export const PROGRAMS = {
   python: { name: 'rainbow.py', ink: '#8fd0ff', code: ['for colour in rainbow:', '    cloth.paint(colour)', '', 'print("yours now")'], says: 'The Python program runs: seven colours, one after the other.' },
@@ -6,6 +8,33 @@ export const PROGRAMS = {
   cpp: { name: 'night.cpp', ink: '#8be39a', code: ['for (int i = 0; i < 7; i++)', '  sky.hang(new Star);', '', 'std::cout << "look up";'], says: 'The C++ program runs: look up, it hangs stars under the roof.' },
 };
 const TYPE = 0.05; // seconds for one letter
+
+/** A piece of the riddle: the picture as this computer reads it now, and how. show: draws a picture into a box. */
+export function drawPiece(pen, w, h, { what, name, reading, t, show }) {
+  const right = reading === 'right';
+  const { ink } = PROGRAMS[what];
+  const size = h / 15;
+  pen.fillStyle = '#07110f';
+  pen.fillRect(0, 0, w, h);
+  pen.font = `600 ${size}px Consolas, ui-monospace, monospace`;
+  pen.textBaseline = 'top';
+  pen.fillStyle = '#6f8f86';
+  pen.fillText(`${name}.h  64 x 64`, w * 0.05, h * 0.04);
+  pen.strokeStyle = right ? '#8be39a' : '#ff7a5c';
+  pen.lineWidth = 3;
+  pen.strokeRect(w * 0.05, h * 0.15, h * 0.7, h * 0.7);
+  show(pen, name, w * 0.05 + 4, h * 0.15 + 4, h * 0.7 - 8, h * 0.7 - 8, right ? '#ffe4a0' : ink, reading);
+  const x = w * 0.05 + h * 0.74;
+  pen.fillStyle = '#6f8f86';
+  pen.fillText('read as', x, h * 0.2, w * 0.95 - x);
+  pen.fillStyle = right ? '#8be39a' : '#ff9a7c';
+  pen.fillText(READINGS[reading].name, x, h * 0.29, w * 0.97 - x);
+  pen.fillStyle = '#e8f3ec';
+  if (right) pen.fillText('that is it', x, h * 0.44, w * 0.97 - x);
+  else if (t % 1.4 < 0.95) pen.fillText('[ E ] other way', x, h * 0.44, w * 0.97 - x);
+  pen.fillStyle = '#4d655e';
+  pen.fillText('0x00, 0x3c, 0x7e, 0xff,', w * 0.05, h * 0.9, w * 0.9);
+}
 
 /** ran: seconds since E was pressed, or null while it has never run. t: seconds, for the typing. */
 export function drawProgram(pen, w, h, what, t, ran) {
