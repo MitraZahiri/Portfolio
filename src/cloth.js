@@ -1,11 +1,13 @@
 /**
- * The rules of the line in the great hall: ten metres of cloth that children
- * have painted come along it, and one piece in the middle is still empty.
+ * The rules of the two lines in the great hall. Ten metres of cloth come along each: one has an
+ * empty piece in the middle for whoever is there now, the other has four for what was drawn before.
  * Knows nothing about the page or three.js.
  */
 export const LONG = 10; // metres
 export const WIDE = 1.8;
 export const EMPTY = [4.2, 6.6]; // where nobody has painted yet, in metres from the front
+/** The four pieces of the other cloth: the middle of each, in metres from the front, and how large they are. */
+export const KEPT = { at: [1.25, 3.75, 6.25, 8.75], w: 1.92, h: 1.44 };
 const SPEED = 2.3;
 const ENOUGH = 0.22; // so much paint brings all the colour back
 const GRID = [40, 30];
