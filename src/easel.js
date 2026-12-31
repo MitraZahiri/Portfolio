@@ -1,25 +1,11 @@
 import { CanvasTexture, Mesh, MeshBasicMaterial, PlaneGeometry, RingGeometry, Vector3 } from 'three';
 import { EMPTY, WIDE } from './cloth.js';
+import { drawStroke } from './stroke.js';
 
 const [W, H] = [1200, 900];
 const LONG = EMPTY[1] - EMPTY[0];
 export const COLOURS = { red: '#d8261c', orange: '#f07a1c', yellow: '#f2c21a', green: '#2f9d45', blue: '#2468c8', indigo: '#4a36b8', violet: '#a63fc4', black: '#262322', white: '#fbf6ea' };
 export const SIZES = { small: 0.014, middle: 0.035, large: 0.08 }; // parts of the width
-
-/** One stroke, on a sheet of w by h. from: the point where it goes on. */
-export function drawStroke(pen, { colour, size, points }, w, h, from = 0) {
-  pen.lineCap = pen.lineJoin = 'round';
-  pen.strokeStyle = colour;
-  for (const [wide, strong] of [[1.12, 0.35], [0.94, 1]]) {
-    pen.globalAlpha = strong;
-    pen.lineWidth = size * w * wide;
-    pen.beginPath();
-    pen.moveTo(points[from][0] * w, points[from][1] * h);
-    for (let i = from; i < points.length; i++) pen.lineTo(points[i][0] * w + 0.01, points[i][1] * h);
-    pen.stroke();
-  }
-  pen.globalAlpha = 1;
-}
 
 /** The empty piece of the cloth: whatever is drawn on it with the mouse, a pen or the keys. y, z: the place of the cloth. */
 export function createEasel(world, line, { x, y, z }) {

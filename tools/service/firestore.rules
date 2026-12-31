@@ -1,0 +1,26 @@
+rules_version = '2';
+// Paste this into Firestore > Rules, with the user id of Mitra in place of OWNER_UID.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function owner() {
+      return request.auth != null && request.auth.uid == 'OWNER_UID';
+    }
+    // Nothing but a drawing: numbers, colours and brackets. No words, no names, no links.
+    function drawing() {
+      let d = request.resource.data;
+      return d.keys().hasOnly(['drawing', 'at']) && d.keys().hasAll(['drawing', 'at'])
+        && d.drawing is string && d.drawing.size() <= 20000
+        && d.drawing.matches('^\\[\\["#[0-9a-fA-F]{6}",[-0-9,"#a-fA-F\\[\\]]+\\]\\]$')
+        && d.at == request.time;
+    }
+    match /waiting/{id} {
+      allow create: if drawing();
+      allow read, delete: if owner();
+    }
+    match /shown/{id} {
+      allow list: if request.query.limit <= 12 || owner();
+      allow create: if owner() && drawing();
+      allow delete: if owner();
+    }
+  }
+}

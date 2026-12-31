@@ -61,6 +61,8 @@
         </div>
         <button id="undo" class="word" type="button">Undo</button>
         <button id="done" class="word strong" type="button">Done</button>
+        <button id="share" class="word strong" type="button" aria-describedby="share-note" hidden>Share with everybody</button>
+        <p id="share-note" hidden>Only the drawing is sent, no name. Mitra looks at it first.</p>
       </div>
       <div id="quiz" class="palette quiz" role="group" aria-labelledby="quiz-title" hidden>
         <p id="quiz-title">Who wrote this line?</p>
@@ -69,6 +71,7 @@
         <button type="button" class="word" value="rumi">Rumi <span lang="fa" dir="rtl">مولانا</span></button>
         <button type="button" class="word" value="">Look around first</button>
       </div>
+      <p id="news" class="news" role="status" hidden></p>
       <a id="secret" class="secret" href="https://mitrazahiri.github.io/oled2c/" target="_blank" rel="noopener" hidden>
         <code>static const uint8_t PROGMEM</code> You found the code. Make your own with OLED2C
       </a>

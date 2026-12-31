@@ -285,6 +285,20 @@ kbd {
 .painting #world { cursor: crosshair; }
 .painting :is(.bag, .walk-keys, .more-keys, .call) { display: none; }
 
+.palette #share-note { flex-basis: 100%; contain: inline-size; margin: 0; font-size: 0.875rem; text-align: center; }
+.news {
+  position: fixed;
+  left: 50%;
+  top: 4.5rem;
+  max-width: calc(100vw - 2rem);
+  margin: 0;
+  padding: 0.75rem 1.1rem;
+  border-radius: 0.6rem;
+  background: rgb(18 18 19 / 0.86);
+  color: var(--ink);
+  transform: translateX(-50%);
+}
+
 /* the question of the door, and the code behind the pictures */
 .quiz p { margin: 0; font-size: 1.125rem; }
 .quiz .word span { margin-inline-start: 0.4rem; }

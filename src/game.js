@@ -12,12 +12,14 @@ import { ABOVE, ABOVE_OPEN, ALOFT, behindHouse, BOUNDS, CELLAR, DUCKED, GATEWAY,
 import { open } from './lead.js';
 import { loadModel } from './load.js';
 import { createWays } from './maze.js';
-import { createMemory } from './memory.js';
+import { createMemory, pack } from './memory.js';
 import { clampDt, isUnder, move, pushCrate } from './motion.js';
 import { createPlants } from './plants.js';
 import { createPofi } from './pofi.js';
 import { createBeams, createPowder } from './powder.js';
 import { createRoom, LAMPS, MACHINE, PAINT } from './room.js';
+import SERVICE from './service.json';
+import { createService } from './service.js';
 import { bearing, createSound, warmth } from './sound.js';
 import { createSpirit } from './spirit.js';
 import { COLORS, createState } from './state.js';
@@ -45,6 +47,9 @@ const DOWNWARDS = createTrack([[HATCH.x, HATCH.z + 0.2], [HATCH.x, CELLAR.stair.
 /** Where the visitor walks during the ride: how far along it, and z. The gate is wide enough when they get there. */
 const PATH = [[0, 26], [0.55, 11.6], [0.68, 10.4], [1, 4.6]];
 const flat = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
+
+/** Where all visitors' drawings are kept, or null. */
+const service = createService(SERVICE);
 
 /** The browser may refuse to keep anything. */
 const shelf = () => { try { return localStorage; } catch { return null; } };
@@ -349,10 +354,10 @@ export async function startGame(canvas, ui) {
 
   /** Fetched while the visitor goes down the stair. Until then the lift has nowhere to go. */
   async function prepareWorks() {
-    const [model, cloth, kept] = await Promise.all([loadModel('works'), surfaces.loadLight('cloth.webp', true), surfaces.loadLight('memory.webp', true), surfaces.hang()]);
-    const made = createWorks(model, { surfaces, wave: worksWave, powder, sound, solid: garden.solid, boxes: ABOVE.filter((b) => b.height), cloth, kept, memory: createMemory(shelf()), world: canvas });
+    const [model, cloth, kept, , others] = await Promise.all([loadModel('works'), surfaces.loadLight('cloth.webp', true), surfaces.loadLight('memory.webp', true), surfaces.hang(), service?.shown().catch(() => []) ?? []]);
+    const made = createWorks(model, { surfaces, wave: worksWave, powder, sound, solid: garden.solid, boxes: ABOVE.filter((b) => b.height), cloth, kept, memory: createMemory(shelf(), others.map((o) => o.drawing)), world: canvas });
     ui.quiz(answerDoor, playing.signal);
-    ui.easel(made.easel, () => leaveCloth(made.finish()), playing.signal);
+    ui.easel(made.easel, handIn, playing.signal, Boolean(service));
     await renderer.compileAsync(made.group, camera, scene);
     scene.add(made.group);
     made.place.lamps.push(cellar.lift.lamp);
@@ -495,6 +500,19 @@ export async function startGame(canvas, ui) {
     ui.note(works.opened ? null : 'Not that one');
     gladden();
     progress();
+  }
+
+  /** Done at the cloth. share: Mitra gets it too, and may show it to everybody. */
+  function handIn(share) {
+    const { strokes } = works.line;
+    const sends = share && strokes.length > 0;
+    const drawing = sends ? pack(strokes) : null;
+    leaveCloth(works.finish(sends));
+    if (!sends) return;
+    service.send(drawing).then(
+      () => ui.tell('Sent. When Mitra says yes, everybody can see it here.'),
+      () => ui.tell('It could not be sent, but it is kept in this browser.'),
+    );
   }
 
   /** Away from the cloth, and a look at the wall where the picture hangs now. */

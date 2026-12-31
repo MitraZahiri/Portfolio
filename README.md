@@ -128,6 +128,8 @@ npm run build
 | `src/works.js`, `src/works.json` | the great hall, and the plan of it |
 | `src/cloth.js` | the rules of the two lines and of the empty piece |
 | `src/memory.js` | keeps what was drawn, in the visitor's own browser |
+| `src/service.js`, `src/service.json`, `tools/service/` | drawings shared by all visitors, once the service is connected, and its rules |
+| `approve.html`, `src/approve.js` | where new drawings are looked at before anybody else sees them |
 | `src/riddle.js` | the three pieces of code, and the question of the door |
 | `src/oled.js`, `src/oled/`, `src/pictures.js` | pictures as C code from OLED2C, and how to read them back, rightly and wrongly |
 | `src/easel.js` | painting on it with the mouse or the keys |

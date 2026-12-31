@@ -45,16 +45,20 @@ const ui = {
     }, { signal });
   },
   /** The palette. brush: { colour, size } is what the next stroke is drawn with. */
-  easel({ brush, undo }, done, signal) {
+  easel({ brush, undo }, done, signal, shared) {
     const all = [...$('palette').querySelectorAll('button[name]')];
     const mark = () => { for (const b of all) b.setAttribute('aria-pressed', brush[b.name] === b.value); };
     for (const b of all) b.addEventListener('click', () => { brush[b.name] = b.value; mark(); $('world').focus({ preventScroll: true }); }, { signal });
     mark();
     $('undo').addEventListener('click', () => { undo(); $('world').focus({ preventScroll: true }); }, { signal });
-    $('done').addEventListener('click', done, { signal });
+    $('done').addEventListener('click', () => done(false), { signal });
+    $('share').addEventListener('click', () => done(true), { signal });
+    $('share').hidden = $('share-note').hidden = !shared;
+    if (shared) $('done').textContent = 'Only for me';
+    $('done').classList.toggle('strong', !shared);
     addEventListener('keydown', (e) => {
       if ($('palette').hidden) return;
-      if (e.code === 'Escape') done();
+      if (e.code === 'Escape') done(false);
       if (e.code === 'KeyZ' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); undo(); }
     }, { signal });
   },
@@ -75,6 +79,13 @@ const ui = {
     if (on) $('quiz').querySelector('button').focus({ preventScroll: true });
   },
   get asking() { return !$('quiz').hidden; },
+  /** News that everybody should see, for a moment. */
+  tell(text) {
+    clearTimeout(ui.telling);
+    $('news').textContent = text;
+    $('news').hidden = false;
+    ui.telling = setTimeout(() => { $('news').hidden = true; }, 7000);
+  },
   /** A few words under the E, for a moment. */
   note(text) {
     clearTimeout(ui.waiting);

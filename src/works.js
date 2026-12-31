@@ -3,13 +3,14 @@ import {
   SpriteMaterial, Vector3,
 } from 'three';
 import { createCloth, EMPTY, KEPT, LONG, WIDE } from './cloth.js';
-import { createEasel, drawStroke } from './easel.js';
+import { createEasel } from './easel.js';
 import { LIFT, WORKS } from './layout.js';
 import { play, PLAYERS, STEP } from './music.js';
 import { code } from './oled.js';
 import { PICTURES, showPicture } from './pictures.js';
 import { createRiddle, PIECES } from './riddle.js';
 import { drawPiece, drawProgram, PROGRAMS } from './screens.js';
+import { drawStroke } from './stroke.js';
 import TINTS from './tints.json' with { type: 'json' };
 
 const { damp, lerp, smoothstep } = MathUtils;
@@ -139,12 +140,13 @@ export function createWorks(model, { surfaces, wave, powder, sound, solid, boxes
   const drawn = sheet(4096, Math.round((4096 * WIDE) / LONG));
   const layer = own(new MeshBasicMaterial({ map: drawn.map, color: BRIGHT, fog: false, transparent: true, depthWrite: false, clippingPlanes: ends, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
   add(new PlaneGeometry(LONG, WIDE).rotateX(-Math.PI / 2), layer, [0, 0.003, 0], old).renderOrder = 1;
-  /** Everything that was drawn here before, the newest first; what is still free says so. */
+  let trip = 0;
+  /** What was drawn here before, other pieces every time the cloth comes; what is still free says so. */
   function remember() {
     const { pen, w, h, map } = drawn;
     const k = w / LONG;
     pen.clearRect(0, 0, w, h);
-    const { drawings } = memory;
+    const drawings = memory.places(KEPT.at.length, trip++);
     KEPT.at.forEach((middle, i) => {
       // Read from the way it begins at the end of the cloth that comes last out of the machine
       const [x, y, pw, ph] = [(LONG - KEPT.at[KEPT.at.length - 1 - i] - KEPT.w / 2) * k, ((WIDE - KEPT.h) / 2) * k, KEPT.w * k, KEPT.h * k];
@@ -448,7 +450,7 @@ export function createWorks(model, { surfaces, wave, powder, sound, solid, boxes
         line.start();
         pressed = 1;
         sound.strike('thunk', at.set(...START), 0.8, 1.2);
-        return memory.drawings.length ? 'Both lines run. One brings a white cloth with an empty piece, the other what you drew here before.' : 'Both lines run. One brings a white cloth with an empty piece, the other a cloth that waits for memories.';
+        return memory.places(1, 0).length ? 'Both lines run. One brings a white cloth with an empty piece, the other what was drawn here before.' : 'Both lines run. One brings a white cloth with an empty piece, the other a cloth that waits for memories.';
       }
       if (what === 'cloth') {
         line.sit();
@@ -505,15 +507,15 @@ export function createWorks(model, { surfaces, wave, powder, sound, solid, boxes
       return `The ${what} plays. ${playing.size} of ${PLAYERS.length} play together.`;
     },
 
-    /** Done painting. Returns what to say. */
-    finish() {
+    /** Done painting. share: everybody may see it. Returns what to say. */
+    finish(share = false) {
       if (!line.finish()) return 'The cloth waits. Nobody has to paint.';
       const stays = memory.keep(line.strokes);
       hang();
       party = 6;
       sound.strike('bell', at.set(STOP, 3, BELT.z), 0.9);
       [523, 659, 784, 1047].forEach((freq, i) => sound.tone(at, { type: 'triangle', freq, lasts: 1.1, volume: 0.14, when: 0.12 * i }));
-      return `Your picture hangs on the wall now, and the other line will carry it. ${stays ? 'It is kept in this browser: it will be here when you come back.' : 'This browser keeps nothing, so it is only here today.'} Everybody wins.`;
+      return `Your picture hangs on the wall now, and the other line will carry it. ${stays ? 'It is kept in this browser: it will be here when you come back.' : 'This browser keeps nothing, so it is only here today.'}${share ? ' It is on its way to Mitra too, who looks at it before everybody can see it.' : ''} Everybody wins.`;
     },
 
     /** The light around the thing that needs the visitor. Returns where Pofi waits. */

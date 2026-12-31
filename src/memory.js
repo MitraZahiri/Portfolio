@@ -1,6 +1,7 @@
 /**
  * What visitors drew on the cloth, and nothing else about them. It is kept in their own browser, so
- * that it hangs here again when they come back. Knows nothing about the page or three.js.
+ * that it hangs here again when they come back, beside what others shared (service.js brings that).
+ * Knows nothing about the page or three.js.
  */
 const KEY = 'meetravani.drawings';
 const MOST = 12; // drawings
@@ -25,15 +26,26 @@ export function unpack(drawing) {
     .map(([colour, size, ...flat]) => ({ colour, size: size / FINE, points: Array.from({ length: flat.length / 2 }, (_, i) => [flat[i * 2] / FINE, flat[i * 2 + 1] / FINE]) }));
 }
 
-/** storage: where to keep it, like localStorage; it may be missing, or full. */
-export function createMemory(storage) {
+/** storage: where to keep it, like localStorage; it may be missing, or full. shared: what others drew, packed. */
+export function createMemory(storage, shared = []) {
   let kept = [];
   try {
     const found = JSON.parse(storage?.getItem(KEY) ?? '[]');
     if (Array.isArray(found)) kept = found.filter((d) => unpack(d).length).slice(0, MOST);
   } catch { /* it cannot be read: begin again */ }
+  const others = shared.filter((d) => unpack(d).length);
   return {
-    /** The newest first. */
+    /** For the places on the cloth: the visitor's last one first, then what others drew, other ones every round. */
+    places(count, round) {
+      const mine = new Set(kept.map((d) => JSON.stringify(d)));
+      const strange = others.filter((d) => !mine.has(JSON.stringify(d)));
+      const rest = [...strange, ...kept.slice(1)];
+      const first = kept.slice(0, 1);
+      const room = Math.min(count - first.length, rest.length);
+      const from = rest.length > room ? round * room : 0;
+      return [...first, ...Array.from({ length: room }, (_, i) => rest[(from + i) % rest.length])].map(unpack);
+    },
+    /** The visitor's own, the newest first. */
     get drawings() { return kept.map(unpack); },
     /** Returns true if it is still there next time. */
     keep(strokes) {
