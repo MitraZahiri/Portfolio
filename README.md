@@ -26,9 +26,11 @@
 
 ![An old computer throws a head made of glowing code on the basement wall, with a rainbow where the thoughts are](./docs/images/computer.jpg)
 
-![A very long hall with green iron columns, a conveyor belt, poems and code on the walls, and a painted rainbow hanging between them](./docs/images/works.jpg)
+![A very long hall with a conveyor belt on each side of the way, and a big framed line of Persian calligraphy at the end of it](./docs/images/works.jpg)
 
-![A white cloth on a conveyor belt, full of drawings that look like children made them, with a rainbow being painted in the middle](./docs/images/cloth.jpg)
+![An empty piece of cloth between gold and lapis medallions, with a rainbow being painted on it](./docs/images/cloth.jpg)
+
+![A small room with blue and gold bands, and faces made of glowing dots in dark frames on its walls](./docs/images/code-room.jpg)
 
 ![The factory in the evening, seen from the front: the windows and the name MEETRAVANI are lit](./docs/images/evening.jpg)
 
@@ -53,6 +55,8 @@ I am building this in the open, one small piece at a time.
 - [x] The great hall: ten thousand cubic metres, a line with ten metres of painted cloth and one empty piece for you, poems in three languages, code, computers, instruments, a gramophone and an oscilloscope
 - [ ] More sound
 - [ ] The card that lets you in
+- [x] Two lines with the way between them, a cloth that keeps what you draw, illumination on every wall, and a riddle that opens a new door
+- [x] Pictures made of code: photographs and painted stones, turned into C by [OLED2C](https://mitrazahiri.github.io/oled2c/)
 - [ ] More rooms: the workshop, the music room, the mirrors, the tapes, the attic. Their doors are already there, still locked
 - [ ] The ending, which is not really an end
 
@@ -77,7 +81,9 @@ Then turn your speakers up. Somebody is calling from a maze behind the factory: 
 
 Whoever you find there leads you out again, to a small iron door in the garden wall: follow, and you will be waited for. Behind it a stair goes down to a nitrogen plant that has stood still for years. Push the flywheel until the compressor runs by itself, turn four valves until each has its light, let the cold fill the glass, and open the turbine slowly. Nothing down there can be lost again. Then there is one big switch, and a right moment for it.
 
-With the electricity a lift wakes up. It goes up to a hall that is fifty metres long. Start the line, and a white cloth comes along it, ten metres of it, full of drawings. One piece in the middle is still empty, and that one is yours. The more you paint, the more of the hall has its colour back, and when you are done your picture hangs on the wall. Everybody wins.
+With the electricity a lift wakes up. It goes up to a hall that is fifty metres long, with a line on each side and the way between them. Start them, and one brings a white cloth with an empty piece in the middle. That one is yours. The more you paint, the more of the hall has its colour back, and when you are done your picture hangs on the wall. The other line carries what was drawn here before. Your drawings, and nothing else about you, are kept in your own browser, so they are still there when you come back.
+
+There is a new door in the hall. A line of handwriting over it was turned into code and cut in three, and each of the three computers has a piece that it reads in a wrong way. When the line is whole, the door has one question. The answer hangs in the hall, and a wrong one costs nothing.
 
 The idea is a memory: a car factory, a long white cloth, and children who were allowed to sit on it and paint.
 
@@ -120,10 +126,13 @@ npm run build
 | `src/play.js`, `src/toys.js` | the rules of the bag and of a throw, and the four toys |
 | `src/lift.js` | the lift between the basement and the great hall |
 | `src/works.js`, `src/works.json` | the great hall, and the plan of it |
-| `src/cloth.js` | the rules of the line and of the empty piece |
+| `src/cloth.js` | the rules of the two lines and of the empty piece |
+| `src/memory.js` | keeps what was drawn, in the visitor's own browser |
+| `src/riddle.js` | the three pieces of code, and the question of the door |
+| `src/oled.js`, `src/oled/`, `src/pictures.js` | pictures as C code from OLED2C, and how to read them back, rightly and wrongly |
 | `src/easel.js` | painting on it with the mouse or the keys |
 | `src/music.js` | what the four instruments play, as numbers |
-| `src/screens.js` | the programs on the three computers |
+| `src/screens.js` | what the three computers show: a piece of the riddle, then their programs and pictures |
 | `src/pofi.js` | Pofi: the fur, and how a small dog moves |
 | `src/lead.js` | how Pofi stays beside you, always a little ahead |
 | `src/guide.js` | how Pofi shows a way, and waits |
