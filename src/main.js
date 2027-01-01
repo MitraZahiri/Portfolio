@@ -6,6 +6,11 @@ const $ = (id) => document.getElementById(id);
 /** A finger is the first thing this machine is used with. */
 const TOUCH = thisDevice().touch;
 document.documentElement.classList.toggle('touch', TOUCH);
+if (TOUCH) {
+  $('how').textContent = 'Walk with your left thumb on the left side of the screen. Drag on the right side to look around. '
+    + 'A button appears beside a thing that can be used: tap it, or hold it. Run and Duck are switches. '
+    + 'The seven colours of the rainbow are hidden in this room, and the machine in the middle needs them all.';
+}
 
 const RAINBOW = ['red', 'orange', 'yellow', 'green', 'blue', 'indigo', 'violet'];
 const ui = {

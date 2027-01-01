@@ -173,6 +173,9 @@ kbd {
   touch-action: none;
 }
 .action kbd { border-radius: 50%; box-shadow: none; }
+.action svg { display: none; width: 3.25rem; padding: 0.5rem; border-radius: 50%; background: var(--ink); fill: #1b1b1c; }
+.touch .action svg { display: block; }
+.touch :is(.action, .bag) kbd { display: none; }
 .action[data-note]::after {
   content: attr(data-note);
   position: absolute;

@@ -288,7 +288,8 @@ export async function startGame(canvas, ui) {
   const playing = new AbortController(); // listens for toys, thumbs and puzzles
   const input = createInput(canvas, ui.action, ui.stick);
   ui.onThumbs(input.flip, playing.signal);
-  const say = (text) => { ui.status.textContent = text; };
+  const word = device.touch ? forFingers : (text) => text;
+  const say = (text) => { ui.status.textContent = word(text); };
   const ray = new Raycaster();
   const finger = new Raycaster(); // the mouse, at a puzzle
   const mouse = new Vector2();
@@ -1114,13 +1115,16 @@ export async function startGame(canvas, ui) {
     ui.action.hidden = !spot;
     if (!spot) return;
     // Off screen it waits at the bottom, so it can always be pressed
-    const x = seen ? (point.x * 0.5 + 0.5) * canvas.clientWidth : canvas.clientWidth / 2;
-    const y = seen ? (-point.y * 0.5 + 0.5) * canvas.clientHeight : canvas.clientHeight - 80;
+    const [w, h] = [canvas.clientWidth, canvas.clientHeight];
+    const edge = device.touch ? 44 : 0; // a finger needs all of the button
+    const x = seen ? MathUtils.clamp((point.x * 0.5 + 0.5) * w, edge, w - edge) : w / 2;
+    const y = seen ? MathUtils.clamp((-point.y * 0.5 + 0.5) * h, edge, h - edge) : h - (device.touch ? 170 : 80);
     ui.action.style.transform = `translate(${x}px, ${y}px) translate(-50%, -50%)`;
     ui.action.style.setProperty('--turn', `${near === 'red' ? done.red : near === 'blue' ? done.blue : near === 'cellar' ? { flywheel: cellar.plant.speed, throttle: cellar.plant.spin }[room.spots.cellar.what] ?? 0 : 0}turn`);
-    if (ui.action.getAttribute('aria-label') !== spot.label) {
-      ui.action.setAttribute('aria-label', spot.label);
-      say(spot.label);
+    const label = word(spot.label);
+    if (ui.action.getAttribute('aria-label') !== label) {
+      ui.action.setAttribute('aria-label', label);
+      say(label);
     }
   }
 
