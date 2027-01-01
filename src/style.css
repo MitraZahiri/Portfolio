@@ -474,6 +474,11 @@ kbd {
   transition: opacity 0.6s;
   pointer-events: none;
 }
+.better .turn { display: none; align-items: center; justify-content: center; gap: 0.6rem; margin-bottom: 0.35rem; font-size: 1.125rem; }
+.better .turn svg { width: 1.75rem; fill: none; stroke: var(--focus); stroke-width: 2; animation: turn 2.4s ease-in-out infinite; }
+@keyframes turn { 0%, 25% { rotate: 0deg; } 60%, 100% { rotate: 90deg; } }
+@media (orientation: portrait) { .better .turn { display: flex; } }
+@media (orientation: landscape) and (max-height: 480px) { .better { top: max(1rem, env(safe-area-inset-top)); } }
 .enter.gone ~ .better { opacity: 0; }
 .enter:hover { background: var(--shade); }
 .enter svg { width: 1.75rem; fill: rgb(18 18 19 / 0.45); stroke: currentcolor; stroke-width: 2.5; stroke-linecap: round; }
@@ -488,7 +493,7 @@ html:not(.touch) .enter .up, .touch .enter :is(svg, .go):not(.up), .enter .wait,
 .enter.gone { opacity: 0; pointer-events: none; }
 
 @media (prefers-reduced-motion: reduce) {
-  .veil p, .enter .wheel, .enter svg.up, .enter.waiting .wait, .call, .call .far { animation: none; }
+  .veil p, .better .turn svg, .enter .wheel, .enter svg.up, .enter.waiting .wait, .call, .call .far { animation: none; }
   .veil { transition: none; }
   .found li { transition: none; }
 }

@@ -174,6 +174,7 @@ const ui = {
   /** The factory can be seen now. */
   outside() {
     $('better').hidden = !TOUCH;
+    if (TOUCH) addEventListener('pointerup', (e) => { if (!e.target.closest?.('a')) sideways(); }, { once: true });
     $('veil').classList.add('gone');
     ui.enter.hidden = false;
   },
@@ -186,6 +187,18 @@ function showStill(text) {
   $('better').hidden = $('news').hidden = $('veil').hidden = $('enter').hidden = $('call').hidden = $('sound').hidden = $('hear').hidden = $('bag').hidden = $('palette').hidden = $('quiz').hidden = $('puzzle').hidden = $('secret').hidden = true;
   $('still').hidden = false;
   $('still-text').textContent = text;
+}
+
+/** A phone is better held sideways. Android turns the page by itself, once it is asked from a touch; an iPhone does not let a page do that. */
+async function sideways() {
+  if (!matchMedia('(orientation: portrait)').matches) return;
+  try {
+    await document.documentElement.requestFullscreen({ navigationUI: 'hide' });
+    await screen.orientation.lock('landscape');
+  } catch {
+    // Upright works as well, and the words on the screen ask to turn it
+    if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+  }
 }
 
 $('again').addEventListener('click', () => location.reload());
