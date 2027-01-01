@@ -11,6 +11,7 @@
 body {
   margin: 0;
   overflow: hidden;
+  overscroll-behavior: none;
   background: #1b1b1c;
   color: var(--ink);
 }
@@ -457,12 +458,16 @@ kbd {
 .enter svg { width: 1.75rem; fill: rgb(18 18 19 / 0.45); stroke: currentcolor; stroke-width: 2.5; stroke-linecap: round; }
 .enter .wheel { animation: roll 1.7s cubic-bezier(0.3, 0, 0.3, 1) infinite; }
 @keyframes roll { 0% { transform: translateY(0); } 55%, 100% { transform: translateY(11px); opacity: 0; } }
-.enter .wait, .enter.waiting .go { display: none; }
+html:not(.touch) .enter .up, .touch .enter :is(svg, .go):not(.up), .enter .wait, .enter.waiting .go { display: none; }
+.touch body, .touch .enter { touch-action: none; } /* a swipe is the way in, not a scroll */
+.touch :is(.enter, .action, .thumbs, .bag) { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.enter svg.up { fill: none; animation: rise 1.7s cubic-bezier(0.3, 0, 0.3, 1) infinite; }
+@keyframes rise { 0% { transform: translateY(8px); opacity: 0; } 50% { opacity: 1; } 100% { transform: translateY(-8px); opacity: 0; } }
 .enter.waiting .wait { display: block; animation: breathe 0.9s ease-in-out infinite alternate; }
 .enter.gone { opacity: 0; pointer-events: none; }
 
 @media (prefers-reduced-motion: reduce) {
-  .veil p, .enter .wheel, .enter.waiting .wait, .call, .call .far { animation: none; }
+  .veil p, .enter .wheel, .enter svg.up, .enter.waiting .wait, .call, .call .far { animation: none; }
   .veil { transition: none; }
   .found li { transition: none; }
 }

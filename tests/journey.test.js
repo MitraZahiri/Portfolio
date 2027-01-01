@@ -45,3 +45,20 @@ test('one press goes the whole way, waiting at the gate if it must', () => {
   run(j, 8);
   assert.ok(j.done);
 });
+
+test('a finger that goes up goes in, and one that goes down comes back', () => {
+  const way = createJourney(0.5);
+  way.unlock();
+  const settle = () => { for (let i = 0; i < 400; i++) way.update(0.02); return way.at; };
+  way.swipe(200);
+  const there = settle();
+  assert.ok(there > 0.2 && there < 0.5);
+  way.swipe(-500);
+  assert.equal(settle(), 0);
+});
+
+test('a swipe does not go through a gate that is still shut', () => {
+  const way = createJourney(0.5);
+  way.swipe(5000);
+  assert.ok(way.waiting);
+});

@@ -1,5 +1,6 @@
 const TICK = 0.075; // how far one notch of a mouse wheel goes
 const NOTCH = 100; // what most browsers call one notch, in pixels
+const SWIPE = 2.2; // a finger moves less than a wheel turns
 const LINE = 33; // some browsers count in lines instead
 
 /**
@@ -20,6 +21,11 @@ export function createJourney(gate = 0.55) {
       // A wild spin still leaves time to look around
       const notches = Math.max(-3, Math.min(3, (delta * (mode === 1 ? LINE : mode === 2 ? NOTCH * 3 : 1)) / NOTCH));
       goal = clamp(goal + notches * TICK);
+    },
+    /** A finger that goes up the screen goes in. pixels: how far up since the last time. */
+    swipe(pixels) {
+      gliding = false;
+      goal = clamp(goal + ((pixels * SWIPE) / NOTCH) * TICK);
     },
     /** Goes all the way by itself. */
     glide() { gliding = true; },

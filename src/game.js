@@ -169,6 +169,14 @@ export async function startGame(canvas, ui) {
       e.preventDefault();
       journey.wheel(way * 100);
     }, { signal });
+    let finger = null; // the one that pulls the visitor in
+    addEventListener('pointerdown', (e) => { if (e.pointerType === 'touch') finger ??= { id: e.pointerId, y: e.clientY }; }, { signal });
+    addEventListener('pointermove', (e) => {
+      if (e.pointerId !== finger?.id) return;
+      journey.swipe(finger.y - e.clientY);
+      finger.y = e.clientY;
+    }, { signal });
+    for (const type of ['pointerup', 'pointercancel']) addEventListener(type, (e) => { if (e.pointerId === finger?.id) finger = null; }, { signal });
     addEventListener('pointermove', (e) => { sway.toX = (e.clientX / innerWidth) * 2 - 1; sway.toY = (e.clientY / innerHeight) * 2 - 1; }, { signal });
     ui.enter.addEventListener('click', () => journey.glide(), { signal });
   }
