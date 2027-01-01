@@ -82,6 +82,7 @@ On a phone:
 | | |
 |---|---|
 | Hold it | sideways is best, upright works too |
+| Without the browser bar | `Full screen`; on an iPhone: Share, Add to Home Screen, and open it from there |
 | Go in | swipe up, or tap the words |
 | Walk | the left thumb, on the left side of the screen |
 | Look around | drag on the right side |
