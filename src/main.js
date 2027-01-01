@@ -1,10 +1,15 @@
+import { thisDevice } from './device.js';
 import { knob } from './stick.js';
 
 const $ = (id) => document.getElementById(id);
 
+/** A finger is the first thing this machine is used with. */
+const TOUCH = thisDevice().touch;
+document.documentElement.classList.toggle('touch', TOUCH);
+
 const RAINBOW = ['red', 'orange', 'yellow', 'green', 'blue', 'indigo', 'violet'];
 const ui = {
-  action: $('action'), walkKeys: $('walk-keys'), moreKeys: $('more-keys'), status: $('status'), enter: $('enter'),
+  action: $('action'), walkKeys: $('walk-keys'), moreKeys: $('more-keys'), thumbs: $('thumbs'), status: $('status'), enter: $('enter'),
   /** A colour was found: its place in the little bow fills. */
   found(name) { $('found').children[RAINBOW.indexOf(name)].className = name; },
   /** All seven are in: the real rainbow takes over. */
@@ -140,6 +145,7 @@ const ui = {
   /** The stick is where the thumb is; without a thumb it waits in its corner. */
   stick(thumb) {
     const { style } = $('stick');
+    if (thumb) $('stick').hidden = false; // also for a finger on the screen of a laptop
     $('stick').classList.toggle('held', Boolean(thumb));
     const at = thumb ? knob(thumb.dx, thumb.dy) : { x: 0, y: 0 };
     style.setProperty('--x', `${at.x}px`);
@@ -147,10 +153,14 @@ const ui = {
     style.left = thumb ? `${thumb.x}px` : '';
     style.top = thumb ? `${thumb.y}px` : '';
   },
+  /** Run and Duck are switches, so the thumb is free to look around. flip(name) returns whether it is on now. */
+  onThumbs(flip, signal) {
+    for (const b of ui.thumbs.querySelectorAll('button')) b.addEventListener('click', () => b.setAttribute('aria-pressed', flip(b.value)), { signal });
+  },
   /** The eyes shut for a moment. */
   blink(shut) { $('dark').classList.toggle('shut', shut); },
   /** While the factory is shown there is nothing to press. */
-  watch(on) { for (const x of [ui.walkKeys, ui.moreKeys]) x.hidden = on; if (on) ui.action.hidden = true; },
+  watch(on) { for (const x of TOUCH ? [ui.thumbs, $('stick')] : [ui.walkKeys, ui.moreKeys]) x.hidden = on; if (on) ui.action.hidden = true; },
   /** The factory can be seen now. */
   outside() {
     $('veil').classList.add('gone');
@@ -160,26 +170,22 @@ const ui = {
 
 function showStill(text) {
   $('world').hidden = true;
-  ui.walkKeys.hidden = ui.moreKeys.hidden = $('found').hidden = true;
+  ui.walkKeys.hidden = ui.moreKeys.hidden = ui.thumbs.hidden = $('stick').hidden = $('found').hidden = true;
   ui.action.hidden = true;
   $('veil').hidden = $('enter').hidden = $('call').hidden = $('sound').hidden = $('hear').hidden = $('bag').hidden = $('palette').hidden = $('quiz').hidden = $('puzzle').hidden = $('secret').hidden = true;
   $('still').hidden = false;
   $('still-text').textContent = text;
 }
 
-// A phone has no mouse at all. It never downloads the 3D part.
-if (matchMedia('(any-pointer: fine)').matches) {
-  try {
-    const { startGame } = await import('./game.js');
-    await startGame($('world'), ui);
-    $('enter').hidden = $('veil').hidden = true;
-    ui.walkKeys.hidden = ui.moreKeys.hidden = $('found').hidden = false;
-    $('world').inert = false;
-    $('world').focus({ preventScroll: true });
-  } catch (error) {
-    console.error(error);
-    showStill('This browser could not draw the room. Try another one.');
-  }
-} else {
-  showStill('Come back on a computer.');
+try {
+  const { startGame } = await import('./game.js');
+  await startGame($('world'), ui);
+  $('enter').hidden = $('veil').hidden = true;
+  $('found').hidden = false;
+  ui.watch(false);
+  $('world').inert = false;
+  $('world').focus({ preventScroll: true });
+} catch (error) {
+  console.error(error);
+  showStill(TOUCH ? 'This phone could not draw the factory. Come back on a computer.' : 'This browser could not draw the room. Try another one.');
 }

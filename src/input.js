@@ -93,6 +93,8 @@ export function createInput(canvas, button, onStick = () => {}) {
     get ducking() { return held.has('duck'); },
     get acting() { return held.has('act'); },
     get pressed() { return presses > 0; },
+    /** Run and duck as switches, for fingers. Returns whether it is on now. */
+    flip(name) { if (!held.delete(name)) held.add(name); return held.has(name); },
     get dragging() { return looker !== null; },
     /** While somebody paints or is at a puzzle, no finger walks away. */
     set busy(value) { busy = value; if (busy) drop(); },

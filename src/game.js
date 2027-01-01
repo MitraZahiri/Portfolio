@@ -277,7 +277,9 @@ export async function startGame(canvas, ui) {
   visitor.group.position.set(0, 0, 4.6);
   visitor.group.rotation.y = Math.PI;
 
+  const playing = new AbortController(); // listens for toys, thumbs and puzzles
   const input = createInput(canvas, ui.action, ui.stick);
+  ui.onThumbs(input.flip, playing.signal);
   const say = (text) => { ui.status.textContent = text; };
   const ray = new Raycaster();
   const finger = new Raycaster(); // the mouse, at a puzzle
@@ -342,7 +344,6 @@ export async function startGame(canvas, ui) {
   const own = { place: new Vector3(), turn: new Quaternion() };
   const still = { x: 0, y: 0 };
   const used = new Set();
-  const playing = new AbortController(); // listens for toys
   const runner = createRunner(TRACK, HIDES);
 
   const belowWave = createWave(new Vector3(CELLAR.main[0], CELLAR.main[1] + CELLAR.floor, CELLAR.main[2]), { speed: 5.2, reach: 26 });
@@ -931,6 +932,7 @@ export async function startGame(canvas, ui) {
     ui.walkKeys.classList.toggle('gone', walked > 2.5);
     ui.moreKeys.classList.toggle('gone', walked <= 2.5 || (used.size === 2 && !low));
     ui.moreKeys.classList.toggle('low', low);
+    ui.thumbs.classList.toggle('low', low);
     if (moving) {
       const goal = Math.atan2(dir.x, dir.z);
       const turn = goal - visitor.group.rotation.y;

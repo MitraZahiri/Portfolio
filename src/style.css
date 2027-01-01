@@ -102,6 +102,28 @@ kbd {
 .stick i { width: 46px; height: 46px; border-radius: 50%; background: var(--ink); translate: var(--x, 0) var(--y, 0); }
 .stick.held { opacity: 1; }
 
+/* run and duck, for the right thumb */
+.thumbs {
+  position: fixed;
+  right: max(1.25rem, env(safe-area-inset-right));
+  bottom: max(1.75rem, env(safe-area-inset-bottom));
+  display: flex;
+  gap: 0.75rem;
+}
+.thumbs button {
+  width: 4.25rem;
+  height: 4.25rem;
+  padding: 0;
+  border: 2px solid rgb(243 241 236 / 0.6);
+  border-radius: 50%;
+  background: var(--shade);
+  color: var(--ink);
+  font: inherit;
+  touch-action: manipulation;
+}
+.thumbs [aria-pressed='true'] { border-color: var(--ink); background: var(--ink); color: #1b1b1c; }
+.thumbs.low [value='duck'][aria-pressed='false'] { border-color: var(--focus); background: var(--focus); color: #1b1b1c; }
+
 /* the seven colours, standing in a bow */
 .found {
   position: fixed;
@@ -302,7 +324,7 @@ kbd {
 .palette .word:hover { background: rgb(243 241 236 / 0.28); }
 .palette .strong, .palette .strong:hover { background: #f3f1ec; color: #1b1b1c; }
 .painting #world { cursor: crosshair; }
-.painting :is(.bag, .walk-keys, .more-keys, .call) { display: none; }
+.painting :is(.bag, .walk-keys, .more-keys, .call, .stick, .thumbs) { display: none; }
 
 .palette #share-note { flex-basis: 100%; contain: inline-size; margin: 0; font-size: 0.875rem; text-align: center; }
 .news {
@@ -336,7 +358,7 @@ kbd {
 /* the question of the door, and the code behind the pictures */
 .quiz p { margin: 0; font-size: 1.125rem; }
 .quiz .word span { margin-inline-start: 0.4rem; }
-.asking :is(.bag, .walk-keys, .more-keys, .call, .action) { display: none; }
+.asking :is(.bag, .walk-keys, .more-keys, .call, .action, .stick, .thumbs) { display: none; }
 .secret {
   position: fixed;
   left: 50%;
@@ -369,7 +391,7 @@ kbd {
 
 @media (max-width: 760px) { .call { top: 4.75rem; } }
 
-:is(.cv, .secret, .action, .enter, .sound, .bag button, .palette button):focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
+:is(.cv, .secret, .action, .thumbs button, .enter, .sound, .bag button, .palette button):focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
 
 .still {
   position: fixed;
