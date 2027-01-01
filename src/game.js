@@ -105,11 +105,17 @@ export async function startGame(canvas, ui) {
   let slow = 0;
   let frames = -60; // the first second is always uneven
   let tired = false; // this machine was told that it has a hard time
+  /** wide: 1 while the whole factory is shown. A phone held upright sees too little beside, so its view is wider. */
+  function lens(wide) {
+    const fov = 52 + (20 + 16 * wide) * MathUtils.smoothstep(1.1 - camera.aspect, 0, 0.6);
+    if (Math.abs(fov - camera.fov) < 1e-3) return;
+    camera.fov = fov;
+    camera.updateProjectionMatrix();
+  }
   function resize() {
     const w = innerWidth;
     const h = innerHeight;
     camera.aspect = w / Math.max(h, 1);
-    camera.fov = 52 + 20 * MathUtils.smoothstep(1.1 - camera.aspect, 0, 0.6); // a phone held upright sees more above and below, or it would see too little beside
     camera.updateProjectionMatrix();
     renderer.setPixelRatio(quality);
     renderer.setSize(w, h, false);
@@ -201,6 +207,7 @@ export async function startGame(canvas, ui) {
     const ease = reduced.matches ? 0 : 1 - Math.exp(-dt * 2.5);
     sway.x += (sway.toX - sway.x) * ease;
     sway.y += (sway.toY - sway.y) * ease;
+    lens((1 - p) ** 2);
     arrival.update(dt, reduced.matches ? 0 : t, p, sway, camera, scene.fog, renderer, false);
     for (const x of inner) x.visible = p > GATE;
     arrival.group.visible = arrival.air.visible = !journey.done;
@@ -808,6 +815,7 @@ export async function startGame(canvas, ui) {
     own.turn.copy(camera.quaternion);
     arrival.update(dt, reduced.matches ? 0 : t, 0, still, camera, scene.fog, renderer, true);
     const k = MathUtils.smootherstep(shown, 0, 1);
+    lens(k);
     camera.position.lerpVectors(own.place, camera.position, k);
     camera.quaternion.copy(own.turn.slerp(camera.quaternion, k));
     outer.uniforms.uRich.value = MathUtils.lerp(1.5, 2, shown); // from close by the colours need less help
@@ -1153,10 +1161,12 @@ export async function startGame(canvas, ui) {
     dustUp(dt);
     dustCloud.position.y = Math.sin(t * 0.15) * 0.3;
     dustCloud.rotation.y = t * 0.006;
+    if (!show && !touring()) lens(0);
     film(dt);
     if (opened) {
       const clear = arrival.weather(show ? 0 : dt, t);
       if (touring()) {
+        lens(1);
         arrival.update(dt, reduced.matches ? 0 : t, 0, still, camera, scene.fog, renderer, true);
         visitor.group.visible = true;
       } else {

@@ -480,7 +480,7 @@ kbd {
 .enter .wheel { animation: roll 1.7s cubic-bezier(0.3, 0, 0.3, 1) infinite; }
 @keyframes roll { 0% { transform: translateY(0); } 55%, 100% { transform: translateY(11px); opacity: 0; } }
 html:not(.touch) .enter .up, .touch .enter :is(svg, .go):not(.up), .enter .wait, .enter.waiting .go { display: none; }
-.touch body, .touch .enter { touch-action: none; } /* a swipe is the way in, not a scroll */
+.touch, .touch body, .touch .enter { touch-action: none; } /* a swipe is the way in, not a scroll */
 .touch :is(.enter, .action, .thumbs, .bag) { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 .enter svg.up { fill: none; animation: rise 1.7s cubic-bezier(0.3, 0, 0.3, 1) infinite; }
 @keyframes rise { 0% { transform: translateY(8px); opacity: 0; } 50% { opacity: 1; } 100% { transform: translateY(-8px); opacity: 0; } }
