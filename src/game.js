@@ -1109,8 +1109,9 @@ export async function startGame(canvas, ui) {
     own.place.copy(camera.position);
     own.turn.copy(camera.quaternion);
     camera.position.copy(works.view.from);
-    if (works.painting) camera.position.y += Math.max(0, 1.5 / camera.aspect - 1) * 2.4; // a narrow window needs to see all of it too
-    if (works.puzzle) camera.position.sub(works.view.to).multiplyScalar(Math.max(1, 1.5 / camera.aspect)).add(works.view.to);
+    const narrow = Math.max(1, (1.5 * Math.tan(26 * MathUtils.DEG2RAD)) / (camera.aspect * Math.tan((camera.fov / 2) * MathUtils.DEG2RAD)));
+    if (works.painting) camera.position.y += (narrow - 1) * 2.4; // a narrow window needs to see all of it too
+    if (works.puzzle) camera.position.sub(works.view.to).multiplyScalar(narrow).add(works.view.to);
     camera.lookAt(works.view.to);
     camera.position.lerpVectors(own.place, camera.position, k);
     camera.quaternion.copy(own.turn.slerp(camera.quaternion, k));
