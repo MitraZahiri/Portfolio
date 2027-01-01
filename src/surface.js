@@ -5,14 +5,16 @@ import { CELLAR, GATEWAY } from './layout.js';
 import TINTS from './tints.json' with { type: 'json' };
 
 const RANGE = '3.0'; // the same number as in tools/blender: light is stored as a square root
+const ALIKE = ['around.webp', 'light.webp', 'meadow.webp']; // the same for everybody; see tools/phone.py
 const here = (file) => `${import.meta.env.BASE_URL}room/${file}`;
 
 /**
  * Materials for everything that comes out of Blender. A material is called
  * "tile.tint" there, and is rebuilt here from a shared tile and a colour.
  */
-export async function createSurfaces(renderer, wave) {
+export async function createSurfaces(renderer, wave, { small = false, sharpness = 8 } = {}) {
   const loader = new TextureLoader();
+  const fine = Math.min(sharpness, renderer.capabilities.getMaxAnisotropy());
   const textures = [];
   const materials = [];
   const tiles = new Map();
@@ -22,7 +24,7 @@ export async function createSurfaces(renderer, wave) {
   const cellar = { uLit: { value: 0 }, uLamp: { value: new Vector4(0, 0, 0, 0) } }; // the same down there, and the light that Pofi carries
 
   const load = async (file, colour) => {
-    const t = await loader.loadAsync(here(file));
+    const t = await loader.loadAsync(here(small && !ALIKE.includes(file) ? `small/${file}` : file));
     if (colour) t.colorSpace = SRGBColorSpace;
     t.flipY = false;
     textures.push(t);
@@ -32,7 +34,7 @@ export async function createSurfaces(renderer, wave) {
     const set = await Promise.all([load(`${name}.webp`, true), load(`${name}_n.webp`), load(`${name}_m.webp`)]);
     for (const t of set) {
       t.wrapS = t.wrapT = RepeatWrapping;
-      t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+      t.anisotropy = fine;
     }
     tiles.set(name, set);
   };
@@ -41,7 +43,7 @@ export async function createSurfaces(renderer, wave) {
     ...['brick', 'paintwall', 'concrete', 'paint', 'iron', 'steel', 'wood', 'sack', 'canvas', 'plaster', 'ground', 'earth', 'soil', 'bark', 'hedge', 'roof', 'redbrick', 'stone'].map(loadTile),
   ]);
   let gallery = null;
-  traces.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+  traces.anisotropy = fine;
   around.flipY = true;
   around.mapping = EquirectangularReflectionMapping;
   const pmrem = new PMREMGenerator(renderer);
