@@ -81,6 +81,7 @@ On a phone:
 
 | | |
 |---|---|
+| Hold it | sideways is best, upright works too |
 | Go in | swipe up, or tap the words |
 | Walk | the left thumb, on the left side of the screen |
 | Look around | drag on the right side |
