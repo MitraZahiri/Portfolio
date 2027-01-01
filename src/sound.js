@@ -18,6 +18,7 @@ export function warmth(far) {
 /** Pofi's voice, coming from where Pofi is, so that two ears can find it. Nothing is loaded before start(). */
 export function createSound() {
   let ctx = null;
+  const ended = new AbortController();
   let master;
   let place;
   let wall;
@@ -47,7 +48,10 @@ export function createSound() {
       for (const c of [0, 1]) { const d = walls.getChannelData(c); for (let i = 0; i < long; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / long) ** 4; }
       echo = new GainNode(ctx, { gain: 0 });
       place.connect(echo).connect(new ConvolverNode(ctx, { buffer: walls })).connect(master);
-      ctx.resume();
+      // A phone lets a page sound only from a touch, and stops it after a call or another app
+      const wake = () => { if (ctx.state !== 'running') ctx.resume().catch(() => {}); };
+      for (const type of ['pointerup', 'keydown']) addEventListener(type, wake, { signal: ended.signal });
+      wake();
       await Promise.all(FILES.map(async (name) => {
         const file = await fetch(`${import.meta.env.BASE_URL}sound/${name}.mp3`);
         voices[name] = await ctx.decodeAudioData(await file.arrayBuffer());
@@ -149,6 +153,6 @@ export function createSound() {
     get on() { return on; },
     /** False if the browser, or the visitor, keeps it quiet. */
     get heard() { return on && ctx?.state === 'running' && Boolean(voices['bark-1']); },
-    dispose() { ctx?.close(); },
+    dispose() { ended.abort(); ctx?.close(); },
   };
 }
