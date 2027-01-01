@@ -10,7 +10,7 @@ const SUN = new Vector3(-0.7, 0.8, 0.5).normalize(); // out in the yard
 const CLOTHES = { 'canvas.red': 'red', 'canvas.blue': 'blue', 'canvas.yellow': 'yellow' };
 
 /** The person who walks in, dressed and animated in tools/blender/visitors.py. */
-export function createVisitor(model, surfaces) {
+export function createVisitor(model, surfaces, sharp = 1024) {
   const group = new Group();
   const stage = new Group(); // the light and the shadow that go along with the visitor
   const owned = [];
@@ -43,7 +43,7 @@ export function createVisitor(model, surfaces) {
   const sky = new HemisphereLight('#c9d8ea', '#6a5a4a', 0.5);
   const lamp = new DirectionalLight('#ffdcae', 2);
   lamp.castShadow = true;
-  lamp.shadow.mapSize.set(1024, 1024);
+  lamp.shadow.mapSize.set(sharp, sharp);
   Object.assign(lamp.shadow.camera, { left: -1.5, right: 1.5, top: 1.5, bottom: -1.5, near: 0.5, far: 9 });
   lamp.shadow.bias = -0.0006;
   lamp.shadow.normalBias = 0.03;

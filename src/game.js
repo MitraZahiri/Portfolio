@@ -4,6 +4,7 @@ import {
 } from 'three';
 import { createArrival, GATE } from './arrival.js';
 import { createCellar } from './cellar.js';
+import { forFingers, thisDevice } from './device.js';
 import { createGarden } from './garden.js';
 import { createTrack, nextStep, waitAt } from './guide.js';
 import { createInput } from './input.js';
@@ -61,6 +62,7 @@ const shelf = () => { try { return localStorage; } catch { return null; } };
  * there is a plant that gives all of it light again.
  */
 export async function startGame(canvas, ui) {
+  const device = thisDevice();
   // Without an alpha of its own: the soft edges of the grass would let the page shine through
   const context = canvas.getContext('webgl2', { alpha: false, antialias: true, powerPreference: 'high-performance' });
   if (!context) throw new Error('No WebGL 2');
@@ -84,7 +86,7 @@ export async function startGame(canvas, ui) {
   const later = Promise.all([loadModel('garden'), loadModel('pofi')]);
   const dressing = loadModel('visitor');
   for (const x of [loading, later, dressing]) x.catch(() => {}); // they are awaited later, and fail there
-  const [surfaces, building] = await Promise.all([createSurfaces(renderer, wave), loadModel('outside')]);
+  const [surfaces, building] = await Promise.all([createSurfaces(renderer, wave, device), loadModel('outside')]);
   const [outsideLight, skyPicture, treePicture, plants] = await Promise.all([
     surfaces.loadLight('outside.webp'), surfaces.loadLight('sky.webp', true), surfaces.loadLight('trees.webp', true), createPlants(surfaces, outer),
   ]);
@@ -95,14 +97,16 @@ export async function startGame(canvas, ui) {
   scene.add(powder.points);
 
   // --- size and speed ---
-  let quality = Math.min(devicePixelRatio, 1.75);
-  let lush = 1; // how much grass there is
+  let quality = device.sharp;
+  let { lush } = device; // how much grass there is
+  plants.thin(lush);
   let slow = 0;
   let frames = -60; // the first second is always uneven
   function resize() {
     const w = innerWidth;
     const h = innerHeight;
     camera.aspect = w / Math.max(h, 1);
+    camera.fov = 52 + 20 * MathUtils.smoothstep(1.1 - camera.aspect, 0, 0.6); // a phone held upright sees more above and below, or it would see too little beside
     camera.updateProjectionMatrix();
     renderer.setPixelRatio(quality);
     renderer.setSize(w, h, false);
@@ -111,11 +115,11 @@ export async function startGame(canvas, ui) {
   function watchSpeed(raw) {
     if (++frames <= 0) return;
     slow += raw;
-    if (frames < 90) return;
+    if (frames < device.patience) return;
     // On a slow machine there is less grass first, and only then a coarser picture
     if (slow / frames > 0.0195 && lush > 0.45) plants.thin(lush -= 0.2);
-    else if (slow / frames > 0.024 && quality > 0.75) {
-      quality = Math.max(0.75, quality - 0.25);
+    else if (slow / frames > 0.024 && quality > device.least) {
+      quality = Math.max(device.least, quality - 0.25);
       resize();
     }
     slow = frames = 0;
@@ -124,7 +128,7 @@ export async function startGame(canvas, ui) {
   resize();
 
   // --- the visitor stands in front of the gate, and walks in with the wheel ---
-  const visitor = createVisitor(await dressing, surfaces);
+  const visitor = createVisitor(await dressing, surfaces, device.shadow);
   visitor.group.position.set(3.4, 0, PATH[0][1]);
   visitor.group.rotation.y = Math.PI;
   scene.add(visitor.group, visitor.stage);
