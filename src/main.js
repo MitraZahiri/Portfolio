@@ -1,3 +1,5 @@
+import { knob } from './stick.js';
+
 const $ = (id) => document.getElementById(id);
 
 const RAINBOW = ['red', 'orange', 'yellow', 'green', 'blue', 'indigo', 'violet'];
@@ -134,6 +136,16 @@ const ui = {
     if (way === null) return;
     $('hear').style.setProperty('--way', `${way}turn`);
     $('hear').style.setProperty('--near', Math.max(0.6, Math.min(1, 1.2 - far / 80)));
+  },
+  /** The stick is where the thumb is; without a thumb it waits in its corner. */
+  stick(thumb) {
+    const { style } = $('stick');
+    $('stick').classList.toggle('held', Boolean(thumb));
+    const at = thumb ? knob(thumb.dx, thumb.dy) : { x: 0, y: 0 };
+    style.setProperty('--x', `${at.x}px`);
+    style.setProperty('--y', `${at.y}px`);
+    style.left = thumb ? `${thumb.x}px` : '';
+    style.top = thumb ? `${thumb.y}px` : '';
   },
   /** The eyes shut for a moment. */
   blink(shut) { $('dark').classList.toggle('shut', shut); },

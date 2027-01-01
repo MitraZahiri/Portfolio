@@ -1,3 +1,5 @@
+import { lean } from './stick.js';
+
 const KEYS = {
   KeyW: 'up', ArrowUp: 'up',
   KeyS: 'down', ArrowDown: 'down',
@@ -8,20 +10,28 @@ const KEYS = {
   KeyC: 'duck', Space: 'duck',
 };
 
-/** Keyboard, mouse look and the on-screen action button, as one small state. */
-export function createInput(canvas, button) {
+const QUICK = 1.5; // a finger has less room than a mouse
+
+/**
+ * Keyboard, mouse look, fingers and the on-screen action button, as one small state.
+ * onStick({ x, y, dx, dy }) is told where the left thumb came down and how far it is now; null: it is gone.
+ */
+export function createInput(canvas, button, onStick = () => {}) {
   const held = new Set();
   const abort = new AbortController();
   const on = (target, type, fn) => target.addEventListener(type, fn, { signal: abort.signal });
   const look = { x: 0, y: 0 };
   let presses = 0; // counted, so quick taps survive a slow frame
-  let dragging = false;
+  let looker = null; // the pointer that turns the view: { id, x, y, quick }
+  let thumb = null; // the one that walks: { id, x, y, dx, dy }
+  let busy = false; // the hands are at a puzzle or at the cloth
 
   const press = (name) => {
     if (name === 'act' && !held.has('act')) presses = Math.min(presses + 1, 3);
     held.add(name);
   };
-  const clear = () => { held.clear(); presses = 0; dragging = false; };
+  const drop = () => { if (thumb) onStick(thumb = null); };
+  const clear = () => { held.clear(); presses = 0; looker = null; drop(); };
 
   on(window, 'keydown', (e) => {
     const name = KEYS[e.code];
@@ -35,14 +45,31 @@ export function createInput(canvas, button) {
   on(window, 'blur', clear);
   on(document, 'visibilitychange', clear);
 
-  on(canvas, 'pointerdown', (e) => { dragging = true; canvas.setPointerCapture(e.pointerId); });
-  on(canvas, 'pointermove', (e) => {
-    if (!dragging) return;
-    look.x += e.movementX;
-    look.y += e.movementY;
+  on(canvas, 'pointerdown', (e) => {
+    const { pointerId: id, clientX: x, clientY: y } = e;
+    canvas.setPointerCapture(id);
+    const finger = e.pointerType === 'touch';
+    if (finger && !thumb && !busy && x < innerWidth * 0.45) onStick(thumb = { id, x, y, dx: 0, dy: 0 });
+    else looker ??= { id, x, y, quick: finger ? QUICK : 1 };
   });
-  on(canvas, 'pointerup', () => { dragging = false; });
-  on(canvas, 'pointercancel', () => { dragging = false; });
+  on(canvas, 'pointermove', (e) => {
+    const { pointerId: id, clientX: x, clientY: y } = e;
+    if (id === thumb?.id) {
+      thumb.dx = x - thumb.x;
+      thumb.dy = y - thumb.y;
+      onStick(thumb);
+    } else if (id === looker?.id) {
+      look.x += (x - looker.x) * looker.quick;
+      look.y += (y - looker.y) * looker.quick;
+      Object.assign(looker, { x, y });
+    }
+  });
+  const lift = (e) => {
+    if (e.pointerId === thumb?.id) drop();
+    if (e.pointerId === looker?.id) looker = null;
+  };
+  on(canvas, 'pointerup', lift);
+  on(canvas, 'pointercancel', lift);
 
   on(button, 'pointerdown', (e) => { button.setPointerCapture(e.pointerId); press('act'); });
   on(button, 'pointerup', () => held.delete('act'));
@@ -56,6 +83,7 @@ export function createInput(canvas, button) {
 
   return {
     axis() {
+      if (thumb) return lean(thumb.dx, thumb.dy);
       const x = held.has('right') - held.has('left');
       const z = held.has('up') - held.has('down');
       const length = Math.hypot(x, z) || 1;
@@ -65,7 +93,9 @@ export function createInput(canvas, button) {
     get ducking() { return held.has('duck'); },
     get acting() { return held.has('act'); },
     get pressed() { return presses > 0; },
-    get dragging() { return dragging; },
+    get dragging() { return looker !== null; },
+    /** While somebody paints or is at a puzzle, no finger walks away. */
+    set busy(value) { busy = value; if (busy) drop(); },
     look,
     endFrame() { presses = Math.max(0, presses - 1); look.x = 0; look.y = 0; },
     dispose() { abort.abort(); },

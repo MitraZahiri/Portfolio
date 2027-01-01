@@ -277,7 +277,7 @@ export async function startGame(canvas, ui) {
   visitor.group.position.set(0, 0, 4.6);
   visitor.group.rotation.y = Math.PI;
 
-  const input = createInput(canvas, ui.action);
+  const input = createInput(canvas, ui.action, ui.stick);
   const say = (text) => { ui.status.textContent = text; };
   const ray = new Raycaster();
   const finger = new Raycaster(); // the mouse, at a puzzle
@@ -1017,6 +1017,7 @@ export async function startGame(canvas, ui) {
   }
 
   function film(dt) {
+    input.busy = Boolean(works?.painting || works?.puzzle);
     if (works?.painting || works?.puzzle) input.look.x = input.look.y = 0;
     yaw -= input.look.x * 0.0045;
     if (beckon > 0) {
