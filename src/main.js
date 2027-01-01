@@ -174,7 +174,7 @@ const ui = {
   /** The factory can be seen now. */
   outside() {
     $('better').hidden = !TOUCH;
-    if (TOUCH) addEventListener('pointerup', (e) => { if (!e.target.closest?.('a')) sideways(); }, { once: true });
+    if (TOUCH) addEventListener('pointerup', (e) => { if (!e.target.closest?.('a, #full')) sideways(); }, { once: true });
     $('veil').classList.add('gone');
     ui.enter.hidden = false;
   },
@@ -189,16 +189,26 @@ function showStill(text) {
   $('still-text').textContent = text;
 }
 
-/** A phone is better held sideways. Android turns the page by itself, once it is asked from a touch; an iPhone does not let a page do that. */
+/**
+ * A phone is better held sideways and without the bars of the browser. Android does both, once it is asked from a touch.
+ * An iPhone does not let a page do that: there only a page opened from the home screen has no bars.
+ */
+const CAN_FILL = Boolean(document.documentElement.requestFullscreen && screen.orientation?.lock);
+const filled = () => Boolean(document.fullscreenElement) || navigator.standalone === true || matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches;
 async function sideways() {
-  if (!matchMedia('(orientation: portrait)').matches) return;
+  if (!CAN_FILL) return;
   try {
-    await document.documentElement.requestFullscreen({ navigationUI: 'hide' });
+    if (!filled()) await document.documentElement.requestFullscreen({ navigationUI: 'hide' });
     await screen.orientation.lock('landscape');
-  } catch {
-    // Upright works as well, and the words on the screen ask to turn it
-    if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
-  }
+  } catch { /* it works with the bars, and upright, as well */ }
+}
+if (TOUCH) {
+  const offer = () => { $('full').hidden = filled(); };
+  const tip = (on) => { $('tip').hidden = !on; if (on) $('tip-done').focus(); };
+  offer();
+  document.addEventListener('fullscreenchange', offer);
+  $('full').addEventListener('click', () => (CAN_FILL ? sideways() : tip($('tip').hidden)));
+  $('tip-done').addEventListener('click', () => tip(false));
 }
 
 $('again').addEventListener('click', () => location.reload());

@@ -7,6 +7,12 @@
     <meta name="description" content="Walk through the inside of Mitra's mind." />
     <meta name="theme-color" content="#1b1b1c" />
     <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Meetravani" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <link rel="stylesheet" href="/src/style.css" />
   </head>
   <body>
@@ -109,6 +115,16 @@
         <button id="again" type="button" hidden>Try again</button>
       </section>
 
+      <button id="full" class="full" type="button" hidden>Full screen</button>
+      <div id="tip" class="tip" role="dialog" aria-labelledby="tip-title" hidden>
+        <p id="tip-title"><strong>Play without the browser bar</strong></p>
+        <ol>
+          <li>Tap <svg viewBox="0 0 24 24" role="img" aria-label="Share"><path d="M12 15V3M8 6.5L12 2.5l4 4M8 10H5v11h14V10h-3" /></svg> in the browser</li>
+          <li>Choose Add to Home Screen</li>
+          <li>Open Meetravani from there</li>
+        </ol>
+        <button id="tip-done" type="button">OK</button>
+      </div>
       <a class="cv" href="https://mitrazahiri.github.io/">CV</a>
       <p id="status" class="sr-only" role="status"></p>
     </main>
