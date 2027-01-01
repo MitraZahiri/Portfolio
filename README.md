@@ -4,7 +4,7 @@
 
 **The inside of my mind, as a game.** An old factory that everyone left behind. It is mine now. Walk in, get the machines running, and bring it back to life.
 
-**[Enter the factory →](https://mitrazahiri.github.io/Portfolio/)** (on a computer)
+**[Enter the factory →](https://mitrazahiri.github.io/Portfolio/)** (best on a computer, and it works on a phone)
 
 ![The whole factory in colour, seen from the front: an old brick works with a clock, three chimneys, a low wing on the left and a rainbow over the roof](./docs/images/outside.jpg)
 
@@ -60,6 +60,7 @@ I am building this in the open, one small piece at a time.
 - [x] Two lines with the way between them, a cloth that keeps what you draw, illumination on every wall, and a riddle that opens a new door
 - [x] Pictures made of code: photographs and painted stones, turned into C by [OLED2C](https://mitrazahiri.github.io/oled2c/)
 - [x] Three puzzles in the great hall that are really algorithms: two cans, nine sacks and a broken cable
+- [x] Phones are let in: a stick for the left thumb, smaller pictures, and a word that a computer does it better
 - [ ] More rooms: the workshop, the music room, the mirrors, the tapes, the attic. Their doors are already there, still locked
 - [ ] The ending, which is not really an end
 
@@ -75,6 +76,19 @@ I am building this in the open, one small piece at a time.
 | Throw a toy for Pofi | `1` to `4`, or press its picture |
 | Paint on the cloth | drag with the mouse, or the arrow keys with the space bar held |
 | Use something | `E` beside it, or press the button that appears |
+
+On a phone:
+
+| | |
+|---|---|
+| Go in | swipe up, or tap the words |
+| Walk | the left thumb, on the left side of the screen |
+| Look around | drag on the right side |
+| Run, duck | tap `Run` or `Duck`, and tap again to stop |
+| Use something | tap or hold the button that appears beside it |
+| Throw a toy, paint, solve a puzzle | with a finger |
+
+A phone loads pictures of half the size, draws fewer pixels and less grass, and takes away more when it gets slow. A computer still shows the better factory.
 
 Seven colours are hidden in the hall. Some are behind low pipes, one runs away, one is behind a shutter that does not wait, and one is guarded by steam.
 
@@ -113,6 +127,8 @@ npm run build
 |---|---|
 | `src/arrival.js` | the factory from outside, the ride through the gate and the rainbow over the roof |
 | `src/journey.js` | how far the wheel has brought you |
+| `src/device.js` | what a phone can carry, and the words for somebody without keys |
+| `src/input.js`, `src/stick.js` | keys, mouse and thumbs |
 | `src/state.js` | the rules: stuck, freed, carried, poured, lit |
 | `src/layout.js` | what stands where, as plain numbers, so the tests can walk through the room too |
 | `src/motion.js` | walking, ducking, walls and the cart |
@@ -152,6 +168,7 @@ npm run build
 | `tools/maze.mjs` | draws the maze into the plan of the garden |
 | `tools/plants/` | paints the plants, the sky and the far trees, and cuts them out |
 | `tools/traces/` | puts my paintings, stones and calligraphy, the poems, the code and the cloth into the pictures the game uses |
+| `tools/phone.py` | makes the smaller pictures for phones |
 | `tools/sounds.py` | makes Pofi's voice and the sounds of the machines out of pulses and noise |
 
 To rebuild the models (Blender 5.3, Python with NumPy and Pillow):
@@ -169,6 +186,7 @@ blender -b --factory-startup -P tools/blender/ground.py                     # wh
 blender -b --factory-startup -P tools/blender/pofi.py                       # Pofi
 blender -b --factory-startup -P tools/blender/visitor.py -- preview export
 python tools/blender/pictures.py
+python tools/phone.py                                                       # last: the smaller pictures for phones
 python tools/sounds.py                                                      # the bark and the machines (needs ffmpeg)
 ```
 
