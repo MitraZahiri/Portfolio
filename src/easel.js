@@ -7,7 +7,7 @@ const LONG = EMPTY[1] - EMPTY[0];
 export const COLOURS = { red: '#d8261c', orange: '#f07a1c', yellow: '#f2c21a', green: '#2f9d45', blue: '#2468c8', indigo: '#4a36b8', violet: '#a63fc4', black: '#262322', white: '#fbf6ea' };
 export const SIZES = { small: 0.014, middle: 0.035, large: 0.08 }; // parts of the width
 
-/** The empty piece of the cloth: whatever is drawn on it with the mouse, a pen or the keys. y, z: the place of the cloth. */
+/** The empty piece of the cloth: whatever is drawn on it with the mouse, a pen, one finger or the keys. y, z: the place of the cloth. */
 export function createEasel(world, line, { x, y, z }) {
   const paper = document.createElement('canvas');
   [paper.width, paper.height] = [W, H];
@@ -51,9 +51,9 @@ export function createEasel(world, line, { x, y, z }) {
     at.y = (z + WIDE / 2 - near.z) / WIDE;
   }
   const on = (type, fn) => world.addEventListener(type, fn, { signal: abort.signal });
-  on('pointerdown', (e) => { if (!camera || e.button) return; aim(e); if (at.x > -0.05 && at.x < 1.05 && at.y > -0.05 && at.y < 1.05) down(); });
-  on('pointermove', (e) => { if (!camera) return; for (const p of e.getCoalescedEvents?.() ?? [e]) { aim(p); go(); } });
-  for (const type of ['pointerup', 'pointercancel']) on(type, () => { drawing = false; });
+  on('pointerdown', (e) => { if (!camera || e.button || !e.isPrimary) return; aim(e); if (at.x > -0.05 && at.x < 1.05 && at.y > -0.05 && at.y < 1.05) down(); });
+  on('pointermove', (e) => { if (!camera || !e.isPrimary) return; for (const p of e.getCoalescedEvents?.() ?? [e]) { aim(p); go(); } });
+  for (const type of ['pointerup', 'pointercancel']) on(type, (e) => { if (e.isPrimary) drawing = false; });
   on('keydown', (e) => {
     if (!camera) return;
     if (e.code.startsWith('Arrow')) held.add(e.code);
