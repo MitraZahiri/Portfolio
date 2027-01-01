@@ -166,8 +166,14 @@ const ui = {
   blink(shut) { $('dark').classList.toggle('shut', shut); },
   /** While the factory is shown there is nothing to press. */
   watch(on) { for (const x of TOUCH ? [ui.thumbs, $('stick')] : [ui.walkKeys, ui.moreKeys]) x.hidden = on; if (on) ui.action.hidden = true; },
+  /** The picture is gone, and does not come back by itself. */
+  lost() {
+    showStill(TOUCH ? 'Your phone needed its memory for something else. On a computer this does not happen.' : 'The picture is gone.');
+    $('again').hidden = false;
+  },
   /** The factory can be seen now. */
   outside() {
+    $('better').hidden = !TOUCH;
     $('veil').classList.add('gone');
     ui.enter.hidden = false;
   },
@@ -177,15 +183,17 @@ function showStill(text) {
   $('world').hidden = true;
   ui.walkKeys.hidden = ui.moreKeys.hidden = ui.thumbs.hidden = $('stick').hidden = $('found').hidden = true;
   ui.action.hidden = true;
-  $('veil').hidden = $('enter').hidden = $('call').hidden = $('sound').hidden = $('hear').hidden = $('bag').hidden = $('palette').hidden = $('quiz').hidden = $('puzzle').hidden = $('secret').hidden = true;
+  $('better').hidden = $('news').hidden = $('veil').hidden = $('enter').hidden = $('call').hidden = $('sound').hidden = $('hear').hidden = $('bag').hidden = $('palette').hidden = $('quiz').hidden = $('puzzle').hidden = $('secret').hidden = true;
   $('still').hidden = false;
   $('still-text').textContent = text;
 }
 
+$('again').addEventListener('click', () => location.reload());
+
 try {
   const { startGame } = await import('./game.js');
   await startGame($('world'), ui);
-  $('enter').hidden = $('veil').hidden = true;
+  $('enter').hidden = $('veil').hidden = $('better').hidden = true;
   $('found').hidden = false;
   ui.watch(false);
   $('world').inert = false;

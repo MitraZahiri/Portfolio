@@ -410,7 +410,8 @@ kbd {
   text-align: center;
 }
 .still svg { width: min(80vw, 26rem); }
-.still p { margin: 0; }
+.still p { max-width: 30rem; margin: 0; text-wrap: balance; }
+.still button { min-height: 44px; padding: 0 1.25rem; border: 0; border-radius: 0.6rem; background: var(--ink); color: #1b1b1c; font: inherit; cursor: pointer; }
 
 @keyframes breathe { from { opacity: 0.45; } }
 
@@ -457,6 +458,23 @@ kbd {
   cursor: pointer;
   transition: opacity 0.4s, background 0.2s;
 }
+.better {
+  position: fixed;
+  left: 50%;
+  top: max(4.75rem, calc(env(safe-area-inset-top) + 4rem));
+  width: max-content;
+  max-width: min(24rem, calc(100vw - 2rem));
+  margin: 0;
+  padding: 0.6rem 1rem;
+  border-radius: 0.6rem;
+  background: var(--shade);
+  text-align: center;
+  text-wrap: balance;
+  transform: translateX(-50%);
+  transition: opacity 0.6s;
+  pointer-events: none;
+}
+.enter.gone ~ .better { opacity: 0; }
 .enter:hover { background: var(--shade); }
 .enter svg { width: 1.75rem; fill: rgb(18 18 19 / 0.45); stroke: currentcolor; stroke-width: 2.5; stroke-linecap: round; }
 .enter .wheel { animation: roll 1.7s cubic-bezier(0.3, 0, 0.3, 1) infinite; }
@@ -473,4 +491,19 @@ html:not(.touch) .enter .up, .touch .enter :is(svg, .go):not(.up), .enter .wait,
   .veil p, .enter .wheel, .enter svg.up, .enter.waiting .wait, .call, .call .far { animation: none; }
   .veil { transition: none; }
   .found li { transition: none; }
+}
+
+/* on a phone the thumbs have the lower corners, and the rest goes up */
+.touch .bag { top: max(4.5rem, calc(env(safe-area-inset-top) + 3.5rem)); bottom: auto; grid-template-columns: repeat(4, 2.75rem); gap: 0.3rem; padding: 0.35rem; }
+.touch .bag button { height: 2.75rem; }
+.touch .bag svg { width: 2rem; }
+.touch .bag p { display: none; }
+.touch .news { top: 8.5rem; width: max-content; }
+.touch .secret { bottom: 9.5rem; }
+.touch .palette { gap: 0.5rem 0.75rem; padding: 0.6rem; max-height: 46vh; overflow-y: auto; }
+.touch .puzzle { font-size: 0.9375rem; }
+@media (max-height: 480px) {
+  .touch .secret { bottom: max(1.25rem, env(safe-area-inset-bottom)); max-width: 46vw; }
+  .touch .palette { gap: 0.35rem 0.6rem; }
+  .touch .palette .word { min-height: 2.5rem; }
 }

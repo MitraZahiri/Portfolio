@@ -66,6 +66,8 @@ export async function startGame(canvas, ui) {
   // Without an alpha of its own: the soft edges of the grass would let the page shine through
   const context = canvas.getContext('webgl2', { alpha: false, antialias: true, powerPreference: 'high-performance' });
   if (!context) throw new Error('No WebGL 2');
+  // A phone takes the picture away when its memory is full
+  canvas.addEventListener('webglcontextlost', () => { renderer.setAnimationLoop(null); ui.lost(); }, { once: true });
   const renderer = new WebGLRenderer({ canvas, context });
   renderer.toneMapping = AgXToneMapping;
   renderer.toneMappingExposure = 1.4;
@@ -102,6 +104,7 @@ export async function startGame(canvas, ui) {
   plants.thin(lush);
   let slow = 0;
   let frames = -60; // the first second is always uneven
+  let tired = false; // this machine was told that it has a hard time
   function resize() {
     const w = innerWidth;
     const h = innerHeight;
@@ -121,6 +124,9 @@ export async function startGame(canvas, ui) {
     else if (slow / frames > 0.024 && quality > device.least) {
       quality = Math.max(device.least, quality - 0.25);
       resize();
+    } else if (slow / frames > 0.04 && device.touch && !tired) { // nothing is left to take away, and it still stumbles
+      tired = true;
+      ui.tell('This is hard work for your phone. On a computer it runs better.');
     }
     slow = frames = 0;
   }
